@@ -4,6 +4,7 @@ import {
   ArrowDown,
   ArrowUp,
   ImagePlus,
+  MousePointerClick,
   Pencil,
   Plus,
   Trash2,
@@ -11,13 +12,16 @@ import {
 import type { ApiError } from "@/lib/lessons";
 import {
   PAGE_BLOCK_MAX,
+  createButtonBlock,
   createImageBlock,
   createTextBlock,
   deleteBlock,
   listPageBlocks,
   reorderBlocks,
   updateBlock,
+  updateButtonBlock,
   updateImageBlock,
+  type ButtonBlockContent,
   type AdminPageBlock,
   type RichTextDoc,
 } from "@/lib/pageBlocks";
@@ -33,8 +37,10 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import type { LessonImage } from "@/lib/lessonImages";
+import { ButtonBlockView } from "@/components/lessons/ButtonBlockView";
 import { ImageBlockView } from "@/components/lessons/ImageBlockView";
 import { RichTextDocument } from "@/components/lessons/RichTextDocument";
+import { ButtonBlockEditor } from "./ButtonBlockEditor";
 import { ImageBlockEditor } from "./ImageBlockEditor";
 import { ImageLibraryDialog } from "./ImageLibraryDialog";
 import { TextBlockEditor } from "./TextBlockEditor";
@@ -152,6 +158,34 @@ export function PageContentEditor({ pageId, onDirtyChange }: Props) {
     }
   };
 
+  /** Appends a default button block and opens it for editing. */
+  const addButton = async () => {
+    setActionError(null);
+    try {
+      const block = await createButtonBlock(pageId);
+      await load();
+      startEditing(block.id);
+    } catch (e) {
+      setActionError(errorMessage(e, t("pageBlocks.actionError")));
+      await load();
+    }
+  };
+
+  const saveButton = async (value: ButtonBlockContent) => {
+    if (!editing || editing === NEW) return;
+    setSaving(true);
+    setSaveError(null);
+    try {
+      await updateButtonBlock(editing, value);
+      await load();
+      stopEditing();
+    } catch (e) {
+      setSaveError(errorMessage(e, t("pageBlocks.saveError")));
+    } finally {
+      setSaving(false);
+    }
+  };
+
   const saveImage = async (
     value: { alt: string; caption: string },
     imageId?: string,
@@ -228,6 +262,14 @@ export function PageContentEditor({ pageId, onDirtyChange }: Props) {
           <ImagePlus className="mr-2 h-4 w-4" />
           {t("pageBlocks.addImage")}
         </Button>
+        <Button
+          variant="outline"
+          onClick={() => void addButton()}
+          disabled={busy || atLimit}
+        >
+          <MousePointerClick className="mr-2 h-4 w-4" />
+          {t("pageBlocks.addButton")}
+        </Button>
       </div>
       {atLimit && (
         <p className="text-sm text-muted-foreground">
@@ -298,7 +340,20 @@ export function PageContentEditor({ pageId, onDirtyChange }: Props) {
                 </div>
               )}
             </div>
-            {block.type === "IMAGE" ? (
+            {block.type === "BUTTON" ? (
+              editing === block.id ? (
+                <ButtonBlockEditor
+                  initial={block.content}
+                  saving={saving}
+                  error={saveError}
+                  onSave={saveButton}
+                  onCancel={cancelEditing}
+                  onDirtyChange={handleDirty}
+                />
+              ) : (
+                <ButtonBlockView content={block.content} />
+              )
+            ) : block.type === "IMAGE" ? (
               editing === block.id ? (
                 <ImageBlockEditor
                   initial={block.content}

@@ -51,7 +51,39 @@ export interface ImageBlock {
   content: ImageBlockContent;
 }
 
-export type PageBlock = TextBlock | ImageBlock;
+// Button blocks. Color and size ids mirror the server's ButtonContent.java — keep identical.
+export const BUTTON_LABEL_MAX_LENGTH = 40;
+export const BUTTON_COLORS = [
+  "primary",
+  "blue",
+  "green",
+  "amber",
+  "red",
+  "slate",
+] as const;
+export const BUTTON_SIZES = ["SMALL", "MEDIUM", "LARGE"] as const;
+export type ButtonColor = (typeof BUTTON_COLORS)[number];
+export type ButtonSize = (typeof BUTTON_SIZES)[number];
+
+export interface ButtonBlockContent {
+  label: string;
+  color: ButtonColor;
+  size: ButtonSize;
+}
+
+export const DEFAULT_BUTTON: ButtonBlockContent = {
+  label: "Botón",
+  color: "primary",
+  size: "MEDIUM",
+};
+
+export interface ButtonBlock {
+  id: string;
+  type: "BUTTON";
+  content: ButtonBlockContent;
+}
+
+export type PageBlock = TextBlock | ImageBlock | ButtonBlock;
 
 interface AdminBlockFields {
   lessonPageId: string;
@@ -63,7 +95,11 @@ interface AdminBlockFields {
 
 export type AdminTextBlock = TextBlock & AdminBlockFields;
 export type AdminImageBlock = ImageBlock & AdminBlockFields;
-export type AdminPageBlock = AdminTextBlock | AdminImageBlock;
+export type AdminButtonBlock = ButtonBlock & AdminBlockFields;
+export type AdminPageBlock =
+  | AdminTextBlock
+  | AdminImageBlock
+  | AdminButtonBlock;
 
 /** Same rule as the server's RichTextDocument.isSafeHref. */
 export function isSafeHref(href: string | undefined | null): boolean {
@@ -135,6 +171,21 @@ export const updateImageBlock = (
   apiCall<AdminImageBlock>(`/admin/lesson-page-blocks/${id}`, {
     method: "PUT",
     body: JSON.stringify({ content, imageId }),
+  });
+
+export const createButtonBlock = (
+  pageId: string,
+  content: ButtonBlockContent = DEFAULT_BUTTON,
+) =>
+  apiCall<AdminButtonBlock>(`/admin/lesson-pages/${pageId}/blocks`, {
+    method: "POST",
+    body: JSON.stringify({ type: "BUTTON", content }),
+  });
+
+export const updateButtonBlock = (id: string, content: ButtonBlockContent) =>
+  apiCall<AdminButtonBlock>(`/admin/lesson-page-blocks/${id}`, {
+    method: "PUT",
+    body: JSON.stringify({ content }),
   });
 
 export const updateBlock = (id: string, content: RichTextDoc) =>

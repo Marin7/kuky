@@ -1,4 +1,5 @@
 import type { PageBlock } from "@/lib/pageBlocks";
+import { ButtonBlockView } from "./ButtonBlockView";
 import { ImageBlockView } from "./ImageBlockView";
 import { RichTextDocument } from "./RichTextDocument";
 
@@ -13,6 +14,9 @@ export function BlockRenderer({ blocks }: { blocks: PageBlock[] }) {
         }
         if (block.type === "IMAGE") {
           return <ImageBlockView key={block.id} content={block.content} />;
+        }
+        if (block.type === "BUTTON") {
+          return <ButtonBlockView key={block.id} content={block.content} />;
         }
         return null;
       })}

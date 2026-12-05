@@ -34,6 +34,7 @@ public class PageBlockService {
     static final int MAX_TEXT_LENGTH = 10_000;
     static final String TYPE_IMAGE = "IMAGE";
     static final int MAX_IMAGE_TEXT_LENGTH = 200;
+    static final String TYPE_BUTTON = "BUTTON";
     private static final ObjectMapper MAPPER = new ObjectMapper();
 
     private final PageBlockRepository blocks;
@@ -139,6 +140,9 @@ public class PageBlockService {
     private static JsonNode normalizeContent(String type, JsonNode content) {
         if (TYPE_IMAGE.equals(type)) {
             return normalizeImageContent(content);
+        }
+        if (TYPE_BUTTON.equals(type)) {
+            return ButtonContent.normalize(content);
         }
         if (!TYPE_TEXT.equals(type)) {
             throw new IllegalArgumentException("Tipo de bloque no válido.");
