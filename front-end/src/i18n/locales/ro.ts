@@ -584,6 +584,27 @@
         "Lecția „{{title}}” va fi ștearsă. Acțiunea nu poate fi anulată.",
       unitHasLessons:
         "Unitatea nu poate fi ștearsă: mută sau șterge mai întâi lecțiile ei.",
+      pagesButton: "Pagini",
+      pagesTitle: "Paginile lecției „{{title}}”",
+      pagesDescription:
+        "Creează paginile lecției una câte una; fiecare se adaugă la sfârșit. Fiecare pagină are un titlu și o scurtă descriere.",
+      pagesCount: "{{count}} din {{max}} pagini",
+      pagesAdd: "Pagină nouă",
+      pagesEmpty: "Această lecție nu are încă nicio pagină.",
+      pagesLimit: "Ai atins maximul de {{max}} pagini pe lecție.",
+      pagesLoadError: "Paginile nu au putut fi încărcate.",
+      pagesActionError: "Acțiunea nu a putut fi finalizată. Încearcă din nou.",
+      pagesValidationError:
+        "Verifică câmpurile: titlul este obligatoriu (max. 100), iar descrierea permite până la 300 de caractere.",
+      pageCreateTitle: "Pagină nouă",
+      pageEditTitle: "Editează pagina",
+      pageTitleLabel: "Titlu",
+      pageTitleRequired: "Titlul este obligatoriu.",
+      pageDescriptionLabel: "Scurtă descriere (opțional)",
+      pageDeleteTitle: "Ștergi această pagină?",
+      pageDeleteBody:
+        "Pagina „{{title}}” va fi ștearsă. Acțiunea nu poate fi anulată.",
+      pagesClose: "Închide",
     },
     units: {
       description:
@@ -1255,6 +1276,15 @@
     loadError: "Unitatea nu a putut fi încărcată.",
     lessonsTitle: "Lecții",
     lessonsEmpty: "Lecțiile acestei unități vor fi disponibile în curând.",
+  },
+  lessonView: {
+    notFound: "Nu am găsit această lecție.",
+    loadError: "Lecția nu a putut fi încărcată.",
+    empty: "Această lecție nu are încă conținut.",
+    goToPage: "Mergi la pagina {{n}}",
+    prev: "Înapoi",
+    next: "Înainte",
+    pagesNav: "Paginile lecției",
   },
   seo: {
     rootTitle: "Destino: Español — Cursuri de spaniolă pentru români",

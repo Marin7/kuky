@@ -585,6 +585,27 @@ export const esDict = {
         "Se eliminará la lección «{{title}}». Esta acción no se puede deshacer.",
       unitHasLessons:
         "No se puede eliminar la unidad: mueve o elimina primero sus lecciones.",
+      pagesButton: "Páginas",
+      pagesTitle: "Páginas de «{{title}}»",
+      pagesDescription:
+        "Crea las páginas de la lección una a una; se añaden al final. Cada página tiene un título y una descripción breve.",
+      pagesCount: "{{count}} de {{max}} páginas",
+      pagesAdd: "Nueva página",
+      pagesEmpty: "Esta lección todavía no tiene páginas.",
+      pagesLimit: "Has alcanzado el máximo de {{max}} páginas por lección.",
+      pagesLoadError: "No se pudieron cargar las páginas.",
+      pagesActionError: "No se pudo completar la acción. Inténtalo de nuevo.",
+      pagesValidationError:
+        "Revisa los campos: el título es obligatorio (máx. 100) y la descripción admite hasta 300 caracteres.",
+      pageCreateTitle: "Nueva página",
+      pageEditTitle: "Editar página",
+      pageTitleLabel: "Título",
+      pageTitleRequired: "El título es obligatorio.",
+      pageDescriptionLabel: "Descripción breve (opcional)",
+      pageDeleteTitle: "¿Eliminar esta página?",
+      pageDeleteBody:
+        "Se eliminará la página «{{title}}». Esta acción no se puede deshacer.",
+      pagesClose: "Cerrar",
     },
     units: {
       description:
@@ -1260,6 +1281,15 @@ export const esDict = {
     loadError: "No se pudo cargar la unidad.",
     lessonsTitle: "Lecciones",
     lessonsEmpty: "Las lecciones de esta unidad estarán disponibles pronto.",
+  },
+  lessonView: {
+    notFound: "No hemos encontrado esta lección.",
+    loadError: "No se pudo cargar la lección.",
+    empty: "Esta lección todavía no tiene contenido.",
+    goToPage: "Ir a la página {{n}}",
+    prev: "Anterior",
+    next: "Siguiente",
+    pagesNav: "Páginas de la lección",
   },
   seo: {
     rootTitle: "Destino: Español — Clases de español para rumanos",

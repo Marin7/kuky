@@ -1,0 +1,54 @@
+package com.kuky.backend.lessons.controller;
+
+import com.kuky.backend.lessons.dto.LessonPageAdminResponse;
+import com.kuky.backend.lessons.dto.LessonPageRequest;
+import com.kuky.backend.lessons.service.LessonPageService;
+import jakarta.validation.Valid;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.DeleteMapping;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RestController;
+
+import java.util.List;
+import java.util.UUID;
+
+/** Teacher-only: everything under {@code /api/v1/admin/**} requires ADMIN (see SecurityConfig). */
+@RestController
+@RequestMapping("/api/v1/admin")
+public class LessonPageAdminController {
+
+    private final LessonPageService service;
+
+    public LessonPageAdminController(LessonPageService service) {
+        this.service = service;
+    }
+
+    @GetMapping("/lessons/{lessonId}/pages")
+    public List<LessonPageAdminResponse> list(@PathVariable UUID lessonId) {
+        return service.listAdmin(lessonId);
+    }
+
+    @PostMapping("/lessons/{lessonId}/pages")
+    public ResponseEntity<LessonPageAdminResponse> create(@PathVariable UUID lessonId,
+                                                          @Valid @RequestBody LessonPageRequest req) {
+        return ResponseEntity.status(HttpStatus.CREATED).body(service.create(lessonId, req));
+    }
+
+    @PutMapping("/lesson-pages/{id}")
+    public LessonPageAdminResponse update(@PathVariable UUID id,
+                                          @Valid @RequestBody LessonPageRequest req) {
+        return service.update(id, req);
+    }
+
+    @DeleteMapping("/lesson-pages/{id}")
+    public ResponseEntity<Void> delete(@PathVariable UUID id) {
+        service.delete(id);
+        return ResponseEntity.noContent().build();
+    }
+}

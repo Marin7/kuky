@@ -83,21 +83,24 @@ function UnidadPage() {
           {data.lessons.length > 0 && (
             <ol className="mt-4 grid gap-4 sm:grid-cols-2">
               {data.lessons.map((lesson, index) => (
-                <li
-                  key={lesson.id}
-                  className="flex flex-col gap-2 rounded-lg border bg-card p-4"
-                >
-                  <span className="font-display text-lg font-semibold text-muted-foreground">
-                    {index + 1}
-                  </span>
-                  <div className="min-w-0">
-                    <h3 className="font-semibold break-words">
-                      {lesson.title}
-                    </h3>
-                    <p className="mt-1 text-sm text-muted-foreground break-words">
-                      {lesson.description}
-                    </p>
-                  </div>
+                <li key={lesson.id}>
+                  <Link
+                    to="/lecciones/$lessonId"
+                    params={{ lessonId: lesson.id }}
+                    className="flex h-full flex-col gap-2 rounded-lg border bg-card p-4 transition-colors hover:border-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                  >
+                    <span className="font-display text-lg font-semibold text-muted-foreground">
+                      {index + 1}
+                    </span>
+                    <div className="min-w-0">
+                      <h3 className="font-semibold break-words">
+                        {lesson.title}
+                      </h3>
+                      <p className="mt-1 text-sm text-muted-foreground break-words">
+                        {lesson.description}
+                      </p>
+                    </div>
+                  </Link>
                 </li>
               ))}
             </ol>

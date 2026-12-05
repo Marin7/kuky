@@ -47,6 +47,12 @@ public class LessonRepository {
                 .stream().findFirst();
     }
 
+    /** Row lock serialising page mutations of one lesson (limit and positions stay consistent). */
+    public void lockLesson(UUID lessonId) {
+        jdbc.query("SELECT id FROM lessons WHERE id = :id FOR UPDATE", Map.of("id", lessonId),
+                (rs, n) -> rs.getObject("id", UUID.class));
+    }
+
     public int countByUnit(UUID unitId) {
         Integer n = jdbc.queryForObject("SELECT count(*) FROM lessons WHERE unit_id = :u",
                 Map.of("u", unitId), Integer.class);

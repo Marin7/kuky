@@ -573,6 +573,27 @@
         "The lesson “{{title}}” will be deleted. This cannot be undone.",
       unitHasLessons:
         "The unit cannot be deleted: move or delete its lessons first.",
+      pagesButton: "Pages",
+      pagesTitle: "Pages of “{{title}}”",
+      pagesDescription:
+        "Create the lesson's pages one by one; each is added at the end. Every page has a title and a short description.",
+      pagesCount: "{{count}} of {{max}} pages",
+      pagesAdd: "New page",
+      pagesEmpty: "This lesson has no pages yet.",
+      pagesLimit: "You have reached the maximum of {{max}} pages per lesson.",
+      pagesLoadError: "Could not load the pages.",
+      pagesActionError: "The action could not be completed. Please try again.",
+      pagesValidationError:
+        "Check the fields: the title is required (max. 100) and the description allows up to 300 characters.",
+      pageCreateTitle: "New page",
+      pageEditTitle: "Edit page",
+      pageTitleLabel: "Title",
+      pageTitleRequired: "The title is required.",
+      pageDescriptionLabel: "Short description (optional)",
+      pageDeleteTitle: "Delete this page?",
+      pageDeleteBody:
+        "The page “{{title}}” will be deleted. This cannot be undone.",
+      pagesClose: "Close",
     },
     units: {
       description:
@@ -1212,6 +1233,15 @@
     loadError: "Could not load the unit.",
     lessonsTitle: "Lessons",
     lessonsEmpty: "This unit's lessons will be available soon.",
+  },
+  lessonView: {
+    notFound: "We could not find this lesson.",
+    loadError: "Could not load the lesson.",
+    empty: "This lesson has no content yet.",
+    goToPage: "Go to page {{n}}",
+    prev: "Previous",
+    next: "Next",
+    pagesNav: "Lesson pages",
   },
   seo: {
     rootTitle: "Destino: Español — Spanish Classes for Romanians",

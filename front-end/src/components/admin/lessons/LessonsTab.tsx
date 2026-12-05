@@ -4,6 +4,7 @@ import {
   ArrowDown,
   ArrowRightLeft,
   ArrowUp,
+  FileText,
   Pencil,
   Plus,
   Trash2,
@@ -22,6 +23,7 @@ import {
   type AdminLesson,
   type ApiError,
 } from "@/lib/lessons";
+import { LessonPagesDialog } from "@/components/admin/lessons/LessonPagesDialog";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -81,6 +83,7 @@ export function LessonsTab() {
   const [saving, setSaving] = useState(false);
   const [toDelete, setToDelete] = useState<AdminLesson | null>(null);
   const [moving, setMoving] = useState<MoveState | null>(null);
+  const [pagesFor, setPagesFor] = useState<AdminLesson | null>(null);
 
   const errorMessage = (e: unknown) => {
     const err = e as Partial<ApiError> | undefined;
@@ -347,7 +350,15 @@ export function LessonsTab() {
                           {lesson.description}
                         </p>
                       </div>
-                      <div className="flex shrink-0 gap-1">
+                      <div className="flex shrink-0 items-center gap-1">
+                        <Button
+                          variant="outline"
+                          size="sm"
+                          onClick={() => setPagesFor(lesson)}
+                        >
+                          <FileText className="mr-1.5 h-4 w-4" />
+                          {t("admin.lessons.pagesButton")}
+                        </Button>
                         <Button
                           variant="ghost"
                           size="icon"
@@ -521,6 +532,8 @@ export function LessonsTab() {
           </DialogFooter>
         </DialogContent>
       </Dialog>
+
+      <LessonPagesDialog lesson={pagesFor} onClose={() => setPagesFor(null)} />
 
       <AlertDialog
         open={toDelete !== null}

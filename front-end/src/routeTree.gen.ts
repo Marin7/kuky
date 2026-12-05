@@ -23,6 +23,7 @@ import { Route as AprendizajeRouteImport } from './routes/aprendizaje'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as UnidadesUnitIdRouteImport } from './routes/unidades.$unitId'
 import { Route as QuizzesQuizIdRouteImport } from './routes/quizzes_.$quizId'
+import { Route as LeccionesLessonIdRouteImport } from './routes/lecciones.$lessonId'
 import { Route as CursosCourseIdRouteImport } from './routes/cursos_.$courseId'
 import { Route as PanelTareasNuevaRouteImport } from './routes/panel_.tareas.nueva'
 import { Route as PanelTareasHomeworkIdRouteImport } from './routes/panel_.tareas.$homeworkId'
@@ -105,6 +106,11 @@ const QuizzesQuizIdRoute = QuizzesQuizIdRouteImport.update({
   path: '/quizzes/$quizId',
   getParentRoute: () => rootRouteImport,
 } as any)
+const LeccionesLessonIdRoute = LeccionesLessonIdRouteImport.update({
+  id: '/lecciones/$lessonId',
+  path: '/lecciones/$lessonId',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const CursosCourseIdRoute = CursosCourseIdRouteImport.update({
   id: '/cursos_/$courseId',
   path: '/cursos/$courseId',
@@ -180,6 +186,7 @@ export interface FileRoutesByFullPath {
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/sobre-mi': typeof SobreMiRoute
   '/cursos/$courseId': typeof CursosCourseIdRoute
+  '/lecciones/$lessonId': typeof LeccionesLessonIdRoute
   '/quizzes/$quizId': typeof QuizzesQuizIdRoute
   '/unidades/$unitId': typeof UnidadesUnitIdRoute
   '/aprendizaje/escucha/$homeworkId': typeof AprendizajeEscuchaHomeworkIdRoute
@@ -207,6 +214,7 @@ export interface FileRoutesByTo {
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/sobre-mi': typeof SobreMiRoute
   '/cursos/$courseId': typeof CursosCourseIdRoute
+  '/lecciones/$lessonId': typeof LeccionesLessonIdRoute
   '/quizzes/$quizId': typeof QuizzesQuizIdRoute
   '/unidades/$unitId': typeof UnidadesUnitIdRoute
   '/aprendizaje/escucha/$homeworkId': typeof AprendizajeEscuchaHomeworkIdRoute
@@ -235,6 +243,7 @@ export interface FileRoutesById {
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/sobre-mi': typeof SobreMiRoute
   '/cursos_/$courseId': typeof CursosCourseIdRoute
+  '/lecciones/$lessonId': typeof LeccionesLessonIdRoute
   '/quizzes_/$quizId': typeof QuizzesQuizIdRoute
   '/unidades/$unitId': typeof UnidadesUnitIdRoute
   '/aprendizaje_/escucha/$homeworkId': typeof AprendizajeEscuchaHomeworkIdRoute
@@ -264,6 +273,7 @@ export interface FileRouteTypes {
     | '/sitemap.xml'
     | '/sobre-mi'
     | '/cursos/$courseId'
+    | '/lecciones/$lessonId'
     | '/quizzes/$quizId'
     | '/unidades/$unitId'
     | '/aprendizaje/escucha/$homeworkId'
@@ -291,6 +301,7 @@ export interface FileRouteTypes {
     | '/sitemap.xml'
     | '/sobre-mi'
     | '/cursos/$courseId'
+    | '/lecciones/$lessonId'
     | '/quizzes/$quizId'
     | '/unidades/$unitId'
     | '/aprendizaje/escucha/$homeworkId'
@@ -318,6 +329,7 @@ export interface FileRouteTypes {
     | '/sitemap.xml'
     | '/sobre-mi'
     | '/cursos_/$courseId'
+    | '/lecciones/$lessonId'
     | '/quizzes_/$quizId'
     | '/unidades/$unitId'
     | '/aprendizaje_/escucha/$homeworkId'
@@ -346,6 +358,7 @@ export interface RootRouteChildren {
   SitemapDotxmlRoute: typeof SitemapDotxmlRoute
   SobreMiRoute: typeof SobreMiRoute
   CursosCourseIdRoute: typeof CursosCourseIdRoute
+  LeccionesLessonIdRoute: typeof LeccionesLessonIdRoute
   QuizzesQuizIdRoute: typeof QuizzesQuizIdRoute
   UnidadesUnitIdRoute: typeof UnidadesUnitIdRoute
   AprendizajeEscuchaHomeworkIdRoute: typeof AprendizajeEscuchaHomeworkIdRoute
@@ -460,6 +473,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof QuizzesQuizIdRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/lecciones/$lessonId': {
+      id: '/lecciones/$lessonId'
+      path: '/lecciones/$lessonId'
+      fullPath: '/lecciones/$lessonId'
+      preLoaderRoute: typeof LeccionesLessonIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/cursos_/$courseId': {
       id: '/cursos_/$courseId'
       path: '/cursos/$courseId'
@@ -554,6 +574,7 @@ const rootRouteChildren: RootRouteChildren = {
   SitemapDotxmlRoute: SitemapDotxmlRoute,
   SobreMiRoute: SobreMiRoute,
   CursosCourseIdRoute: CursosCourseIdRoute,
+  LeccionesLessonIdRoute: LeccionesLessonIdRoute,
   QuizzesQuizIdRoute: QuizzesQuizIdRoute,
   UnidadesUnitIdRoute: UnidadesUnitIdRoute,
   AprendizajeEscuchaHomeworkIdRoute: AprendizajeEscuchaHomeworkIdRoute,

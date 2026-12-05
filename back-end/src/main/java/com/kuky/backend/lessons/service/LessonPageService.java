@@ -1,0 +1,116 @@
+package com.kuky.backend.lessons.service;
+
+import com.kuky.backend.courses.exception.CourseNotFoundException;
+import com.kuky.backend.courses.model.Course;
+import com.kuky.backend.courses.repository.CourseRepository;
+import com.kuky.backend.lessons.dto.LessonPageAdminResponse;
+import com.kuky.backend.lessons.dto.LessonPageRequest;
+import com.kuky.backend.lessons.dto.LessonPageResponse;
+import com.kuky.backend.lessons.dto.LessonViewResponse;
+import com.kuky.backend.lessons.exception.LessonNotFoundException;
+import com.kuky.backend.lessons.exception.LessonPageLimitException;
+import com.kuky.backend.lessons.exception.LessonPageNotFoundException;
+import com.kuky.backend.lessons.model.Lesson;
+import com.kuky.backend.lessons.model.LessonPage;
+import com.kuky.backend.lessons.repository.LessonPageRepository;
+import com.kuky.backend.lessons.repository.LessonRepository;
+import com.kuky.backend.units.exception.UnitNotFoundException;
+import com.kuky.backend.units.model.Unit;
+import com.kuky.backend.units.repository.UnitRepository;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.util.List;
+import java.util.UUID;
+
+/**
+ * Lesson pages: the public lesson view and the teacher's create/edit/delete. Every mutation runs
+ * in one transaction that first locks the lesson row, so the 50-page limit and the contiguous
+ * positions hold under concurrent requests.
+ */
+@Service
+@Transactional
+public class LessonPageService {
+
+    static final int MAX_PAGES = 50;
+
+    private final LessonPageRepository pages;
+    private final LessonRepository lessons;
+    private final UnitRepository units;
+    private final CourseRepository courses;
+
+    public LessonPageService(LessonPageRepository pages, LessonRepository lessons,
+                             UnitRepository units, CourseRepository courses) {
+        this.pages = pages;
+        this.lessons = lessons;
+        this.units = units;
+        this.courses = courses;
+    }
+
+    @Transactional(readOnly = true)
+    public LessonViewResponse getLessonView(UUID lessonId) {
+        Lesson lesson = lessons.findById(lessonId).orElseThrow(LessonNotFoundException::new);
+        Unit unit = units.findById(lesson.unitId()).orElseThrow(UnitNotFoundException::new);
+        Course course = courses.findById(unit.courseId()).orElseThrow(CourseNotFoundException::new);
+        return new LessonViewResponse(
+                new LessonViewResponse.LessonInfo(lesson.id(), lesson.title(), lesson.description(),
+                        unit.id(), unit.title(), course.id(), course.name()),
+                pages.findByLesson(lessonId).stream()
+                        .map(p -> new LessonPageResponse(p.id(), p.title(), p.description()))
+                        .toList());
+    }
+
+    @Transactional(readOnly = true)
+    public List<LessonPageAdminResponse> listAdmin(UUID lessonId) {
+        lessons.findById(lessonId).orElseThrow(LessonNotFoundException::new);
+        return pages.findByLesson(lessonId).stream().map(LessonPageService::toAdmin).toList();
+    }
+
+    public LessonPageAdminResponse create(UUID lessonId, LessonPageRequest req) {
+        lessons.findById(lessonId).orElseThrow(LessonNotFoundException::new);
+        lessons.lockLesson(lessonId);
+        int count = pages.countByLesson(lessonId);
+        if (count >= MAX_PAGES) {
+            throw new LessonPageLimitException();
+        }
+        return toAdmin(pages.insert(lessonId, req.title().trim(), description(req), count));
+    }
+
+    public LessonPageAdminResponse update(UUID id, LessonPageRequest req) {
+        LessonPage page = lockAndReload(id);
+        pages.updateText(id, req.title().trim(), description(req));
+        return toAdmin(pages.findById(page.id()).orElseThrow(LessonPageNotFoundException::new));
+    }
+
+    public void delete(UUID id) {
+        LessonPage page = lockAndReload(id);
+        pages.deleteById(id);
+        compact(page.lessonId());
+    }
+
+    /** Finds the page, locks its lesson, then re-reads it so decisions use locked state. */
+    private LessonPage lockAndReload(UUID id) {
+        LessonPage page = pages.findById(id).orElseThrow(LessonPageNotFoundException::new);
+        lessons.lockLesson(page.lessonId());
+        return pages.findById(id).orElseThrow(LessonPageNotFoundException::new);
+    }
+
+    /** Rewrites positions as 0..n-1 in current order. */
+    private void compact(UUID lessonId) {
+        List<LessonPage> list = pages.findByLesson(lessonId);
+        for (int i = 0; i < list.size(); i++) {
+            if (list.get(i).displayOrder() != i) {
+                pages.setOrder(list.get(i).id(), i);
+            }
+        }
+    }
+
+    private static String description(LessonPageRequest req) {
+        return req.description() == null ? "" : req.description().trim();
+    }
+
+    private static LessonPageAdminResponse toAdmin(LessonPage p) {
+        return new LessonPageAdminResponse(p.id(), p.lessonId(), p.title(), p.description(),
+                p.displayOrder() + 1, p.createdAt(), p.updatedAt());
+    }
+}
