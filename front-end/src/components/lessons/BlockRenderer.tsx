@@ -1,6 +1,7 @@
 import { groupIntoRows, type PageBlock } from "@/lib/pageBlocks";
 import { ButtonBlockView } from "./ButtonBlockView";
 import { ImageBlockView } from "./ImageBlockView";
+import { TextInputBlockView } from "./TextInputBlockView";
 import { RichTextDocument } from "./RichTextDocument";
 import { ROW_GRID_CLASSES } from "./rowGrid";
 
@@ -10,6 +11,9 @@ export function BlockView({ block }: { block: PageBlock }) {
   if (block.type === "IMAGE") return <ImageBlockView content={block.content} />;
   if (block.type === "BUTTON") {
     return <ButtonBlockView content={block.content} />;
+  }
+  if (block.type === "TEXT_INPUT") {
+    return <TextInputBlockView content={block.content} />;
   }
   return null;
 }

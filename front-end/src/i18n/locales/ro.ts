@@ -1324,6 +1324,11 @@
     addText: "Adaugă bloc de text",
     addImage: "Adaugă imagine",
     addButton: "Adaugă buton",
+    addTextInput: "Adaugă casetă de text",
+    textInputLabelLabel: "Etichetă (opțional)",
+    textInputLabelHelp:
+      "Apare deasupra casetei, de exemplu: «Scrie o propoziție».",
+    textInputAnswerAria: "Răspuns",
     buttonLabelLabel: "Textul butonului",
     buttonColorLabel: "Culoare",
     buttonSizeLabel: "Mărime",

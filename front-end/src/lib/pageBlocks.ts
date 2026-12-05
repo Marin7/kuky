@@ -1,4 +1,4 @@
-// Page content blocks: up to 30 typed blocks (TEXT, IMAGE, BUTTON) under a lesson page's title and
+// Page content blocks: up to 30 typed blocks (TEXT, IMAGE, BUTTON, TEXT_INPUT) under a lesson page's title and
 // description, arranged in rows of 1–3 (see lib/pageLayout.ts). TEXT content is a rich-text
 // document (ProseMirror-style JSON) that the server normalizes before storing. The public view
 // receives blocks inside GET /lessons/{id}; the admin calls are teacher-only (/api/v1/admin/**).
@@ -87,7 +87,25 @@ export interface ButtonBlock {
   content: ButtonBlockContent;
 }
 
-export type PageBlock = TextBlock | ImageBlock | ButtonBlock;
+// Text input blocks. The label limit mirrors the server's TextInputContent.java — keep identical.
+// What a visitor types is client state only: it is never sent or stored.
+export const TEXT_INPUT_LABEL_MAX_LENGTH = 100;
+export const TEXT_INPUT_ANSWER_MAX_LENGTH = 2000;
+
+export interface TextInputBlockContent {
+  label: string;
+}
+
+export const DEFAULT_TEXT_INPUT: TextInputBlockContent = { label: "" };
+
+export interface TextInputBlock {
+  id: string;
+  type: "TEXT_INPUT";
+  row: number;
+  content: TextInputBlockContent;
+}
+
+export type PageBlock = TextBlock | ImageBlock | ButtonBlock | TextInputBlock;
 
 interface AdminBlockFields {
   lessonPageId: string;
@@ -100,10 +118,12 @@ interface AdminBlockFields {
 export type AdminTextBlock = TextBlock & AdminBlockFields;
 export type AdminImageBlock = ImageBlock & AdminBlockFields;
 export type AdminButtonBlock = ButtonBlock & AdminBlockFields;
+export type AdminTextInputBlock = TextInputBlock & AdminBlockFields;
 export type AdminPageBlock =
   | AdminTextBlock
   | AdminImageBlock
-  | AdminButtonBlock;
+  | AdminButtonBlock
+  | AdminTextInputBlock;
 
 /** Same rule as the server's RichTextDocument.isSafeHref. */
 export function isSafeHref(href: string | undefined | null): boolean {
@@ -188,6 +208,24 @@ export const createButtonBlock = (
 
 export const updateButtonBlock = (id: string, content: ButtonBlockContent) =>
   apiCall<AdminButtonBlock>(`/admin/lesson-page-blocks/${id}`, {
+    method: "PUT",
+    body: JSON.stringify({ content }),
+  });
+
+export const createTextInputBlock = (
+  pageId: string,
+  content: TextInputBlockContent = DEFAULT_TEXT_INPUT,
+) =>
+  apiCall<AdminTextInputBlock>(`/admin/lesson-pages/${pageId}/blocks`, {
+    method: "POST",
+    body: JSON.stringify({ type: "TEXT_INPUT", content }),
+  });
+
+export const updateTextInputBlock = (
+  id: string,
+  content: TextInputBlockContent,
+) =>
+  apiCall<AdminTextInputBlock>(`/admin/lesson-page-blocks/${id}`, {
     method: "PUT",
     body: JSON.stringify({ content }),
   });

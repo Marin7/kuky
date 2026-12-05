@@ -19,6 +19,7 @@ import {
   CornerRightUp,
   ImagePlus,
   MousePointerClick,
+  TextCursorInput,
   Pencil,
   Plus,
   Trash2,
@@ -27,6 +28,7 @@ import type { ApiError } from "@/lib/lessons";
 import {
   PAGE_BLOCK_MAX,
   createButtonBlock,
+  createTextInputBlock,
   createImageBlock,
   createTextBlock,
   deleteBlock,
@@ -35,8 +37,10 @@ import {
   saveLayout,
   updateBlock,
   updateButtonBlock,
+  updateTextInputBlock,
   updateImageBlock,
   type ButtonBlockContent,
+  type TextInputBlockContent,
   type AdminPageBlock,
   type RichTextDoc,
 } from "@/lib/pageBlocks";
@@ -73,6 +77,7 @@ import {
   type DropTarget,
 } from "./BlockDropZone";
 import { ButtonBlockEditor } from "./ButtonBlockEditor";
+import { TextInputBlockEditor } from "./TextInputBlockEditor";
 import { ImageBlockEditor } from "./ImageBlockEditor";
 import { ImageLibraryDialog } from "./ImageLibraryDialog";
 import { TextBlockEditor } from "./TextBlockEditor";
@@ -251,6 +256,33 @@ export function PageContentEditor({ pageId, onDirtyChange }: Props) {
     }
   };
 
+  /** Appends an empty text input block; it stays movable at once, Edit sets its label. */
+  const addTextInput = async () => {
+    setActionError(null);
+    try {
+      await createTextInputBlock(pageId);
+      await load();
+    } catch (e) {
+      setActionError(errorMessage(e, t("pageBlocks.actionError")));
+      await load();
+    }
+  };
+
+  const saveTextInput = async (value: TextInputBlockContent) => {
+    if (!editing || editing === NEW) return;
+    setSaving(true);
+    setSaveError(null);
+    try {
+      await updateTextInputBlock(editing, value);
+      await load();
+      stopEditing();
+    } catch (e) {
+      setSaveError(errorMessage(e, t("pageBlocks.saveError")));
+    } finally {
+      setSaving(false);
+    }
+  };
+
   const saveImage = async (
     value: { alt: string; caption: string },
     imageId?: string,
@@ -368,6 +400,14 @@ export function PageContentEditor({ pageId, onDirtyChange }: Props) {
         >
           <MousePointerClick className="mr-2 h-4 w-4" />
           {t("pageBlocks.addButton")}
+        </Button>
+        <Button
+          variant="outline"
+          onClick={() => void addTextInput()}
+          disabled={busy || atLimit}
+        >
+          <TextCursorInput className="mr-2 h-4 w-4" />
+          {t("pageBlocks.addTextInput")}
         </Button>
       </div>
       {atLimit && (
@@ -513,7 +553,16 @@ export function PageContentEditor({ pageId, onDirtyChange }: Props) {
                           </div>
                         )}
                       </div>
-                      {block.type === "BUTTON" && editing === block.id ? (
+                      {block.type === "TEXT_INPUT" && editing === block.id ? (
+                        <TextInputBlockEditor
+                          initial={block.content}
+                          saving={saving}
+                          error={saveError}
+                          onSave={saveTextInput}
+                          onCancel={cancelEditing}
+                          onDirtyChange={handleDirty}
+                        />
+                      ) : block.type === "BUTTON" && editing === block.id ? (
                         <ButtonBlockEditor
                           initial={block.content}
                           saving={saving}

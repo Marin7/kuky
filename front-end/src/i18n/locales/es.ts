@@ -1329,6 +1329,11 @@ export const esDict = {
     addText: "Añadir bloque de texto",
     addImage: "Añadir imagen",
     addButton: "Añadir botón",
+    addTextInput: "Añadir cuadro de texto",
+    textInputLabelLabel: "Etiqueta (opcional)",
+    textInputLabelHelp:
+      "Aparece encima del cuadro, por ejemplo: «Escribe una frase».",
+    textInputAnswerAria: "Respuesta",
     buttonLabelLabel: "Texto del botón",
     buttonColorLabel: "Color",
     buttonSizeLabel: "Tamaño",
