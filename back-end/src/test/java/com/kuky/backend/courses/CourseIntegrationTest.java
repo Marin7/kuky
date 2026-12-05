@@ -4,6 +4,7 @@ import com.kuky.backend.AbstractIntegrationTest;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.test.web.servlet.MockMvc;
@@ -23,12 +24,14 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 class CourseIntegrationTest extends AbstractIntegrationTest {
 
     @Autowired private WebApplicationContext context;
+    @Autowired private JdbcTemplate jdbc;
 
     private MockMvc mvc;
 
     @BeforeEach
     void setUp() {
         mvc = MockMvcBuilders.webAppContextSetup(context).apply(springSecurity()).build();
+        jdbc.update("DELETE FROM units");
     }
 
     @Test
@@ -44,7 +47,7 @@ class CourseIntegrationTest extends AbstractIntegrationTest {
     }
 
     @Test
-    void publicDetail_hasEmptyUnits_andUnknownIs404() throws Exception {
+    void publicDetail_hasEmptyUnitsWhenNone_andUnknownIs404() throws Exception {
         mvc.perform(get("/api/v1/courses/b1"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.name").value("B1"))
@@ -52,6 +55,21 @@ class CourseIntegrationTest extends AbstractIntegrationTest {
         mvc.perform(get("/api/v1/courses/c1"))
                 .andExpect(status().isNotFound())
                 .andExpect(jsonPath("$.error").value("COURSE_NOT_FOUND"));
+    }
+
+    @Test
+    void publicDetail_listsUnitsInOrder_withoutAuth() throws Exception {
+        jdbc.update("INSERT INTO units (course_id, title, description, display_order) VALUES "
+                + "('b1', 'Segunda', 'desc 2', 1), ('b1', 'Primera', 'desc 1', 0), "
+                + "('a1', 'Otra', 'desc', 0)");
+        mvc.perform(get("/api/v1/courses/b1"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.units.length()").value(2))
+                .andExpect(jsonPath("$.units[0].title").value("Primera"))
+                .andExpect(jsonPath("$.units[0].description").value("desc 1"))
+                .andExpect(jsonPath("$.units[0].id").isNotEmpty())
+                .andExpect(jsonPath("$.units[1].title").value("Segunda"));
+        jdbc.update("DELETE FROM units");
     }
 
     @Test

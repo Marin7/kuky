@@ -1,6 +1,7 @@
 // Courses are a fixed set of levels (A1, A2, B1, B2). Names/order come from the public API;
 // their icons are built into the site, keyed by course id.
 import { API_ORIGIN } from "@/lib/api";
+import type { Unit } from "@/lib/units";
 import a1Icon from "@/assets/courses/a1.svg";
 import a2Icon from "@/assets/courses/a2.svg";
 import b1Icon from "@/assets/courses/b1.svg";
@@ -19,7 +20,7 @@ export interface Course {
 }
 
 export interface CourseDetail extends Course {
-  units: unknown[];
+  units: Unit[];
 }
 
 const COURSE_ICONS: Record<string, string> = {

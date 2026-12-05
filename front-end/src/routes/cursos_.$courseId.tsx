@@ -73,6 +73,26 @@ function CursoPage() {
               {t("courses.unitsEmpty")}
             </p>
           )}
+          {course.units.length > 0 && (
+            <ol className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+              {course.units.map((unit, index) => (
+                <li
+                  key={unit.id}
+                  className="flex flex-col gap-2 rounded-lg border bg-card p-4"
+                >
+                  <span className="font-display text-lg font-semibold text-muted-foreground">
+                    {index + 1}
+                  </span>
+                  <div className="min-w-0">
+                    <h3 className="font-semibold break-words">{unit.title}</h3>
+                    <p className="mt-1 text-sm text-muted-foreground break-words">
+                      {unit.description}
+                    </p>
+                  </div>
+                </li>
+              ))}
+            </ol>
+          )}
         </>
       )}
     </div>
