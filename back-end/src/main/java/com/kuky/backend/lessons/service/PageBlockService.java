@@ -4,6 +4,7 @@ import com.fasterxml.jackson.databind.JsonNode;
 import com.kuky.backend.lessons.dto.PageBlockAdminResponse;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.node.ObjectNode;
+import com.kuky.backend.lessons.exception.GroupFullException;
 import com.kuky.backend.lessons.exception.LessonImageNotFoundException;
 import com.kuky.backend.lessons.exception.LessonPageNotFoundException;
 import com.kuky.backend.lessons.exception.PageBlockLimitException;
@@ -16,27 +17,32 @@ import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
-import java.util.stream.Collectors;
 
 /**
  * Content blocks of a lesson page. Every mutation runs in one transaction that first locks the
- * page row, so the 30-block limit and the contiguous positions hold under concurrent requests.
+ * page row, so the 100-block limit and the contiguous positions hold under concurrent requests.
  * Content is always normalized ({@link RichTextDocument}) before it is stored.
  */
 @Service
 @Transactional
 public class PageBlockService {
 
-    static final int MAX_BLOCKS = 30;
+    static final int MAX_BLOCKS = 100;
     static final String TYPE_TEXT = "TEXT";
     static final int MAX_TEXT_LENGTH = 10_000;
     static final String TYPE_IMAGE = "IMAGE";
     static final int MAX_IMAGE_TEXT_LENGTH = 200;
     static final String TYPE_BUTTON = "BUTTON";
     static final String TYPE_TEXT_INPUT = "TEXT_INPUT";
+    static final String TYPE_GROUP = "GROUP";
+    static final int MAX_GROUP_CHILDREN = PageLayout.MAX_GROUP_CHILDREN;
     private static final ObjectMapper MAPPER = new ObjectMapper();
 
     private final PageBlockRepository blocks;
@@ -53,10 +59,11 @@ public class PageBlockService {
     @Transactional(readOnly = true)
     public List<PageBlockAdminResponse> listAdmin(UUID pageId) {
         pages.findById(pageId).orElseThrow(LessonPageNotFoundException::new);
-        return blocks.findByPage(pageId).stream().map(PageBlockService::toAdmin).toList();
+        return topLevelAdmin(pageId);
     }
 
-    public PageBlockAdminResponse create(UUID pageId, String type, JsonNode content, UUID imageId) {
+    public PageBlockAdminResponse create(UUID pageId, String type, JsonNode content, UUID imageId,
+                                         UUID parentId) {
         pages.findById(pageId).orElseThrow(LessonPageNotFoundException::new);
         pages.lockPage(pageId);
         JsonNode normalized = normalizeContent(type, content);
@@ -68,12 +75,27 @@ public class PageBlockService {
         } else if (imageId != null) {
             throw new IllegalArgumentException("Solo los bloques de imagen llevan una imagen.");
         }
-        int count = blocks.countByPage(pageId);
-        if (count >= MAX_BLOCKS) {
+        int displayOrder;
+        if (parentId != null) {
+            if (TYPE_GROUP.equals(type)) {
+                throw new IllegalArgumentException("Un grupo no puede contener otro grupo.");
+            }
+            PageBlock parent = blocks.findById(parentId).orElseThrow(PageBlockNotFoundException::new);
+            if (!TYPE_GROUP.equals(parent.type()) || !parent.lessonPageId().equals(pageId)) {
+                throw new IllegalArgumentException("El bloque de destino no es un grupo de esta página.");
+            }
+            displayOrder = blocks.countChildren(parentId);
+            if (displayOrder >= MAX_GROUP_CHILDREN) {
+                throw new GroupFullException();
+            }
+        } else {
+            displayOrder = blocks.countTopLevel(pageId);
+        }
+        if (blocks.countByPage(pageId) >= MAX_BLOCKS) {
             throw new PageBlockLimitException();
         }
         try {
-            return toAdmin(blocks.insert(pageId, type, normalized, count, imageId));
+            return adminOf(blocks.insert(pageId, type, normalized, displayOrder, imageId, parentId));
         } catch (DataIntegrityViolationException e) {
             // The image was deleted between the check and the insert.
             throw new LessonImageNotFoundException();
@@ -96,34 +118,97 @@ public class PageBlockService {
                 throw new LessonImageNotFoundException();
             }
         }
-        return toAdmin(blocks.findById(id).orElseThrow(PageBlockNotFoundException::new));
+        return adminOf(blocks.findById(id).orElseThrow(PageBlockNotFoundException::new));
     }
 
+    /** Deleting a group deletes its children too (FK cascade). */
     public void delete(UUID id) {
         PageBlock block = lockAndReload(id);
         blocks.deleteById(id);
-        compact(block.lessonPageId());
+        if (block.parentBlockId() != null) {
+            compactChildren(block.parentBlockId());
+        } else {
+            compactTopLevel(block.lessonPageId());
+        }
     }
 
     /**
-     * Takes the page's complete arrangement (rows top to bottom, each row left to right); any
-     * mismatch, empty row or row over {@link PageLayout#MAX_PER_ROW} is a 422.
+     * Takes the page's complete arrangement (top-level rows top to bottom, each row left to right,
+     * plus each group's children); any mismatch, empty row, row over {@link PageLayout#MAX_PER_ROW},
+     * nested group or group over {@link PageLayout#MAX_GROUP_CHILDREN} is refused.
      */
-    public List<PageBlockAdminResponse> applyLayout(UUID pageId, List<List<UUID>> rows) {
+    public List<PageBlockAdminResponse> applyLayout(UUID pageId, List<List<UUID>> rows,
+                                                    Map<UUID, List<List<UUID>>> groups) {
         pages.findById(pageId).orElseThrow(LessonPageNotFoundException::new);
         pages.lockPage(pageId);
-        Set<UUID> existing = blocks.findByPage(pageId).stream().map(PageBlock::id)
-                .collect(Collectors.toSet());
-        PageLayout.validate(rows, existing);
+        Map<UUID, String> typeById = new HashMap<>();
+        for (PageBlock b : blocks.findByPage(pageId)) {
+            typeById.put(b.id(), b.type());
+        }
+        PageLayout.validate(rows, groups, typeById);
         int order = 0;
         for (int r = 0; r < rows.size(); r++) {
             for (UUID id : rows.get(r)) {
-                blocks.setPosition(id, order++, r);
+                blocks.setPlacement(id, null, order++, r);
             }
         }
-        return blocks.findByPage(pageId).stream().map(PageBlockService::toAdmin).toList();
+        if (groups != null) {
+            for (Map.Entry<UUID, List<List<UUID>>> entry : groups.entrySet()) {
+                int i = 0;
+                List<List<UUID>> childRows = entry.getValue() == null ? List.of() : entry.getValue();
+                for (int r = 0; r < childRows.size(); r++) {
+                    for (UUID id : childRows.get(r)) {
+                        blocks.setPlacement(id, entry.getKey(), i++, r);
+                    }
+                }
+            }
+        }
+        return topLevelAdmin(pageId);
     }
 
+    /**
+     * Removes the group and keeps its children: each becomes its own top-level row, in order, where
+     * the group was (blocks that shared the group's row stay together in a row just before them).
+     */
+    public List<PageBlockAdminResponse> ungroup(UUID id) {
+        PageBlock group = lockAndReload(id);
+        if (!TYPE_GROUP.equals(group.type())) {
+            throw new IllegalArgumentException("Solo se puede desagrupar un grupo.");
+        }
+        UUID pageId = group.lessonPageId();
+        List<PageBlock> children = blocks.findChildren(id);
+        // Top-level rows (as lists of ids), with the group's row replaced as described above.
+        Map<Integer, List<UUID>> byRow = new LinkedHashMap<>();
+        for (PageBlock b : blocks.findTopLevel(pageId)) {
+            byRow.computeIfAbsent(b.rowIndex(), k -> new ArrayList<>()).add(b.id());
+        }
+        List<List<UUID>> rows = new ArrayList<>();
+        for (List<UUID> row : byRow.values()) {
+            if (!row.contains(id)) {
+                rows.add(row);
+                continue;
+            }
+            row.remove(id);
+            if (!row.isEmpty()) {
+                rows.add(row);
+            }
+            for (PageBlock child : children) {
+                rows.add(new ArrayList<>(List.of(child.id())));
+            }
+        }
+        // Detach the children first: deleting the group would cascade to them.
+        for (PageBlock child : children) {
+            blocks.setPlacement(child.id(), null, 0, 0);
+        }
+        blocks.deleteById(id);
+        int order = 0;
+        for (int r = 0; r < rows.size(); r++) {
+            for (UUID blockId : rows.get(r)) {
+                blocks.setPlacement(blockId, null, order++, r);
+            }
+        }
+        return topLevelAdmin(pageId);
+    }
     /** Finds the block, locks its page, then re-reads it so decisions use locked state. */
     private PageBlock lockAndReload(UUID id) {
         PageBlock block = blocks.findById(id).orElseThrow(PageBlockNotFoundException::new);
@@ -132,11 +217,19 @@ public class PageBlockService {
     }
 
     /**
-     * Rewrites positions as 0..n-1 and rows as 0..r-1 in current order, keeping which blocks share
-     * a row (a row left empty disappears; a row left with one block is a normal single row).
+     * Rewrites top-level positions as 0..n-1 and rows as 0..r-1 in current order, keeping which
+     * blocks share a row (a row left empty disappears; a row left with one block is a normal row).
      */
-    private void compact(UUID pageId) {
-        List<PageBlock> list = blocks.findByPage(pageId);
+    private void compactTopLevel(UUID pageId) {
+        compact(blocks.findTopLevel(pageId), null);
+    }
+
+    /** Same for a group's children (rows of 1..2). */
+    private void compactChildren(UUID groupId) {
+        compact(blocks.findChildren(groupId), groupId);
+    }
+
+    private void compact(List<PageBlock> list, UUID parentId) {
         int row = -1;
         int lastOriginalRow = -1;
         for (int i = 0; i < list.size(); i++) {
@@ -146,7 +239,7 @@ public class PageBlockService {
                 lastOriginalRow = b.rowIndex();
             }
             if (b.displayOrder() != i || b.rowIndex() != row) {
-                blocks.setPosition(b.id(), i, row);
+                blocks.setPlacement(b.id(), parentId, i, row);
             }
         }
     }
@@ -161,6 +254,9 @@ public class PageBlockService {
         }
         if (TYPE_TEXT_INPUT.equals(type)) {
             return TextInputContent.normalize(content);
+        }
+        if (TYPE_GROUP.equals(type)) {
+            return MAPPER.createObjectNode();
         }
         if (!TYPE_TEXT.equals(type)) {
             throw new IllegalArgumentException("Tipo de bloque no válido.");
@@ -203,8 +299,32 @@ public class PageBlockService {
         return text;
     }
 
-    private static PageBlockAdminResponse toAdmin(PageBlock b) {
+    /** The page's top-level blocks, each GROUP carrying its children. */
+    private List<PageBlockAdminResponse> topLevelAdmin(UUID pageId) {
+        Map<UUID, List<PageBlock>> childrenByGroup = new HashMap<>();
+        List<PageBlock> top = new ArrayList<>();
+        for (PageBlock b : blocks.findByPage(pageId)) {
+            if (b.parentBlockId() == null) {
+                top.add(b);
+            } else {
+                childrenByGroup.computeIfAbsent(b.parentBlockId(), k -> new ArrayList<>()).add(b);
+            }
+        }
+        return top.stream()
+                .map(b -> toAdmin(b, TYPE_GROUP.equals(b.type())
+                        ? childrenByGroup.getOrDefault(b.id(), List.of()) : null))
+                .toList();
+    }
+
+    private PageBlockAdminResponse adminOf(PageBlock b) {
+        return toAdmin(b, TYPE_GROUP.equals(b.type()) ? blocks.findChildren(b.id()) : null);
+    }
+
+    /** {@code children} is non-null only for a GROUP (then listed in order). */
+    private static PageBlockAdminResponse toAdmin(PageBlock b, List<PageBlock> children) {
         return new PageBlockAdminResponse(b.id(), b.lessonPageId(), b.type(), b.viewContent(),
-                b.displayOrder() + 1, b.rowIndex() + 1, b.createdAt(), b.updatedAt());
+                b.displayOrder() + 1, b.rowIndex() + 1, b.createdAt(), b.updatedAt(),
+                children == null ? null
+                        : children.stream().map(c -> toAdmin(c, null)).toList());
     }
 }

@@ -1,9 +1,12 @@
 package com.kuky.backend.lessons;
 
+import com.kuky.backend.lessons.exception.GroupFullException;
 import com.kuky.backend.lessons.service.PageLayout;
 import org.junit.jupiter.api.Test;
 
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 
@@ -76,5 +79,106 @@ class PageLayoutTest {
                 List.of(List.of(a), List.of(UUID.randomUUID())), Set.of(a, b)));
         assertThrows(IllegalArgumentException.class, () -> PageLayout.validate(
                 List.of(List.of(a, b)), Set.of(a)));
+    }
+    // --- groups (spec 068) ---
+
+    private final UUID g = UUID.randomUUID();
+    private final UUID g2 = UUID.randomUUID();
+    private final UUID e = UUID.randomUUID();
+
+    private Map<UUID, String> types(List<UUID> ids, UUID... groups) {
+        Map<UUID, String> t = new HashMap<>();
+        for (UUID id : ids) {
+            t.put(id, "TEXT");
+        }
+        for (UUID grp : groups) {
+            t.put(grp, "GROUP");
+        }
+        return t;
+    }
+
+    @Test
+    void groupLimits() {
+        assertEquals(2, PageLayout.MAX_GROUP_PER_ROW);
+        assertEquals(10, PageLayout.MAX_GROUP_CHILDREN);
+    }
+
+    @Test
+    void groupWithRowsOfOneAndTwo_accepted() {
+        Map<UUID, String> t = types(List.of(a, b, c, d, e), g);
+        assertDoesNotThrow(() -> PageLayout.validate(
+                List.of(List.of(g)),
+                Map.of(g, List.of(List.of(a, b), List.of(c), List.of(d, e))), t));
+    }
+
+    @Test
+    void emptyGroupAndNullGroups_accepted() {
+        Map<UUID, String> t = types(List.of(a), g);
+        assertDoesNotThrow(() -> PageLayout.validate(
+                List.of(List.of(g), List.of(a)), Map.of(g, List.of()), t));
+        assertDoesNotThrow(() -> PageLayout.validate(List.of(List.of(g), List.of(a)), null, t));
+    }
+
+    @Test
+    void groupRowOfThree_rejected() {
+        Map<UUID, String> t = types(List.of(a, b, c), g);
+        assertThrows(IllegalArgumentException.class, () -> PageLayout.validate(
+                List.of(List.of(g)), Map.of(g, List.of(List.of(a, b, c))), t));
+    }
+
+    @Test
+    void emptyGroupRow_rejected() {
+        Map<UUID, String> t = types(List.of(a), g);
+        assertThrows(IllegalArgumentException.class, () -> PageLayout.validate(
+                List.of(List.of(g)), Map.of(g, List.of(List.of(a), List.of())), t));
+    }
+
+    @Test
+    void elevenChildren_isGroupFull_tenAccepted() {
+        List<UUID> ids = new java.util.ArrayList<>();
+        for (int i = 0; i < 11; i++) {
+            ids.add(UUID.randomUUID());
+        }
+        List<List<UUID>> eleven = ids.stream().map(List::of).toList();
+        Map<UUID, String> t11 = types(ids, g);
+        assertThrows(GroupFullException.class, () -> PageLayout.validate(
+                List.of(List.of(g)), Map.of(g, eleven), t11));
+        List<UUID> tenIds = ids.subList(0, 10);
+        Map<UUID, String> t10 = types(tenIds, g);
+        assertDoesNotThrow(() -> PageLayout.validate(
+                List.of(List.of(g)), Map.of(g, tenIds.stream().map(List::of).toList()), t10));
+    }
+
+    @Test
+    void groupInsideGroup_rejected() {
+        Map<UUID, String> t = types(List.of(a), g, g2);
+        assertThrows(IllegalArgumentException.class, () -> PageLayout.validate(
+                List.of(List.of(g), List.of(a)), Map.of(g, List.of(List.of(g2))), t));
+    }
+
+    @Test
+    void groupKeyNotAGroupOrNotTopLevel_rejected() {
+        Map<UUID, String> t = types(List.of(a, b), g);
+        assertThrows(IllegalArgumentException.class, () -> PageLayout.validate(
+                List.of(List.of(g), List.of(a)), Map.of(a, List.of(List.of(b))), t));
+        assertThrows(IllegalArgumentException.class, () -> PageLayout.validate(
+                List.of(List.of(a), List.of(b)), Map.of(g, List.of()), t));
+    }
+
+    @Test
+    void childAlsoInRowsOrTwoGroups_rejected() {
+        Map<UUID, String> t = types(List.of(a), g, g2);
+        assertThrows(IllegalArgumentException.class, () -> PageLayout.validate(
+                List.of(List.of(g), List.of(g2), List.of(a)), Map.of(g, List.of(List.of(a))), t));
+        assertThrows(IllegalArgumentException.class, () -> PageLayout.validate(
+                List.of(List.of(g), List.of(g2)),
+                Map.of(g, List.of(List.of(a)), g2, List.of(List.of(a))), t));
+    }
+
+    @Test
+    void missingBlock_rejectedWithGroups() {
+        Map<UUID, String> t = types(List.of(a, b), g);
+        assertThrows(IllegalArgumentException.class, () -> PageLayout.validate(
+                List.of(List.of(g)), Map.of(g, List.of(List.of(a))), t));
     }
 }

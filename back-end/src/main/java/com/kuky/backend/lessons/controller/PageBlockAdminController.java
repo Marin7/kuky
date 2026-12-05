@@ -40,13 +40,18 @@ public class PageBlockAdminController {
     public ResponseEntity<PageBlockAdminResponse> create(@PathVariable UUID pageId,
                                                          @Valid @RequestBody CreatePageBlockRequest req) {
         return ResponseEntity.status(HttpStatus.CREATED)
-                .body(service.create(pageId, req.type(), req.content(), req.imageId()));
+                .body(service.create(pageId, req.type(), req.content(), req.imageId(), req.parentId()));
     }
 
     @PutMapping("/lesson-pages/{pageId}/blocks/layout")
     public List<PageBlockAdminResponse> layout(@PathVariable UUID pageId,
                                                 @Valid @RequestBody PageLayoutRequest req) {
-        return service.applyLayout(pageId, req.rows());
+        return service.applyLayout(pageId, req.rows(), req.groups());
+    }
+
+    @PostMapping("/lesson-page-blocks/{id}/ungroup")
+    public List<PageBlockAdminResponse> ungroup(@PathVariable UUID id) {
+        return service.ungroup(id);
     }
 
     @PutMapping("/lesson-page-blocks/{id}")

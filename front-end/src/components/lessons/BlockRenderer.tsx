@@ -1,4 +1,5 @@
 import { groupIntoRows, type PageBlock } from "@/lib/pageBlocks";
+import { GroupBlockFrame } from "./GroupBlockView";
 import { ButtonBlockView } from "./ButtonBlockView";
 import { ImageBlockView } from "./ImageBlockView";
 import { TextInputBlockView } from "./TextInputBlockView";
@@ -14,6 +15,23 @@ export function BlockView({ block }: { block: PageBlock }) {
   }
   if (block.type === "TEXT_INPUT") {
     return <TextInputBlockView content={block.content} />;
+  }
+  if (block.type === "GROUP") {
+    // An empty group shows nothing to visitors (no empty frame).
+    if (block.children.length === 0) return null;
+    return (
+      <GroupBlockFrame>
+        {groupIntoRows(block.children).map((row) => (
+          <div key={row[0].id} className={ROW_GRID_CLASSES[row.length]}>
+            {row.map((child) => (
+              <div key={child.id}>
+                <BlockView block={child} />
+              </div>
+            ))}
+          </div>
+        ))}
+      </GroupBlockFrame>
+    );
   }
   return null;
 }

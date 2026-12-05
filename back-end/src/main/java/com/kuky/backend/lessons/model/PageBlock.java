@@ -12,10 +12,13 @@ import java.util.UUID;
  * IMAGE blocks reference a library image ({@code imageId}, {@code imageVersion}); their stored
  * {@code content} holds only {@code alt} and {@code caption}. {@code rowIndex} is the 0-based row
  * the block sits in (blocks sharing it are side by side, in {@code displayOrder} order).
+ * {@code parentBlockId} is null for a top-level block and the GROUP block it belongs to for a child;
+ * children are numbered by {@code displayOrder} inside their group and arranged in rows of 1..2 by {@code rowIndex}, like the top level.
  */
 public record PageBlock(UUID id, UUID lessonPageId, String type, JsonNode content,
                         int displayOrder, Instant createdAt, Instant updatedAt,
-                        UUID imageId, Integer imageVersion, int rowIndex) {
+                        UUID imageId, Integer imageVersion, int rowIndex,
+                        UUID parentBlockId) {
 
     private static final ObjectMapper MAPPER = new ObjectMapper();
 

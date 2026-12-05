@@ -1,42 +1,93 @@
 package com.kuky.backend.lessons.service;
 
+import com.kuky.backend.lessons.exception.GroupFullException;
+
 import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 
 /**
- * Pure validation of a lesson page's arrangement: the page's blocks as rows (top to bottom), each
- * row a left-to-right list of 1..{@link #MAX_PER_ROW} block ids. Mirrored by {@code MAX_PER_ROW}
- * in {@code front-end/src/lib/pageLayout.ts} — keep identical.
+ * Pure validation of a lesson page's arrangement: the page's top-level blocks as rows (top to
+ * bottom), each row a left-to-right list of 1..{@link #MAX_PER_ROW} block ids, plus, per GROUP
+ * block, that group's own rows of children (1..{@link #MAX_GROUP_PER_ROW} per row, at most
+ * {@link #MAX_GROUP_CHILDREN} children in all, never a group). Every block of the page must appear
+ * exactly once, in a row or in one group's rows. Mirrored by {@code MAX_PER_ROW},
+ * {@code GROUP_MAX_PER_ROW} and {@code GROUP_MAX_CHILDREN} in
+ * {@code front-end/src/lib/pageLayout.ts} — keep identical.
  */
 public final class PageLayout {
 
     public static final int MAX_PER_ROW = 3;
+    public static final int MAX_GROUP_PER_ROW = 2;
+    public static final int MAX_GROUP_CHILDREN = 10;
+
+    private static final String MISMATCH =
+            "La disposición debe contener exactamente los bloques de la página, sin repetir.";
 
     private PageLayout() {}
 
-    /** Throws {@link IllegalArgumentException} (→ 422) unless {@code rows} holds every id once. */
+    /** Rows only (no groups): throws {@link IllegalArgumentException} (→ 422) on any mismatch. */
     public static void validate(List<List<UUID>> rows, Set<UUID> existingIds) {
+        Set<UUID> seen = validateRows(rows, MAX_PER_ROW);
+        if (!seen.equals(existingIds)) {
+            throw new IllegalArgumentException(MISMATCH);
+        }
+    }
+
+    /**
+     * Rows and groups. {@code typeById} maps every block id of the page to its type. A group over
+     * {@link #MAX_GROUP_CHILDREN} is a {@link GroupFullException} (→ 409); everything else is a 422.
+     */
+    public static void validate(List<List<UUID>> rows, Map<UUID, List<List<UUID>>> groups,
+                                Map<UUID, String> typeById) {
+        Set<UUID> seen = validateRows(rows, MAX_PER_ROW);
+        Set<UUID> topLevel = new HashSet<>(seen);
+        if (groups != null) {
+            for (Map.Entry<UUID, List<List<UUID>>> entry : groups.entrySet()) {
+                UUID groupId = entry.getKey();
+                if (groupId == null || !topLevel.contains(groupId)
+                        || !"GROUP".equals(typeById.get(groupId))) {
+                    throw new IllegalArgumentException(
+                            "Solo un grupo de la página puede tener elementos.");
+                }
+                List<List<UUID>> childRows = entry.getValue() == null ? List.of() : entry.getValue();
+                Set<UUID> children = validateRows(childRows, MAX_GROUP_PER_ROW);
+                for (UUID id : children) {
+                    if (!seen.add(id)) {
+                        throw new IllegalArgumentException(MISMATCH);
+                    }
+                    if ("GROUP".equals(typeById.get(id))) {
+                        throw new IllegalArgumentException("Un grupo no puede contener otro grupo.");
+                    }
+                }
+                if (children.size() > MAX_GROUP_CHILDREN) {
+                    throw new GroupFullException();
+                }
+            }
+        }
+        if (!seen.equals(typeById.keySet())) {
+            throw new IllegalArgumentException(MISMATCH);
+        }
+    }
+
+    private static Set<UUID> validateRows(List<List<UUID>> rows, int maxPerRow) {
         Set<UUID> seen = new HashSet<>();
         for (List<UUID> row : rows) {
             if (row == null || row.isEmpty()) {
                 throw new IllegalArgumentException("Una fila no puede estar vacía.");
             }
-            if (row.size() > MAX_PER_ROW) {
+            if (row.size() > maxPerRow) {
                 throw new IllegalArgumentException(
-                        "Una fila no puede tener más de " + MAX_PER_ROW + " elementos.");
+                        "Una fila no puede tener más de " + maxPerRow + " elementos.");
             }
             for (UUID id : row) {
                 if (id == null || !seen.add(id)) {
-                    throw new IllegalArgumentException(
-                            "La disposición debe contener exactamente los bloques de la página, sin repetir.");
+                    throw new IllegalArgumentException(MISMATCH);
                 }
             }
         }
-        if (!seen.equals(existingIds)) {
-            throw new IllegalArgumentException(
-                    "La disposición debe contener exactamente los bloques de la página, sin repetir.");
-        }
+        return seen;
     }
 }

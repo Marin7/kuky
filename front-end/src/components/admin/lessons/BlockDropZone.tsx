@@ -5,7 +5,8 @@ import { useTranslation } from "react-i18next";
 /** Data carried by a drop zone; read back in the editor's `onDragEnd`. */
 export type DropTarget =
   | { kind: "row"; index: number }
-  | { kind: "beside"; targetId: string; side: "left" | "right" };
+  | { kind: "beside"; targetId: string; side: "left" | "right" }
+  | { kind: "groupRow"; groupId: string; index: number };
 
 /**
  * A thin full-width zone between rows ("put the block alone on its own row here"). Rendered only
@@ -84,5 +85,33 @@ export function DragHandle({
     >
       <GripVertical className="h-4 w-4" />
     </button>
+  );
+}
+
+/** "Put the dragged block on its own row at this place inside the group" — shown while a valid drag is active. */
+export function GroupDropZone({
+  groupId,
+  index,
+}: {
+  groupId: string;
+  index: number;
+}) {
+  const { t } = useTranslation();
+  const data: DropTarget = { kind: "groupRow", groupId, index };
+  const { setNodeRef, isOver } = useDroppable({
+    id: `group:${groupId}:${index}`,
+    data,
+  });
+  return (
+    <div
+      ref={setNodeRef}
+      className={`flex h-9 items-center justify-center rounded-md border-2 border-dashed text-xs transition-colors ${
+        isOver
+          ? "border-primary bg-primary/15 text-primary"
+          : "border-muted-foreground/40 text-muted-foreground"
+      }`}
+    >
+      {t("pageBlocks.dropIntoGroup")}
+    </div>
   );
 }

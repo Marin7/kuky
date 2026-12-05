@@ -23,11 +23,12 @@ import com.kuky.backend.units.repository.UnitRepository;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
-import java.util.stream.Collectors;
 
 /**
  * Lesson pages: the public lesson view and the teacher's create/edit/delete. Every mutation runs
@@ -61,10 +62,26 @@ public class LessonPageService {
         Lesson lesson = lessons.findById(lessonId).orElseThrow(LessonNotFoundException::new);
         Unit unit = units.findById(lesson.unitId()).orElseThrow(UnitNotFoundException::new);
         Course course = courses.findById(unit.courseId()).orElseThrow(CourseNotFoundException::new);
-        Map<UUID, List<PageBlockResponse>> blocksByPage = blocks.findByLesson(lessonId).stream()
-                .collect(Collectors.groupingBy(PageBlock::lessonPageId,
-                        Collectors.mapping(b -> new PageBlockResponse(b.id(), b.type(), b.viewContent(), b.rowIndex() + 1),
-                                Collectors.toList())));
+        // findByLesson lists each page's top-level blocks first, then the children of its groups.
+        List<PageBlock> all = blocks.findByLesson(lessonId);
+        Map<UUID, List<PageBlockResponse>> childrenByGroup = new HashMap<>();
+        for (PageBlock b : all) {
+            if (b.parentBlockId() != null) {
+                childrenByGroup.computeIfAbsent(b.parentBlockId(), k -> new ArrayList<>())
+                        .add(new PageBlockResponse(b.id(), b.type(), b.viewContent(),
+                                b.rowIndex() + 1, null));
+            }
+        }
+        Map<UUID, List<PageBlockResponse>> blocksByPage = new HashMap<>();
+        for (PageBlock b : all) {
+            if (b.parentBlockId() == null) {
+                List<PageBlockResponse> children = "GROUP".equals(b.type())
+                        ? childrenByGroup.getOrDefault(b.id(), List.of()) : null;
+                blocksByPage.computeIfAbsent(b.lessonPageId(), k -> new ArrayList<>())
+                        .add(new PageBlockResponse(b.id(), b.type(), b.viewContent(),
+                                b.rowIndex() + 1, children));
+            }
+        }
         return new LessonViewResponse(
                 new LessonViewResponse.LessonInfo(lesson.id(), lesson.title(), lesson.description(),
                         unit.id(), unit.title(), course.id(), course.name()),
