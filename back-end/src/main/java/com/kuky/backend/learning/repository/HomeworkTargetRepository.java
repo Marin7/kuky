@@ -65,15 +65,6 @@ public class HomeworkTargetRepository {
     }
 
     /**
-     * Idempotent add. Pass {@code studentSeenAt} non-null to create already-seen rows
-     * (unit sync — student is notified via the unit assignment instead).
-     */
-    @Transactional
-    public List<UUID> addTargets(UUID assignmentId, List<UUID> userIds, Instant studentSeenAt) {
-        return addTargets(assignmentId, userIds, studentSeenAt, null);
-    }
-
-    /**
      * Idempotent add, returning the users for which a row was <em>actually inserted</em> —
      * that is, the students this homework is genuinely new to.
      *

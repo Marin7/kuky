@@ -24,37 +24,23 @@ public class NotificationService {
         }
         boolean homework = false;
         boolean quiz = false;
-        boolean units = false;
         boolean learning = false;
         if ("ADMIN".equals(user.getRole())) {
             homework = repository.hasUnseenHomeworkSubmissions();
             quiz = repository.hasUnseenQuizAttempts();
-            units = repository.hasUnseenActivitySubmissions();
         }
         if ("STUDENT".equals(user.getRole())) {
             learning = repository.hasUnseenLearning(user.getId());
         }
-        return new BadgeSummary(homework || quiz || units, homework, quiz, units, learning);
+        return new BadgeSummary(homework || quiz, homework, quiz, learning);
     }
 
     public void markHomeworkSeen(UUID submissionId) {
         repository.markHomeworkTeacherSeen(submissionId);
     }
 
-    public void markActivitySeen(UUID submissionId) {
-        repository.markActivityTeacherSeen(submissionId);
-    }
-
     public void markQuizAttemptSeen(UUID attemptId) {
         repository.markQuizAttemptTeacherSeen(attemptId);
-    }
-
-    public boolean markUnitSeen(UUID unitId, UUID userId) {
-        if (!repository.isUnitAssigned(unitId, userId)) {
-            return false;
-        }
-        repository.markUnitStudentSeen(unitId, userId);
-        return true;
     }
 
     public void markQuizAssigneeSeen(UUID quizId, UUID userId) {
@@ -84,10 +70,6 @@ public class NotificationService {
 
     public void markStudentReviewSeenIfGraded(UUID assignmentId, UUID userId) {
         repository.markStudentReviewSeenIfGraded(assignmentId, userId);
-    }
-
-    public Set<UUID> unseenUnitIds(UUID userId) {
-        return repository.findUnseenUnitIds(userId);
     }
 
     public Set<UUID> unseenQuizIds(UUID userId) {

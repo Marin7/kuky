@@ -35,16 +35,12 @@ interface Props {
   redirectTo?: "/aprendizaje" | null;
   contentRevisedAt?: string | null;
   onHomeworkUpdated?: () => void;
-  /** Override default homework submit (e.g. presentation activities). */
+  /** Override default homework submit. */
   submitAnswer?: (
     id: string,
     response?: unknown,
     answers?: ManualAnswerPayload[],
   ) => Promise<unknown>;
-  /** Hide the "Tus respuestas" heading (activities show the questions without it). */
-  hideTitle?: boolean;
-  /** Submit button text; defaults to "Entregar tarea". */
-  submitLabel?: string;
 }
 
 function initialTextMap(
@@ -78,7 +74,7 @@ function initialContinuations(
 }
 
 /**
- * Compact plain-text answers for MANUAL non-WRITE homework/activities.
+ * Compact plain-text answers for MANUAL non-WRITE homework.
  * Every question must be non-empty before submit.
  */
 export function ManualMultiAnswerForm({
@@ -91,8 +87,6 @@ export function ManualMultiAnswerForm({
   contentRevisedAt,
   onHomeworkUpdated,
   submitAnswer,
-  hideTitle = false,
-  submitLabel,
 }: Props) {
   const { t } = useTranslation();
   const navigate = useNavigate();
@@ -182,11 +176,9 @@ export function ManualMultiAnswerForm({
 
   return (
     <div className="mt-6 space-y-4">
-      {!hideTitle && (
-        <p className="text-base font-medium text-foreground">
-          {t("learning.manualMulti.title")}
-        </p>
-      )}
+      <p className="text-base font-medium text-foreground">
+        {t("learning.manualMulti.title")}
+      </p>
 
       <div className="space-y-3">
         {questions.map((q, i) => {
@@ -278,7 +270,7 @@ export function ManualMultiAnswerForm({
           <Button onClick={handleSubmit} disabled={submitting}>
             {submitting
               ? t("learning.manualMulti.submitting")
-              : (submitLabel ?? t("learning.manualMulti.submit"))}
+              : t("learning.manualMulti.submit")}
           </Button>
         </div>
       )}

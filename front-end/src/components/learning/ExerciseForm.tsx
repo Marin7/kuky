@@ -41,7 +41,7 @@ interface Props {
   onGraded?: () => void;
   /** Reload live homework after Paula updates it (homework takes only). */
   onHomeworkUpdated?: () => void;
-  /** Override default homework submit (e.g. presentation activities). */
+  /** Override default homework submit. */
   submitAnswers?: (
     id: string,
     answers: AnswerPayload[],

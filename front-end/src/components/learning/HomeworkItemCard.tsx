@@ -53,7 +53,7 @@ interface HomeworkItemCardProps {
   item: HomeworkItem;
   onOpen: (item: HomeworkItem) => void;
   onViewResult: (item: HomeworkItem) => void;
-  /** Optional eyebrow above the title (e.g. singular "Tarea" on unit pages). */
+  /** Optional eyebrow above the title (e.g. singular "Tarea"). */
   typeLabel?: string;
 }
 

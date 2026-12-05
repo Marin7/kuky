@@ -15,11 +15,11 @@ import {
 } from "@/components/ui/accordion";
 import { Button } from "@/components/ui/button";
 import { NotificationDot } from "@/components/NotificationDot";
-import { ActivityViewerPrompts } from "./ActivityViewerPrompts";
+import { PresentationPdfViewer } from "./PresentationPdfViewer";
 import { HomeworkInlinePanel } from "./HomeworkInlinePanel";
 import { HomeworkDueOn } from "./HomeworkDueOn";
 
-type UnitListItem =
+type MaterialItem =
   | { kind: "presentation"; presentation: SharedPresentationSummary }
   | { kind: "homework"; homework: HomeworkItem };
 
@@ -48,10 +48,8 @@ const LEVEL_CLASS: Record<HomeworkLevel, string> = {
 
 function PresentationExpandBody({
   presentation,
-  onActivitiesChanged,
 }: {
   presentation: SharedPresentationSummary;
-  onActivitiesChanged: () => void;
 }) {
   const { t } = useTranslation();
   const pdfFiles = presentation.files.filter((f) =>
@@ -62,7 +60,6 @@ function PresentationExpandBody({
   );
   const [downloadingId, setDownloadingId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const activities = presentation.activities ?? [];
 
   const handleDownload = async (fileId: string, displayName: string) => {
     setDownloadingId(fileId);
@@ -105,7 +102,7 @@ function PresentationExpandBody({
                     onClick={() => setViewingFileId(f.id)}
                   >
                     {isViewing
-                      ? t("learning.units.viewingFile")
+                      ? t("learning.materials.viewingFile")
                       : t("learning.presentations.open")}
                   </Button>
                 )}
@@ -127,14 +124,12 @@ function PresentationExpandBody({
       {error && <p className="text-sm text-destructive">{error}</p>}
       {viewingFile && isPresentationPdf(viewingFile.contentType) && (
         <div className="overflow-x-auto rounded-md border bg-background p-2">
-          <ActivityViewerPrompts
+          <PresentationPdfViewer
             presentationId={presentation.id}
             fileId={viewingFile.id}
-            activities={activities}
             title={presentation.title}
             displayName={viewingFile.displayName}
             embedded
-            onActivitiesChanged={onActivitiesChanged}
           />
         </div>
       )}
@@ -213,7 +208,8 @@ interface Props {
   onHomeworkChanged: () => void;
 }
 
-export function UnitDetailContent({
+/** Homework and shared presentations as one accordion, each opening inline. */
+export function LearningMaterialsList({
   presentations,
   homework,
   onHomeworkChanged,
@@ -228,8 +224,8 @@ export function UnitDetailContent({
     onHomeworkChanged();
   };
 
-  // The "other" bucket: homework, then presentations shared directly.
-  const items: UnitListItem[] = [
+  // Homework first, then the presentations shared with the student.
+  const items: MaterialItem[] = [
     ...homework.map((h) => ({ kind: "homework" as const, homework: h })),
     ...presentations.map((p) => ({
       kind: "presentation" as const,
@@ -240,7 +236,7 @@ export function UnitDetailContent({
   if (items.length === 0) {
     return (
       <p className="text-sm text-muted-foreground">
-        {t("learning.units.unitEmpty")}
+        {t("learning.materials.empty")}
       </p>
     );
   }
@@ -263,7 +259,7 @@ export function UnitDetailContent({
             <AccordionTrigger className="hover:no-underline">
               <div className="min-w-0 flex-1 space-y-0.5 text-left">
                 <p className="text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">
-                  {t("learning.units.itemPresentation")}
+                  {t("learning.materials.itemPresentation")}
                 </p>
                 <p className="truncate font-medium">
                   {item.presentation.title}
@@ -271,23 +267,20 @@ export function UnitDetailContent({
               </div>
             </AccordionTrigger>
             <AccordionContent className="overflow-visible">
-              <PresentationExpandBody
-                presentation={item.presentation}
-                onActivitiesChanged={onHomeworkChanged}
-              />
+              <PresentationExpandBody presentation={item.presentation} />
             </AccordionContent>
           </AccordionItem>
         ) : (
           <AccordionItem
             key={`h-${item.homework.id}`}
             value={`h-${item.homework.id}`}
-            id={`unit-homework-${item.homework.id}`}
+            id={`homework-${item.homework.id}`}
             className="scroll-mt-24 rounded-lg border border-border bg-card px-4"
           >
             <AccordionTrigger className="items-start hover:no-underline">
               <div className="min-w-0 flex-1 space-y-0.5 text-left">
                 <p className="text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">
-                  {t("learning.units.itemHomework")}
+                  {t("learning.materials.itemHomework")}
                 </p>
                 <HomeworkTriggerMeta item={item.homework} />
               </div>

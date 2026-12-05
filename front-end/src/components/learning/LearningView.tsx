@@ -57,13 +57,9 @@ export function LearningView() {
           <LearningContent
             presentations={data.sharedPresentations}
             homework={data.homework}
-            unitQuizzes={data.unitQuizzes}
             onHomeworkChanged={reload}
           />
-          {/* Quizzes that end a unit are taken from their unit, not listed here. */}
-          <AssignedQuizList
-            excludeQuizIds={new Set(data.unitQuizzes.map((q) => q.id))}
-          />
+          <AssignedQuizList />
           <PastClassesList classes={data.pastClasses} />
           <MyTestimonial />
         </>

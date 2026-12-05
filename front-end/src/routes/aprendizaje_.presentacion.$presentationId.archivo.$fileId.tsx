@@ -1,9 +1,9 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
-import { useCallback, useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { getMe, type UserResponse } from "@/lib/auth";
-import { getLearning, type ActivitySummary } from "@/lib/learning";
-import { ActivityViewerPrompts } from "@/components/learning/ActivityViewerPrompts";
+import { getLearning } from "@/lib/learning";
+import { PresentationPdfViewer } from "@/components/learning/PresentationPdfViewer";
 import { StudentOnlyNotice } from "@/components/StudentOnlyNotice";
 import { seo } from "@/lib/seo";
 
@@ -25,23 +25,8 @@ function PresentationViewerPage() {
   const { presentationId, fileId } = Route.useParams();
   const [user, setUser] = useState<UserResponse | null>(null);
   const [authLoading, setAuthLoading] = useState(true);
-  const [activities, setActivities] = useState<ActivitySummary[]>([]);
   const [title, setTitle] = useState<string | undefined>();
   const navigate = useNavigate();
-
-  const loadActivities = useCallback(() => {
-    getLearning()
-      .then((data) => {
-        const pres = data.sharedPresentations.find(
-          (p) => p.id === presentationId,
-        );
-        setTitle(pres?.title);
-        setActivities(pres?.activities ?? []);
-      })
-      .catch(() => {
-        setActivities([]);
-      });
-  }, [presentationId]);
 
   useEffect(() => {
     getMe()
@@ -56,8 +41,14 @@ function PresentationViewerPage() {
   useEffect(() => {
     if (!user) return;
     if (user.role !== "STUDENT" && user.role !== "ADMIN") return;
-    loadActivities();
-  }, [user, loadActivities]);
+    getLearning()
+      .then((data) => {
+        setTitle(
+          data.sharedPresentations.find((p) => p.id === presentationId)?.title,
+        );
+      })
+      .catch(() => setTitle(undefined));
+  }, [user, presentationId]);
 
   if (authLoading) {
     return (
@@ -80,12 +71,10 @@ function PresentationViewerPage() {
   }
 
   return (
-    <ActivityViewerPrompts
+    <PresentationPdfViewer
       presentationId={presentationId}
       fileId={fileId}
-      activities={activities}
       title={title}
-      onActivitiesChanged={loadActivities}
     />
   );
 }

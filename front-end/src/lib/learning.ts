@@ -271,7 +271,7 @@ export interface QuestionResult {
 }
 
 export interface ExerciseResult {
-  /** Overall score; null for unit page activities (students see per-answer marks only). */
+  /** Overall score; null when the result carries no score (per-answer marks only). */
   scorePercent: number | null;
   fullyCorrectCount: number | null;
   totalQuestions: number | null;
@@ -317,14 +317,6 @@ export interface AnswerPayload {
 /** Heterogeneous payload for PUT .../answers (structured + FREE_TEXT). */
 export type HeterogeneousAnswerPayload = AnswerPayload;
 
-export interface UnitRef {
-  id: string;
-  level: string;
-  subject: string;
-  position: number;
-  unseen?: boolean;
-}
-
 export interface PresentationFileSummary {
   id: string;
   displayName: string;
@@ -334,32 +326,10 @@ export interface PresentationFileSummary {
   createdAt: string;
 }
 
-/** A page of a unit's PDF that is an activity (the page itself is the instructions). */
-export interface ActivitySummary {
-  id: string;
-  page: number;
-  format: HomeworkFormat;
-  composition?: HomeworkComposition | null;
-  status: HomeworkItem["status"];
-}
-
 export interface SharedPresentationSummary {
   id: string;
   title: string;
   files: PresentationFileSummary[];
-  unit: UnitRef | null;
-  activities?: ActivitySummary[];
-  /** For a unit PDF: one title per page (index 0 = page 1). */
-  pageTitles?: string[];
-}
-
-/** A quiz at the end of one of the student's units (opens on /quizzes/$quizId). */
-export interface UnitQuizSummary {
-  id: string;
-  title: string;
-  unit: UnitRef;
-  status: "AVAILABLE" | "IN_PROGRESS" | "SUBMITTED" | "GRADED";
-  unseen: boolean;
 }
 
 export interface LearningResponse {
@@ -367,7 +337,6 @@ export interface LearningResponse {
   pastClasses: PastClass[];
   homework: HomeworkItem[];
   sharedPresentations: SharedPresentationSummary[];
-  unitQuizzes: UnitQuizSummary[];
 }
 
 export interface ApiError {
@@ -509,71 +478,3 @@ export const downloadPresentationFile = async (
   document.body.removeChild(a);
   URL.revokeObjectURL(url);
 };
-
-// ---------------------------------------------------------------------------
-// Presentation Activities (student)
-// ---------------------------------------------------------------------------
-
-export interface ActivityItem {
-  id: string;
-  format: HomeworkFormat;
-  composition?: HomeworkComposition | null;
-  status: HomeworkStatus;
-  /** The instructions: page `page` of the unit PDF file `fileId`. */
-  presentationId: string;
-  fileId: string | null;
-  page: number;
-  unitId: string | null;
-  response: FormattedText | null;
-  feedback: FormattedText | null;
-  feedbackText?: string | null;
-  reviewModel?: "LEGACY_RICH" | "ANNOTATED" | null;
-  questions: StudentQuestion[];
-  /** Submitted answers (FREE_TEXT + optional auto metadata). */
-  answers?: ManualAnswerItem[] | null;
-  result: ExerciseResult | null;
-  teacherFeedback: string | null;
-}
-
-export const getActivity = (id: string) =>
-  apiCall<ActivityItem>(`/learning/activities/${id}`);
-
-export const submitActivity = (
-  id: string,
-  response?: FormattedText | null,
-  answers?: ManualAnswerPayload[],
-) =>
-  apiCall<ActivityItem>(`/learning/activities/${id}`, {
-    method: "PUT",
-    body: JSON.stringify(
-      answers != null ? { answers } : { response: response ?? null },
-    ),
-  });
-
-/** ALL_AUTO activity submit — returns nested ExerciseResult for ExerciseForm. */
-export const submitActivityAnswers = async (
-  id: string,
-  answers: HeterogeneousAnswerPayload[],
-): Promise<ExerciseResult> => {
-  const item = await apiCall<ActivityItem>(
-    `/learning/activities/${id}/answers`,
-    {
-      method: "PUT",
-      body: JSON.stringify({ answers }),
-    },
-  );
-  if (!item.result) {
-    throw { error: "VALIDATION_ERROR", message: "Missing exercise result" };
-  }
-  return item.result;
-};
-
-/** Activity mixed/unified submit returning the full item (provisional/final). */
-export const submitActivityAnswersItem = (
-  id: string,
-  answers: HeterogeneousAnswerPayload[],
-) =>
-  apiCall<ActivityItem>(`/learning/activities/${id}/answers`, {
-    method: "PUT",
-    body: JSON.stringify({ answers }),
-  });

@@ -13,14 +13,11 @@ CREATE EXTENSION IF NOT EXISTS pgcrypto;
 -- ---------------------------------------------------------------------------
 DELETE FROM homework_assignments WHERE title IN ('Redacción: preséntate', 'Ejercicio: presente de indicativo');
 DELETE FROM presentations WHERE title IN ('Saludos y presentaciones', 'La rutina diaria');
-DELETE FROM units WHERE (level, subject) IN (('A1', 'Primeros pasos'), ('A2', 'Vida cotidiana'));
 DELETE FROM users WHERE email IN ('estudiante.demo@kuky.es', 'admin.demo@kuky.es') OR username = 'ana.demo';
 
 DO $$
 DECLARE
     student_id  UUID;
-    unit_a1     UUID;
-    unit_a2     UUID;
     pres1       UUID;
     pres2       UUID;
     hw_manual   UUID;
@@ -44,16 +41,7 @@ BEGIN
     VALUES (gen_random_uuid(), 'admin.demo@kuky.es', crypt('Demo1234!', gen_salt('bf', 12)),
             'ACTIVE', 'ADMIN', true, 'Admin', 'Demo');
 
-    -- Units
-    INSERT INTO units (id, level, subject, position)
-    VALUES (gen_random_uuid(), 'A1', 'Primeros pasos', 1) RETURNING id INTO unit_a1;
-    INSERT INTO units (id, level, subject, position)
-    VALUES (gen_random_uuid(), 'A2', 'Vida cotidiana', 1) RETURNING id INTO unit_a2;
-
-    INSERT INTO unit_assignments (id, unit_id, user_id) VALUES (gen_random_uuid(), unit_a1, student_id);
-    INSERT INTO unit_assignments (id, unit_id, user_id) VALUES (gen_random_uuid(), unit_a2, student_id);
-
-    -- Standalone presentations (Presentations tab), shared directly. Unit PDFs are uploaded from the unit view.
+    -- Presentations (Presentations tab), shared directly.
     INSERT INTO presentations (id, title, level)
     VALUES (gen_random_uuid(), 'Saludos y presentaciones', 'A1') RETURNING id INTO pres1;
     INSERT INTO presentations (id, title, level)

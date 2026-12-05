@@ -38,7 +38,6 @@ public class PresentationRepository {
                        COALESCE(ARRAY_AGG(sh.user_id::text) FILTER (WHERE sh.user_id IS NOT NULL), '{}') AS shared_with_ids
                 FROM presentations p
                 LEFT JOIN presentation_shares sh ON sh.presentation_id = p.id
-                WHERE p.unit_id IS NULL
                 GROUP BY p.id, p.title, p.level, p.updated_at
                 ORDER BY p.updated_at DESC
                 """;
@@ -92,99 +91,6 @@ public class PresentationRepository {
 
     public void touch(UUID id) {
         jdbc.update("UPDATE presentations SET updated_at = NOW() WHERE id = :id", Map.of("id", id));
-    }
-
-    // --- unit-owned PDF (presentations.unit_id = owning unit; at most one per unit) ---
-
-    /** The unit's PDF: owned presentation + its single file (file fields null when none uploaded yet). */
-    public record OwnedPdf(UUID presentationId, UUID fileId, String originalName, Integer byteSize,
-                           Integer pageCount) {}
-
-    public Optional<OwnedPdf> findOwnedByUnit(UUID unitId) {
-        return jdbc.query("""
-                SELECT p.id AS presentation_id,
-                       f.id AS file_id, f.original_name, f.byte_size, f.page_count
-                FROM presentations p
-                LEFT JOIN presentation_files f ON f.presentation_id = p.id
-                WHERE p.unit_id = :uid
-                ORDER BY f.created_at DESC NULLS LAST
-                LIMIT 1
-                """, Map.of("uid", unitId), (rs, n) -> new OwnedPdf(
-                rs.getObject("presentation_id", UUID.class),
-                rs.getObject("file_id", UUID.class),
-                rs.getString("original_name"),
-                rs.getObject("byte_size", Integer.class),
-                rs.getObject("page_count", Integer.class))).stream().findFirst();
-    }
-
-    public UUID insertOwned(UUID unitId, String title, String level) {
-        UUID id = UUID.randomUUID();
-        jdbc.update("""
-                INSERT INTO presentations (id, title, level, unit_id)
-                VALUES (:id, :title, :level, :uid)
-                """, new MapSqlParameterSource()
-                .addValue("id", id)
-                .addValue("title", title)
-                .addValue("level", level)
-                .addValue("uid", unitId));
-        return id;
-    }
-
-    public void updateOwnedTitleLevel(UUID unitId, String title, String level) {
-        jdbc.update("""
-                UPDATE presentations SET title = :title, level = :level, updated_at = NOW()
-                WHERE unit_id = :uid
-                """, Map.of("uid", unitId, "title", title, "level", level));
-    }
-
-    // --- page titles of a unit's PDF (every page has one) --------------------
-
-    /** Gives pages 1..pageCount a title ("Página N" unless already named) and drops titles past the end. */
-    public void syncPageTitles(UUID presentationId, int pageCount) {
-        jdbc.update("DELETE FROM unit_page_titles WHERE presentation_id = :pid AND page > :n",
-                Map.of("pid", presentationId, "n", pageCount));
-        jdbc.update("""
-                INSERT INTO unit_page_titles (presentation_id, page, title)
-                SELECT :pid, gs.page, 'Página ' || gs.page FROM generate_series(1, :n) AS gs(page)
-                ON CONFLICT (presentation_id, page) DO NOTHING
-                """, Map.of("pid", presentationId, "n", pageCount));
-    }
-
-    public int setPageTitle(UUID presentationId, int page, String title) {
-        return jdbc.update("""
-                UPDATE unit_page_titles SET title = :title
-                WHERE presentation_id = :pid AND page = :page
-                """, Map.of("pid", presentationId, "page", page, "title", title));
-    }
-
-    /** Page titles in page order (index 0 = page 1). */
-    public List<String> findPageTitles(UUID presentationId) {
-        return jdbc.query(
-                "SELECT title FROM unit_page_titles WHERE presentation_id = :pid ORDER BY page",
-                Map.of("pid", presentationId), (rs, n) -> rs.getString("title"));
-    }
-
-    public Map<UUID, List<String>> findPageTitlesGrouped(List<UUID> presentationIds) {
-        Map<UUID, List<String>> result = new HashMap<>();
-        if (presentationIds == null || presentationIds.isEmpty()) {
-            return result;
-        }
-        jdbc.query("""
-                SELECT presentation_id, title FROM unit_page_titles
-                WHERE presentation_id IN (:pids) ORDER BY presentation_id, page
-                """, Map.of("pids", presentationIds), (rs, n) -> {
-            result.computeIfAbsent(rs.getObject("presentation_id", UUID.class), k -> new ArrayList<>())
-                    .add(rs.getString("title"));
-            return null;
-        });
-        return result;
-    }
-
-    public boolean isUnitOwned(UUID presentationId) {
-        Integer count = jdbc.queryForObject(
-                "SELECT COUNT(1) FROM presentations WHERE id = :id AND unit_id IS NOT NULL",
-                Map.of("id", presentationId), Integer.class);
-        return count != null && count > 0;
     }
 
     // --- files ---------------------------------------------------------------
@@ -278,15 +184,10 @@ public class PresentationRepository {
 
     public void insertFile(UUID fileId, UUID presentationId, String originalName,
                            String displayName, String contentType, int byteSize) {
-        insertFile(fileId, presentationId, originalName, displayName, contentType, byteSize, null);
-    }
-
-    public void insertFile(UUID fileId, UUID presentationId, String originalName,
-                           String displayName, String contentType, int byteSize, Integer pageCount) {
         jdbc.update("""
                 INSERT INTO presentation_files
-                    (id, presentation_id, original_name, display_name, content_type, byte_size, page_count)
-                VALUES (:id, :pid, :name, :display, :ct, :size, :pageCount)
+                    (id, presentation_id, original_name, display_name, content_type, byte_size)
+                VALUES (:id, :pid, :name, :display, :ct, :size)
                 """,
                 new MapSqlParameterSource()
                         .addValue("id", fileId)
@@ -294,8 +195,7 @@ public class PresentationRepository {
                         .addValue("name", originalName)
                         .addValue("display", displayName)
                         .addValue("ct", contentType)
-                        .addValue("size", byteSize)
-                        .addValue("pageCount", pageCount));
+                        .addValue("size", byteSize));
     }
 
     public int deleteFile(UUID presentationId, UUID fileId) {
@@ -395,47 +295,28 @@ public class PresentationRepository {
                         rs.getString("first_name"), rs.getString("last_name"), rs.getString("username")));
     }
 
-    // --- access UNION: direct share OR unit assignment -----------------------
+    // --- student access (direct share) -------------------------------------
 
     public boolean isSharedWith(UUID presentationId, UUID userId) {
         Integer count = jdbc.queryForObject("""
-                SELECT COUNT(1) FROM presentations p
-                WHERE p.id = :pid
-                  AND (
-                    EXISTS (SELECT 1 FROM presentation_shares s WHERE s.presentation_id = p.id AND s.user_id = :uid)
-                    OR
-                    EXISTS (SELECT 1 FROM unit_assignments ua WHERE ua.unit_id = p.unit_id AND ua.user_id = :uid)
-                  )
+                SELECT COUNT(1) FROM presentation_shares
+                WHERE presentation_id = :pid AND user_id = :uid
                 """, Map.of("pid", presentationId, "uid", userId), Integer.class);
         return count != null && count > 0;
     }
 
-    public record UnitRef(UUID id, String level, String subject, int position) {}
-    public record SharedSummaryWithUnit(UUID id, String title, String level, UnitRef unit) {}
+    public record SharedSummary(UUID id, String title, String level) {}
 
-    public List<SharedSummaryWithUnit> findSharedSummariesForUser(UUID userId) {
+    public List<SharedSummary> findSharedSummariesForUser(UUID userId) {
         String sql = """
-                SELECT p.id, p.title, p.level, p.updated_at,
-                       u.id AS unit_id, u.level AS unit_level, u.subject AS unit_subject,
-                       u.position AS unit_level_position
+                SELECT p.id, p.title, p.level
                 FROM presentations p
-                LEFT JOIN units u ON u.id = p.unit_id
-                WHERE
-                    EXISTS (SELECT 1 FROM presentation_shares s WHERE s.presentation_id = p.id AND s.user_id = :uid)
-                    OR
-                    EXISTS (SELECT 1 FROM unit_assignments ua WHERE ua.unit_id = p.unit_id AND ua.user_id = :uid)
-                ORDER BY COALESCE(u.level, 'ZZ'), COALESCE(u.position, 999), p.updated_at DESC
+                WHERE EXISTS (SELECT 1 FROM presentation_shares s WHERE s.presentation_id = p.id AND s.user_id = :uid)
+                ORDER BY p.updated_at DESC
                 """;
-        return jdbc.query(sql, Map.of("uid", userId), (rs, n) -> {
-            UUID unitId = rs.getObject("unit_id", UUID.class);
-            UnitRef unitRef = unitId == null ? null
-                    : new UnitRef(unitId, rs.getString("unit_level"), rs.getString("unit_subject"),
-                            rs.getInt("unit_level_position"));
-            return new SharedSummaryWithUnit(
-                    rs.getObject("id", UUID.class),
-                    rs.getString("title"),
-                    rs.getString("level"),
-                    unitRef);
-        });
+        return jdbc.query(sql, Map.of("uid", userId), (rs, n) -> new SharedSummary(
+                rs.getObject("id", UUID.class),
+                rs.getString("title"),
+                rs.getString("level")));
     }
 }

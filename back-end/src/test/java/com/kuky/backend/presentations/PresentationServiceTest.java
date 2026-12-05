@@ -210,19 +210,4 @@ class PresentationServiceTest {
         verify(fileStore).deleteQuietly(a);
         verify(fileStore).deleteQuietly(b);
     }
-
-    @Test
-    void unitOwnedPresentationIsNotReachableFromThePresentationsApi() {
-        UUID unitPdf = UUID.randomUUID();
-        when(repository.isUnitOwned(unitPdf)).thenReturn(true);
-        MockMultipartFile pdf = new MockMultipartFile("file", "x.pdf", "application/pdf", new byte[]{1});
-
-        assertThatThrownBy(() -> service.get(unitPdf)).isInstanceOf(PresentationNotFoundException.class);
-        assertThatThrownBy(() -> service.uploadFile(unitPdf, pdf)).isInstanceOf(PresentationNotFoundException.class);
-        assertThatThrownBy(() -> service.setShares(unitPdf, List.of())).isInstanceOf(PresentationNotFoundException.class);
-        assertThatThrownBy(() -> service.delete(unitPdf)).isInstanceOf(PresentationNotFoundException.class);
-        verify(repository, never()).delete(unitPdf);
-        verify(repository, never()).replaceShares(any(), any());
-        verify(fileStore, never()).write(any(), any());
-    }
 }

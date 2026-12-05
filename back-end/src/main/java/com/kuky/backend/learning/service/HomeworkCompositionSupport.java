@@ -49,11 +49,6 @@ public final class HomeworkCompositionSupport {
         return composition(type, kindsOf(questions));
     }
 
-    /** Activities have no WRITE type — composition from question kinds only. */
-    public static HomeworkComposition activityComposition(Collection<? extends HasKind> questions) {
-        return composition(null, kindsOf(questions));
-    }
-
     public static HomeworkFormat formatFromComposition(HomeworkComposition composition) {
         return switch (composition) {
             case WRITE, ALL_MANUAL -> HomeworkFormat.MANUAL;
@@ -64,10 +59,6 @@ public final class HomeworkCompositionSupport {
 
     public static HomeworkFormat deriveFormat(HomeworkType type, Collection<? extends HasKind> questions) {
         return formatFromComposition(compositionFromQuestions(type, questions));
-    }
-
-    public static HomeworkFormat deriveActivityFormat(Collection<? extends HasKind> questions) {
-        return formatFromComposition(activityComposition(questions));
     }
 
     /** {@code score_percent = round(mean * 100)}. */
@@ -160,7 +151,7 @@ public final class HomeworkCompositionSupport {
         return questions.stream().map(HasKind::kind).toList();
     }
 
-    /** Minimal kind accessor so homework and activity question models can share derivation. */
+    /** Minimal kind accessor so homework and quiz question models can share derivation. */
     @FunctionalInterface
     public interface HasKind {
         QuestionKind kind();

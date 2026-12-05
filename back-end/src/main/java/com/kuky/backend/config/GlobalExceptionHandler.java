@@ -11,11 +11,6 @@ import com.kuky.backend.auth.exception.InvalidTokenException;
 import com.kuky.backend.auth.exception.RateLimitException;
 import com.kuky.backend.admin.exception.StudentNotFoundException;
 import com.kuky.backend.admin.exception.UserNotFoundException;
-import com.kuky.backend.learning.exception.ActivityAlreadySubmittedException;
-import com.kuky.backend.learning.exception.ActivityNotFoundException;
-import com.kuky.backend.learning.exception.ActivityHasSubmissionsException;
-import com.kuky.backend.learning.exception.ActivityPageTakenException;
-import com.kuky.backend.learning.exception.ActivityValidationException;
 import com.kuky.backend.learning.exception.AlreadyReviewedException;
 import com.kuky.backend.learning.exception.AssignmentNotFoundException;
 import com.kuky.backend.learning.exception.HomeworkUpdatedException;
@@ -28,8 +23,6 @@ import com.kuky.backend.quiz.exception.QuizNotAssignedException;
 import com.kuky.backend.quiz.exception.QuizNotFoundException;
 import com.kuky.backend.presentations.exception.InvalidImageException;
 import com.kuky.backend.presentations.exception.PresentationNotFoundException;
-import com.kuky.backend.units.exception.ActivitiesOutOfRangeException;
-import com.kuky.backend.units.exception.UnitNotFoundException;
 import com.kuky.backend.scheduling.exception.BookingNotAllowedException;
 import com.kuky.backend.scheduling.exception.BookingNotFoundException;
 import com.kuky.backend.scheduling.exception.MeetingProvisioningException;
@@ -187,42 +180,6 @@ public class GlobalExceptionHandler {
 
     // Learning exceptions
 
-    @ExceptionHandler(ActivityNotFoundException.class)
-    public ResponseEntity<Map<String, String>> handleActivityNotFound(ActivityNotFoundException ex) {
-        return ResponseEntity.status(HttpStatus.NOT_FOUND)
-                .body(Map.of("error", "ACTIVITY_NOT_FOUND", "message", ex.getMessage()));
-    }
-
-    @ExceptionHandler(ActivityValidationException.class)
-    public ResponseEntity<Map<String, String>> handleActivityValidation(ActivityValidationException ex) {
-        return ResponseEntity.status(HttpStatus.BAD_REQUEST)
-                .body(Map.of("error", "ACTIVITY_VALIDATION", "message", ex.getMessage()));
-    }
-
-    @ExceptionHandler(ActivityPageTakenException.class)
-    public ResponseEntity<Map<String, String>> handleActivityPageTaken(ActivityPageTakenException ex) {
-        return ResponseEntity.status(HttpStatus.CONFLICT)
-                .body(Map.of("error", "ACTIVITY_PAGE_TAKEN", "message", ex.getMessage()));
-    }
-
-    @ExceptionHandler(ActivityHasSubmissionsException.class)
-    public ResponseEntity<Map<String, String>> handleActivityHasSubmissions(ActivityHasSubmissionsException ex) {
-        return ResponseEntity.status(HttpStatus.CONFLICT)
-                .body(Map.of("error", "ACTIVITY_HAS_SUBMISSIONS", "message", ex.getMessage()));
-    }
-
-    @ExceptionHandler(ActivitiesOutOfRangeException.class)
-    public ResponseEntity<Map<String, String>> handleActivitiesOutOfRange(ActivitiesOutOfRangeException ex) {
-        return ResponseEntity.status(HttpStatus.CONFLICT)
-                .body(Map.of("error", "ACTIVITIES_OUT_OF_RANGE", "message", ex.getMessage()));
-    }
-
-    @ExceptionHandler(ActivityAlreadySubmittedException.class)
-    public ResponseEntity<Map<String, String>> handleActivityAlreadySubmitted(ActivityAlreadySubmittedException ex) {
-        return ResponseEntity.status(HttpStatus.BAD_REQUEST)
-                .body(Map.of("error", "ACTIVITY_ALREADY_SUBMITTED", "message", ex.getMessage()));
-    }
-
     @ExceptionHandler(AssignmentNotFoundException.class)
     public ResponseEntity<Map<String, String>> handleAssignmentNotFound(AssignmentNotFoundException ex) {
         return ResponseEntity.status(HttpStatus.NOT_FOUND)
@@ -277,12 +234,6 @@ public class GlobalExceptionHandler {
     public ResponseEntity<Map<String, String>> handlePresentationNotFound(PresentationNotFoundException ex) {
         return ResponseEntity.status(HttpStatus.NOT_FOUND)
                 .body(Map.of("error", "PRESENTATION_NOT_FOUND", "message", ex.getMessage()));
-    }
-
-    @ExceptionHandler(UnitNotFoundException.class)
-    public ResponseEntity<Map<String, String>> handleUnitNotFound(UnitNotFoundException ex) {
-        return ResponseEntity.status(HttpStatus.NOT_FOUND)
-                .body(Map.of("error", "UNIT_NOT_FOUND", "message", ex.getMessage()));
     }
 
     @ExceptionHandler(InvalidImageException.class)

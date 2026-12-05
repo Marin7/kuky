@@ -69,14 +69,14 @@ interface Props {
   onSubmitted?: () => void;
   /** Reload live homework after Paula updates it (homework takes only). */
   onHomeworkUpdated?: () => void;
-  /** Override default homework submit (e.g. presentation activities). */
+  /** Override default homework submit (quizzes submit their own attempt). */
   submitAnswers?: (
     id: string,
     answers: HeterogeneousAnswerPayload[],
   ) => Promise<unknown>;
   /** Writing-homework rich text for FREE_TEXT (quizzes). Default: plain textarea. */
   richFreeText?: boolean;
-  /** Classroom emoji picker on homework FREE_TEXT textareas (not quizzes/activities). */
+  /** Classroom emoji picker on homework FREE_TEXT textareas (not quizzes). */
   allowEmojiInsert?: boolean;
   /** Quiz results: skip the auto-only heading and duplicate % summary. */
   hideAutoResultsSummary?: boolean;

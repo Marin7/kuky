@@ -51,7 +51,6 @@ class NotificationUnseenIntegrationTest extends AbstractIntegrationTest {
     private UUID quizId;
     private UUID quizQuestionId;
     private UUID quizOptionId;
-    private UUID unitId;
 
     @BeforeEach
     void setUp() {
@@ -107,21 +106,6 @@ class NotificationUnseenIntegrationTest extends AbstractIntegrationTest {
                 "INSERT INTO homework_targets (assignment_id, user_id, student_seen_at) VALUES (?, ?, NOW())",
                 assignmentId, otherStudentId);
 
-        unitId = UUID.randomUUID();
-        jdbcTemplate.update("""
-                INSERT INTO units (id, level, subject, position)
-                VALUES (?, 'A1', 'Notificaciones', 0)
-                """, unitId);
-        // A unit only raises the "new unit" dot once it has a PDF to open.
-        UUID unitPdfId = UUID.randomUUID();
-        jdbcTemplate.update("INSERT INTO presentations (id, title, unit_id) VALUES (?, 'Notificaciones', ?)",
-                unitPdfId, unitId);
-        jdbcTemplate.update("""
-                INSERT INTO presentation_files
-                    (id, presentation_id, original_name, display_name, content_type, byte_size, page_count)
-                VALUES (?, ?, 'u.pdf', 'u.pdf', 'application/pdf', 1, 1)
-                """, UUID.randomUUID(), unitPdfId);
-
         quizId = UUID.randomUUID();
         jdbcTemplate.update("INSERT INTO quizzes (id, title) VALUES (?, 'Notify Quiz')", quizId);
         quizQuestionId = UUID.randomUUID();
@@ -144,8 +128,6 @@ class NotificationUnseenIntegrationTest extends AbstractIntegrationTest {
         jdbcTemplate.update("DELETE FROM quiz_question_options WHERE question_id = ?", quizQuestionId);
         jdbcTemplate.update("DELETE FROM quiz_questions WHERE quiz_id = ?", quizId);
         jdbcTemplate.update("DELETE FROM quizzes WHERE id = ?", quizId);
-        jdbcTemplate.update("DELETE FROM unit_assignments WHERE unit_id = ?", unitId);
-        jdbcTemplate.update("DELETE FROM units WHERE id = ?", unitId);
         jdbcTemplate.update("DELETE FROM homework_submissions WHERE assignment_id = ?", assignmentId);
         jdbcTemplate.update("DELETE FROM homework_targets WHERE assignment_id = ?", assignmentId);
         jdbcTemplate.update("DELETE FROM homework_assignments WHERE id = ?", assignmentId);
@@ -237,64 +219,6 @@ class NotificationUnseenIntegrationTest extends AbstractIntegrationTest {
         mockMvc.perform(get("/api/v1/notifications/badges").with(authentication(admin())))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.homework").value(true));
-    }
-
-    @Test
-    void unitAssign_preservesSeen_andMarkSeenClearsLearning() throws Exception {
-        mockMvc.perform(put("/api/v1/admin/units/" + unitId + "/assignees")
-                        .with(authentication(admin()))
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"studentIds\":[\"" + studentId + "\"]}"))
-                .andExpect(status().isOk());
-
-        Instant seen = jdbcTemplate.queryForObject(
-                "SELECT student_seen_at FROM unit_assignments WHERE unit_id = ? AND user_id = ?",
-                Instant.class, unitId, studentId);
-        assertNull(seen);
-
-        mockMvc.perform(get("/api/v1/notifications/badges").with(authentication(student())))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.learning").value(true));
-
-        mockMvc.perform(put("/api/v1/admin/units/" + unitId + "/assignees")
-                        .with(authentication(admin()))
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"studentIds\":[\"" + studentId + "\",\"" + otherStudentId + "\"]}"))
-                .andExpect(status().isOk());
-
-        Instant stillNull = jdbcTemplate.queryForObject(
-                "SELECT student_seen_at FROM unit_assignments WHERE unit_id = ? AND user_id = ?",
-                Instant.class, unitId, studentId);
-        assertNull(stillNull);
-        Instant otherNull = jdbcTemplate.queryForObject(
-                "SELECT student_seen_at FROM unit_assignments WHERE unit_id = ? AND user_id = ?",
-                Instant.class, unitId, otherStudentId);
-        assertNull(otherNull);
-
-        mockMvc.perform(post("/api/v1/learning/units/" + unitId + "/seen")
-                        .with(authentication(student())))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.unseen").value(false));
-
-        assertNotNull(jdbcTemplate.queryForObject(
-                "SELECT student_seen_at FROM unit_assignments WHERE unit_id = ? AND user_id = ?",
-                Instant.class, unitId, studentId));
-
-        mockMvc.perform(put("/api/v1/admin/units/" + unitId + "/assignees")
-                        .with(authentication(admin()))
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"studentIds\":[\"" + studentId + "\"]}"))
-                .andExpect(status().isOk());
-
-        Instant preserved = jdbcTemplate.queryForObject(
-                "SELECT student_seen_at FROM unit_assignments WHERE unit_id = ? AND user_id = ?",
-                Instant.class, unitId, studentId);
-        assertNotNull(preserved);
-
-        Integer remaining = jdbcTemplate.queryForObject(
-                "SELECT COUNT(*) FROM unit_assignments WHERE unit_id = ? AND user_id = ?",
-                Integer.class, unitId, otherStudentId);
-        assertEquals(0, remaining);
     }
 
     @Test
@@ -458,48 +382,6 @@ class NotificationUnseenIntegrationTest extends AbstractIntegrationTest {
         mockMvc.perform(get("/api/v1/notifications/badges").with(authentication(student())))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.learning").value(false));
-    }
-
-    @Test
-    void unitSeen_doesNotClearReviewUnseen() throws Exception {
-        jdbcTemplate.update(
-                "INSERT INTO unit_assignments (unit_id, user_id, student_seen_at) VALUES (?, ?, NOW())",
-                unitId, studentId);
-
-        String token = Instant.parse("2026-08-15T10:00:00Z").toString();
-        mockMvc.perform(put("/api/v1/learning/homework/" + assignmentId + "/answers")
-                        .with(authentication(student()))
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content("""
-                                {"answers":[{"questionId":"%s","selectedOptionIds":["%s"]}],"contentRevisedAt":"%s"}
-                                """.formatted(questionId, optionCorrectId, token)))
-                .andExpect(status().isOk());
-
-        UUID sid = jdbcTemplate.queryForObject(
-                "SELECT id FROM homework_submissions WHERE assignment_id = ? AND user_id = ?",
-                UUID.class, assignmentId, studentId);
-        mockMvc.perform(put("/api/v1/admin/homework/submissions/" + sid + "/exercise-feedback")
-                        .with(authentication(admin()))
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"feedback\":\"Nota\"}"))
-                .andExpect(status().isOk());
-
-        mockMvc.perform(post("/api/v1/learning/units/" + unitId + "/seen")
-                        .with(authentication(student())))
-                .andExpect(status().isOk());
-
-        mockMvc.perform(get("/api/v1/learning").with(authentication(student())))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.homework[?(@.id == '" + assignmentId + "')].unseen").value(true));
-
-        Instant feedbackSeen = jdbcTemplate.queryForObject(
-                "SELECT student_feedback_seen_at FROM homework_submissions WHERE id = ?",
-                Instant.class, sid);
-        assertNull(feedbackSeen);
-
-        mockMvc.perform(get("/api/v1/notifications/badges").with(authentication(student())))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.learning").value(true));
     }
 
     @Test

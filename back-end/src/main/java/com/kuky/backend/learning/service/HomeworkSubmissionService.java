@@ -272,7 +272,6 @@ public class HomeworkSubmissionService {
                 .collect(Collectors.toMap(SubmitExerciseRequest.AnswerDto::questionId, Function.identity(), (a, b) -> a));
     }
 
-    /** Shared with {@code ActivityStudentService} (same unified submit rules). */
     static void requireEveryQuestionAnswered(
             List<HomeworkQuestion> questions, Map<UUID, SubmitExerciseRequest.AnswerDto> byQuestion) {
         for (HomeworkQuestion q : questions) {

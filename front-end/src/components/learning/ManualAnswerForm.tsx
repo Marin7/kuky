@@ -36,7 +36,7 @@ interface Props {
   redirectTo?: "/aprendizaje" | null;
   contentRevisedAt?: string | null;
   onHomeworkUpdated?: () => void;
-  /** Override default homework submit (e.g. presentation activities). */
+  /** Override default homework submit. */
   submitAnswer?: (
     id: string,
     response?: FormattedText | null,

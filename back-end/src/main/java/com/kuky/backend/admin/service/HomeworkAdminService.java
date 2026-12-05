@@ -701,19 +701,6 @@ public class HomeworkAdminService {
      * an empty question list (WRITE homework); otherwise ≥1 question of any mix of kinds.
      */
     public List<HomeworkQuestion> validateAndMapQuestions(boolean writeHomework, List<HomeworkQuestionDto> dtos) {
-        return validateAndMapQuestions(writeHomework, dtos, false);
-    }
-
-    /**
-     * Page activities: the PDF page above is the instructions, so a free-text question may
-     * have no prompt either (homework and quizzes still require one).
-     */
-    public List<HomeworkQuestion> validateAndMapActivityQuestions(List<HomeworkQuestionDto> dtos) {
-        return validateAndMapQuestions(false, dtos, true);
-    }
-
-    private List<HomeworkQuestion> validateAndMapQuestions(
-            boolean writeHomework, List<HomeworkQuestionDto> dtos, boolean freeTextPromptOptional) {
         List<HomeworkQuestionDto> questions = dtos == null ? List.of() : dtos;
 
         if (writeHomework) {
@@ -733,8 +720,7 @@ public class HomeworkAdminService {
             boolean blankPrompt = q.prompt() == null || q.prompt().isBlank();
             // A table or matching question carries its content in its structure, so its
             // prompt (a short instruction or title) is optional.
-            boolean promptOptional = kind == QuestionKind.TABLE_FILL || kind == QuestionKind.MATCHING
-                    || (freeTextPromptOptional && kind.isManual());
+            boolean promptOptional = kind == QuestionKind.TABLE_FILL || kind == QuestionKind.MATCHING;
             if (blankPrompt && !promptOptional) {
                 throw new IllegalArgumentException("Cada pregunta necesita un enunciado.");
             }

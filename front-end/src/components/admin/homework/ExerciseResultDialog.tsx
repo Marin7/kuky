@@ -27,7 +27,7 @@ interface Props {
   onClose: () => void;
   /** Called after feedback is saved/cleared so parent lists can refresh indicators. */
   onFeedbackSaved?: () => void;
-  /** Endpoints to use; defaults to homework. Page activities pass their own. */
+  /** Endpoints to use; defaults to homework. */
   load?: (submissionId: string) => Promise<ExerciseSubmissionResultAdmin>;
   saveFeedback?: (
     submissionId: string,

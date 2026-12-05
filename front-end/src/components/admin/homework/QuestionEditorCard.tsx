@@ -63,8 +63,6 @@ interface Props {
   onMoveDown: () => void;
   moveUpDisabled?: boolean;
   moveDownDisabled?: boolean;
-  /** Unit activities: a free-answer question may have no prompt (the page is the instructions). */
-  freeTextPromptOptional?: boolean;
   /** Kinds hidden from the type picker (e.g. SENTENCE_STARTER in quizzes). */
   excludedKinds?: QuestionKind[];
 }
@@ -79,7 +77,6 @@ export function QuestionEditorCard({
   onMoveDown,
   moveUpDisabled,
   moveDownDisabled,
-  freeTextPromptOptional = false,
   excludedKinds = [],
 }: Props) {
   const { t } = useTranslation();
@@ -301,19 +298,13 @@ export function QuestionEditorCard({
                 : question.kind === "SINGLE_CHOICE"
                   ? t("admin.homework.questions.promptSingleChoiceHint")
                   : question.kind === "SENTENCE_STARTER"
-                    ? freeTextPromptOptional
-                      ? t(
-                          "admin.homework.questions.sentenceStarter.promptOptionalHint",
-                        )
-                      : t("admin.homework.questions.sentenceStarter.promptHint")
-                    : question.kind === "FREE_TEXT" && freeTextPromptOptional
-                      ? t("admin.homework.questions.freeTextOptionalHint")
-                      : question.kind === "FREE_TEXT"
-                        ? t("admin.homework.questions.freeTextHint")
-                        : question.kind === "TABLE_FILL" ||
-                            question.kind === "MATCHING"
-                          ? t("admin.homework.questions.promptOptionalHint")
-                          : null}
+                    ? t("admin.homework.questions.sentenceStarter.promptHint")
+                    : question.kind === "FREE_TEXT"
+                      ? t("admin.homework.questions.freeTextHint")
+                      : question.kind === "TABLE_FILL" ||
+                          question.kind === "MATCHING"
+                        ? t("admin.homework.questions.promptOptionalHint")
+                        : null}
           </p>
         </div>
       </div>

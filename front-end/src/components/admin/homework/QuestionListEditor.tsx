@@ -7,15 +7,9 @@ import { defaultQuestion } from "./questionDefaults";
 interface Props {
   questions: AdminQuestion[];
   onChange: (questions: AdminQuestion[]) => void;
-  /** Unit activities: a free-answer question may have no prompt. */
-  freeTextPromptOptional?: boolean;
 }
 
-export function QuestionListEditor({
-  questions,
-  onChange,
-  freeTextPromptOptional,
-}: Props) {
+export function QuestionListEditor({ questions, onChange }: Props) {
   const { t } = useTranslation();
 
   const update = (i: number, q: AdminQuestion) =>
@@ -66,7 +60,6 @@ export function QuestionListEditor({
             onRemove={() => remove(i)}
             onMoveUp={() => move(i, -1)}
             onMoveDown={() => move(i, 1)}
-            freeTextPromptOptional={freeTextPromptOptional}
           />
         ))
       )}

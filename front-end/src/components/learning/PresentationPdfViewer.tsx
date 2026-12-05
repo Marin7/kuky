@@ -1,6 +1,5 @@
 import { useEffect, useState, type ComponentType } from "react";
 import { useTranslation } from "react-i18next";
-import type { ActivitySummary } from "@/lib/learning";
 
 export interface PresentationPdfViewerProps {
   presentationId: string;
@@ -8,12 +7,6 @@ export interface PresentationPdfViewerProps {
   title?: string;
   displayName?: string;
   embedded?: boolean;
-  onPageVisible?: (page: number) => void;
-  /** Page activities: each is shown right after its page. */
-  activities?: ActivitySummary[];
-  onActivityChanged?: (activityId: string) => void;
-  /** When set, only this page (with its activity) is shown; the others stay mounted, hidden. */
-  currentPage?: number;
 }
 
 /**

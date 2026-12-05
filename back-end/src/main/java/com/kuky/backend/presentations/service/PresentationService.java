@@ -231,11 +231,7 @@ public class PresentationService {
         return allocateDisplayName(originalName, new HashSet<>(repository.listDisplayNames(presentationId)));
     }
 
-    /** Standalone presentations only: a unit's PDF is managed from its unit, never from here. */
     private Presentation requirePresentation(UUID id) {
-        if (repository.isUnitOwned(id)) {
-            throw new PresentationNotFoundException("Presentación no encontrada.");
-        }
         return repository.findById(id)
                 .orElseThrow(() -> new PresentationNotFoundException("Presentación no encontrada."));
     }

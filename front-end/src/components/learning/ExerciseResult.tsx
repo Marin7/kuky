@@ -68,7 +68,7 @@ export function QuestionResultBlock({
   number: number;
   questionCount: number;
   showAllAnswers?: boolean;
-  /** Off when the result carries no score (unit page activities). */
+  /** Off when the result carries no score. */
   showPartialPercent?: boolean;
 }) {
   const { t } = useTranslation();
@@ -290,7 +290,7 @@ export function ExerciseResult({
   hideScoreSummary = false,
 }: Props) {
   const { t } = useTranslation();
-  // Unit page activities come back without any score: show per-answer marks only.
+  // A result without a score shows per-answer marks only.
   const hasScore = result.scorePercent != null;
   const byId = new Map(questions.map((q) => [q.id, q]));
   const feedbackText = teacherFeedback?.trim() || null;

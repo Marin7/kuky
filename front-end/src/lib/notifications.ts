@@ -6,8 +6,6 @@ export interface BadgeSummary {
   panel: boolean;
   homework: boolean;
   quiz: boolean;
-  /** Unseen activity submissions (unit page activities). */
-  units: boolean;
   learning: boolean;
 }
 
@@ -20,7 +18,6 @@ const EMPTY_BADGES: BadgeSummary = {
   panel: false,
   homework: false,
   quiz: false,
-  units: false,
   learning: false,
 };
 
@@ -38,11 +35,6 @@ async function apiCall<T>(endpoint: string, options?: RequestInit): Promise<T> {
 
 export const getBadges = () =>
   apiCall<BadgeSummary>("/notifications/badges").catch(() => EMPTY_BADGES);
-
-export const markUnitSeen = (unitId: string) =>
-  apiCall<{ unseen: boolean }>(`/learning/units/${unitId}/seen`, {
-    method: "POST",
-  });
 
 export const markHomeworkSeen = (assignmentId: string) =>
   apiCall<{ unseen: boolean }>(`/learning/homework/${assignmentId}/seen`, {

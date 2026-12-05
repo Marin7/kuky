@@ -417,20 +417,6 @@ class HomeworkExerciseAdminServiceTest {
     }
 
     @Test
-    void onlyActivitiesAllowAFreeTextQuestionWithoutPrompt() {
-        var blankFreeText = List.of(new HomeworkQuestionDto(null, "FREE_TEXT", " ", List.of(), null));
-
-        assertThat(service.validateAndMapActivityQuestions(blankFreeText).getFirst().getPrompt())
-                .isEmpty();
-        assertThatThrownBy(() -> service.validateAndMapQuestions(false, blankFreeText))
-                .isInstanceOf(IllegalArgumentException.class);
-        assertThatThrownBy(() -> service.validateAndMapActivityQuestions(List.of(
-                new HomeworkQuestionDto(null, "TRUE_FALSE", "", List.of(), null))))
-                .isInstanceOf(IllegalArgumentException.class)
-                .hasMessageContaining("enunciado");
-    }
-
-    @Test
     void classicIgnoresStaleItemsInStructure() throws Exception {
         ObjectNode stale = objectMapper.readValue("""
                 {"items":[{"number":1,"options":[{"id":"x","label":"stale","correct":true}]}]}

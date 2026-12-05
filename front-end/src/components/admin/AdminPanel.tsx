@@ -5,7 +5,6 @@ import { AvailabilityTab } from "@/components/admin/availability/AvailabilityTab
 import { BookingsTab } from "@/components/admin/bookings/BookingsTab";
 import { StudentsTab } from "@/components/admin/students/StudentsTab";
 import { UsersTab } from "@/components/admin/students/UsersTab";
-import { UnitsTab } from "@/components/admin/units/UnitsTab";
 import { HomeworkTab } from "@/components/admin/homework/HomeworkTab";
 import { PresentationsTab } from "@/components/admin/presentations/PresentationsTab";
 import { QuizTab } from "@/components/quiz/admin/QuizTab";
@@ -22,7 +21,6 @@ const VALID_TABS = [
   "students",
   "users",
   "availability",
-  "units",
   "homework",
   "presentations",
   "quizzes",
@@ -33,7 +31,6 @@ const EMPTY_BADGES: BadgeSummary = {
   panel: false,
   homework: false,
   quiz: false,
-  units: false,
   learning: false,
 };
 
@@ -73,12 +70,6 @@ export function AdminPanel({ initialTab }: { initialTab?: string }) {
           <TabsTrigger value="availability">
             {t("admin.tabs.availability")}
           </TabsTrigger>
-          <TabsTrigger value="units" className="gap-1.5">
-            {t("admin.tabs.units")}
-            {badges.units && (
-              <NotificationDot label={t("notification.activity")} />
-            )}
-          </TabsTrigger>
           <TabsTrigger value="homework" className="gap-1.5">
             {t("admin.tabs.homework")}
             {badges.homework && (
@@ -108,9 +99,6 @@ export function AdminPanel({ initialTab }: { initialTab?: string }) {
         </TabsContent>
         <TabsContent value="availability" className="mt-6">
           <AvailabilityTab />
-        </TabsContent>
-        <TabsContent value="units" className="mt-6">
-          <UnitsTab />
         </TabsContent>
         <TabsContent value="homework" className="mt-6">
           <HomeworkTab />

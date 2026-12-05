@@ -51,7 +51,7 @@ function InlineHomeworkDue({
 }
 
 /**
- * Homework body for the unit expand/collapse view: loads exercise data when
+ * Homework body for the Mi aprendizaje expand/collapse view: loads exercise data when
  * needed and renders take / result / manual answer inline (no page navigate).
  */
 export function HomeworkInlinePanel({ item, onChanged }: Props) {
@@ -90,7 +90,7 @@ export function HomeworkInlinePanel({ item, onChanged }: Props) {
         }
       })
       .catch(() => {
-        if (!cancelled) setLoadError(t("learning.units.inlineLoadError"));
+        if (!cancelled) setLoadError(t("learning.materials.inlineLoadError"));
       })
       .finally(() => {
         if (!cancelled) setLoading(false);
@@ -105,7 +105,7 @@ export function HomeworkInlinePanel({ item, onChanged }: Props) {
   if (loading) {
     return (
       <p className="animate-pulse text-sm text-muted-foreground">
-        {t("learning.units.inlineLoading")}
+        {t("learning.materials.inlineLoading")}
       </p>
     );
   }

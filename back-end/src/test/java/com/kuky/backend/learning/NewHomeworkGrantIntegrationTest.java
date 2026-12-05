@@ -96,16 +96,6 @@ class NewHomeworkGrantIntegrationTest extends AbstractIntegrationTest {
     }
 
     @Test
-    void alreadySeenRowsAreReportedToo_soUnitSourcedGrantsStillEmail() {
-        // Unit-sourced targets are created already-seen (no in-site dot) but are still
-        // newly available to the student, so they must be reported.
-        List<UUID> reported = targetRepository.addTargets(
-                assignmentId, List.of(studentId), java.time.Instant.now());
-
-        assertThat(reported).containsExactly(studentId);
-    }
-
-    @Test
     void recipientLookupHonoursTheOptInFlagAndAccountStatus() {
         List<EmailPreferencesRepository.Recipient> recipients =
                 preferencesRepository.findRecipientsFor(

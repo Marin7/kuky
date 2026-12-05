@@ -134,7 +134,7 @@ interface Props {
   onChanged?: () => void;
 }
 
-/** Takes one quiz, or shows its result once submitted (its own page or inside a unit). */
+/** Takes one quiz, or shows its result once submitted. */
 export function QuizTakeView({ quizId, onChanged }: Props) {
   const { t } = useTranslation();
   const [quiz, setQuiz] = useState<QuizTakeResponse | null>(null);

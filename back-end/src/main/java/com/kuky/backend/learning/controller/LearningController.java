@@ -1,16 +1,14 @@
 package com.kuky.backend.learning.controller;
 
-import com.kuky.backend.learning.dto.ActivityItemResponse;
 import com.kuky.backend.learning.dto.ExerciseResponse;
 import com.kuky.backend.learning.dto.HomeworkItemResponse;
 import com.kuky.backend.learning.dto.LearningResponse;
 import com.kuky.backend.learning.dto.SubmitExerciseRequest;
 import com.kuky.backend.learning.dto.SubmitHomeworkRequest;
-import com.kuky.backend.learning.service.ActivityStudentService;
 import com.kuky.backend.learning.service.ExerciseGradingService;
 import com.kuky.backend.learning.service.HomeworkSubmissionService;
 import com.kuky.backend.learning.service.LearningService;
-import com.kuky.backend.notification.dto.UnitSeenResponse;
+import com.kuky.backend.notification.dto.SeenResponse;
 import com.kuky.backend.presentations.model.PresentationFile;
 import jakarta.validation.Valid;
 import org.springframework.http.ContentDisposition;
@@ -30,16 +28,13 @@ public class LearningController {
     private final LearningService learningService;
     private final HomeworkSubmissionService submissionService;
     private final ExerciseGradingService gradingService;
-    private final ActivityStudentService activityStudentService;
 
     public LearningController(LearningService learningService,
                              HomeworkSubmissionService submissionService,
-                             ExerciseGradingService gradingService,
-                             ActivityStudentService activityStudentService) {
+                             ExerciseGradingService gradingService) {
         this.learningService = learningService;
         this.submissionService = submissionService;
         this.gradingService = gradingService;
-        this.activityStudentService = activityStudentService;
     }
 
     @GetMapping
@@ -47,15 +42,8 @@ public class LearningController {
         return ResponseEntity.ok(learningService.getOverview(email));
     }
 
-    @PostMapping("/units/{unitId}/seen")
-    public ResponseEntity<UnitSeenResponse> markUnitSeen(
-            @AuthenticationPrincipal String email,
-            @PathVariable UUID unitId) {
-        return ResponseEntity.ok(learningService.markUnitSeen(email, unitId));
-    }
-
     @PostMapping("/homework/{assignmentId}/seen")
-    public ResponseEntity<UnitSeenResponse> markHomeworkSeen(
+    public ResponseEntity<SeenResponse> markHomeworkSeen(
             @AuthenticationPrincipal String email,
             @PathVariable UUID assignmentId) {
         return ResponseEntity.ok(learningService.markHomeworkSeen(email, assignmentId));
@@ -100,30 +88,5 @@ public class LearningController {
             @PathVariable UUID assignmentId,
             @RequestBody(required = false) SubmitExerciseRequest request) {
         return ResponseEntity.ok(submissionService.submitAnswers(email, assignmentId, request));
-    }
-
-    @GetMapping("/activities/{id}")
-    public ResponseEntity<ActivityItemResponse> getActivity(
-            @AuthenticationPrincipal String email,
-            @PathVariable UUID id) {
-        return ResponseEntity.ok(activityStudentService.get(email, id));
-    }
-
-    @PutMapping("/activities/{id}")
-    public ResponseEntity<ActivityItemResponse> submitActivity(
-            @AuthenticationPrincipal String email,
-            @PathVariable UUID id,
-            @Valid @RequestBody(required = false) SubmitHomeworkRequest request) {
-        var response = request == null ? null : request.response();
-        var answers = request == null ? null : request.answers();
-        return ResponseEntity.ok(activityStudentService.submitManual(email, id, response, answers));
-    }
-
-    @PutMapping("/activities/{id}/answers")
-    public ResponseEntity<ActivityItemResponse> submitActivityAnswers(
-            @AuthenticationPrincipal String email,
-            @PathVariable UUID id,
-            @RequestBody(required = false) SubmitExerciseRequest request) {
-        return ResponseEntity.ok(activityStudentService.submitAnswers(email, id, request));
     }
 }

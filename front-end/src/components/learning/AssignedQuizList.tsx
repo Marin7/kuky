@@ -8,12 +8,7 @@ import { NotificationDot } from "@/components/NotificationDot";
 
 const ACTIONABLE: QuizStatus[] = ["AVAILABLE", "IN_PROGRESS"];
 
-interface Props {
-  /** Quizzes not to list here (those that end a unit are taken from the unit). */
-  excludeQuizIds?: Set<string>;
-}
-
-export function AssignedQuizList({ excludeQuizIds }: Props) {
+export function AssignedQuizList() {
   const { t } = useTranslation();
   const [items, setItems] = useState<QuizListItem[] | null>(null);
   const [error, setError] = useState(false);
@@ -36,10 +31,7 @@ export function AssignedQuizList({ excludeQuizIds }: Props) {
   }
 
   if (items === null) return null;
-  const shown = excludeQuizIds
-    ? items.filter((q) => !excludeQuizIds.has(q.id))
-    : items;
-  if (shown.length === 0) return null;
+  if (items.length === 0) return null;
 
   return (
     <section className="space-y-4">
@@ -47,7 +39,7 @@ export function AssignedQuizList({ excludeQuizIds }: Props) {
         {t("quiz.title")}
       </h2>
       <div className="space-y-3">
-        {shown.map((q) => (
+        {items.map((q) => (
           <Link
             key={q.id}
             to="/quizzes/$quizId"
@@ -67,7 +59,7 @@ export function AssignedQuizList({ excludeQuizIds }: Props) {
                     <span>{t(`quiz.status.${q.status}`)}</span>
                     {ACTIONABLE.includes(q.status) && (
                       <span className="inline-block rounded-full bg-amber-100 px-2 py-0.5 text-xs font-medium text-amber-800">
-                        {t("learning.units.pendingBadge")}
+                        {t("learning.materials.pendingBadge")}
                       </span>
                     )}
                   </div>
