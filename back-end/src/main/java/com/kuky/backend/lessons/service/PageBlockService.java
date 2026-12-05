@@ -16,9 +16,10 @@ import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 import java.util.UUID;
+import java.util.stream.Collectors;
 
 /**
  * Content blocks of a lesson page. Every mutation runs in one transaction that first locks the
@@ -103,18 +104,21 @@ public class PageBlockService {
         compact(block.lessonPageId());
     }
 
-    /** Takes the page's complete id list in the new order; any mismatch is a 422. */
-    public List<PageBlockAdminResponse> reorder(UUID pageId, List<UUID> ids) {
+    /**
+     * Takes the page's complete arrangement (rows top to bottom, each row left to right); any
+     * mismatch, empty row or row over {@link PageLayout#MAX_PER_ROW} is a 422.
+     */
+    public List<PageBlockAdminResponse> applyLayout(UUID pageId, List<List<UUID>> rows) {
         pages.findById(pageId).orElseThrow(LessonPageNotFoundException::new);
         pages.lockPage(pageId);
-        List<PageBlock> current = blocks.findByPage(pageId);
-        if (ids.size() != current.size()
-                || !new HashSet<>(ids).equals(new HashSet<>(current.stream().map(PageBlock::id).toList()))) {
-            throw new IllegalArgumentException(
-                    "La lista debe contener exactamente los bloques de la página, sin repetir.");
-        }
-        for (int i = 0; i < ids.size(); i++) {
-            blocks.setOrder(ids.get(i), i);
+        Set<UUID> existing = blocks.findByPage(pageId).stream().map(PageBlock::id)
+                .collect(Collectors.toSet());
+        PageLayout.validate(rows, existing);
+        int order = 0;
+        for (int r = 0; r < rows.size(); r++) {
+            for (UUID id : rows.get(r)) {
+                blocks.setPosition(id, order++, r);
+            }
         }
         return blocks.findByPage(pageId).stream().map(PageBlockService::toAdmin).toList();
     }
@@ -126,12 +130,22 @@ public class PageBlockService {
         return blocks.findById(id).orElseThrow(PageBlockNotFoundException::new);
     }
 
-    /** Rewrites positions as 0..n-1 in current order. */
+    /**
+     * Rewrites positions as 0..n-1 and rows as 0..r-1 in current order, keeping which blocks share
+     * a row (a row left empty disappears; a row left with one block is a normal single row).
+     */
     private void compact(UUID pageId) {
         List<PageBlock> list = blocks.findByPage(pageId);
+        int row = -1;
+        int lastOriginalRow = -1;
         for (int i = 0; i < list.size(); i++) {
-            if (list.get(i).displayOrder() != i) {
-                blocks.setOrder(list.get(i).id(), i);
+            PageBlock b = list.get(i);
+            if (b.rowIndex() != lastOriginalRow) {
+                row++;
+                lastOriginalRow = b.rowIndex();
+            }
+            if (b.displayOrder() != i || b.rowIndex() != row) {
+                blocks.setPosition(b.id(), i, row);
             }
         }
     }
@@ -187,6 +201,6 @@ public class PageBlockService {
 
     private static PageBlockAdminResponse toAdmin(PageBlock b) {
         return new PageBlockAdminResponse(b.id(), b.lessonPageId(), b.type(), b.viewContent(),
-                b.displayOrder() + 1, b.createdAt(), b.updatedAt());
+                b.displayOrder() + 1, b.rowIndex() + 1, b.createdAt(), b.updatedAt());
     }
 }

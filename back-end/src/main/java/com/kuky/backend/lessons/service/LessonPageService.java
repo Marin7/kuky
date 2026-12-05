@@ -63,7 +63,7 @@ public class LessonPageService {
         Course course = courses.findById(unit.courseId()).orElseThrow(CourseNotFoundException::new);
         Map<UUID, List<PageBlockResponse>> blocksByPage = blocks.findByLesson(lessonId).stream()
                 .collect(Collectors.groupingBy(PageBlock::lessonPageId,
-                        Collectors.mapping(b -> new PageBlockResponse(b.id(), b.type(), b.viewContent()),
+                        Collectors.mapping(b -> new PageBlockResponse(b.id(), b.type(), b.viewContent(), b.rowIndex() + 1),
                                 Collectors.toList())));
         return new LessonViewResponse(
                 new LessonViewResponse.LessonInfo(lesson.id(), lesson.title(), lesson.description(),

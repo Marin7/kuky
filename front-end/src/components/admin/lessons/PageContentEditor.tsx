@@ -1,8 +1,22 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import {
+  DndContext,
+  DragOverlay,
+  PointerSensor,
+  pointerWithin,
+  useSensor,
+  useSensors,
+  type DragEndEvent,
+  type DragStartEvent,
+} from "@dnd-kit/core";
+import {
   ArrowDown,
+  ArrowLeft,
+  ArrowRight,
   ArrowUp,
+  CornerRightDown,
+  CornerRightUp,
   ImagePlus,
   MousePointerClick,
   Pencil,
@@ -16,8 +30,9 @@ import {
   createImageBlock,
   createTextBlock,
   deleteBlock,
+  groupIntoRows,
   listPageBlocks,
-  reorderBlocks,
+  saveLayout,
   updateBlock,
   updateButtonBlock,
   updateImageBlock,
@@ -37,9 +52,26 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import type { LessonImage } from "@/lib/lessonImages";
-import { ButtonBlockView } from "@/components/lessons/ButtonBlockView";
-import { ImageBlockView } from "@/components/lessons/ImageBlockView";
-import { RichTextDocument } from "@/components/lessons/RichTextDocument";
+import {
+  MAX_PER_ROW,
+  joinNextRow,
+  joinPreviousRow,
+  moveBeside,
+  moveDown,
+  moveLeft,
+  moveRight,
+  moveToNewRow,
+  moveUp,
+  type Layout,
+} from "@/lib/pageLayout";
+import { BlockView } from "@/components/lessons/BlockRenderer";
+import { ROW_GRID_CLASSES } from "@/components/lessons/rowGrid";
+import {
+  BesideDropZone,
+  DragHandle,
+  RowDropZone,
+  type DropTarget,
+} from "./BlockDropZone";
 import { ButtonBlockEditor } from "./ButtonBlockEditor";
 import { ImageBlockEditor } from "./ImageBlockEditor";
 import { ImageLibraryDialog } from "./ImageLibraryDialog";
@@ -51,6 +83,31 @@ interface Props {
   pageId: string;
   /** Reports whether the block being edited has unsaved changes. Must be a stable callback. */
   onDirtyChange: (dirty: boolean) => void;
+}
+
+function MoveButton({
+  label,
+  disabled,
+  onClick,
+  children,
+}: {
+  label: string;
+  disabled: boolean;
+  onClick: () => void;
+  children: React.ReactNode;
+}) {
+  return (
+    <Button
+      variant="ghost"
+      size="icon"
+      aria-label={label}
+      title={label}
+      disabled={disabled}
+      onClick={onClick}
+    >
+      {children}
+    </Button>
+  );
 }
 
 export function PageContentEditor({ pageId, onDirtyChange }: Props) {
@@ -66,6 +123,14 @@ export function PageContentEditor({ pageId, onDirtyChange }: Props) {
   const [saveError, setSaveError] = useState<string | null>(null);
   const [toDelete, setToDelete] = useState<AdminPageBlock | null>(null);
   const [libraryOpen, setLibraryOpen] = useState(false);
+  /** Id of the block being dragged, null when no drag is in progress. */
+  const [dragId, setDragId] = useState<string | null>(null);
+  /** True while an arrangement save is in flight. */
+  const [layoutSaving, setLayoutSaving] = useState(false);
+  const sensors = useSensors(
+    // A few pixels of travel before a drag starts, so a stray click never moves anything.
+    useSensor(PointerSensor, { activationConstraint: { distance: 6 } }),
+  );
 
   const handleDirty = useCallback(
     (value: boolean) => {
@@ -204,16 +269,50 @@ export function PageContentEditor({ pageId, onDirtyChange }: Props) {
     }
   };
 
-  const move = async (index: number, delta: -1 | 1) => {
-    const ids = blocks.map((b) => b.id);
-    [ids[index], ids[index + delta]] = [ids[index + delta], ids[index]];
+  const rows = useMemo(() => groupIntoRows(blocks), [blocks]);
+  const layout: Layout = useMemo(
+    () => rows.map((row) => row.map((b) => b.id)),
+    [rows],
+  );
+
+  /**
+   * Applies a new arrangement at once and saves it. If the save fails the list is reloaded from
+   * the server (the previous arrangement comes back) and an error is shown. The leave-page guard
+   * is raised while the request is in flight.
+   */
+  const applyLayout = async (next: Layout | null) => {
+    if (!next || layoutSaving) return;
+    const byId = new Map(blocks.map((b) => [b.id, b]));
+    const optimistic = next.flatMap((row, r) =>
+      row.map((id) => ({ ...byId.get(id)!, row: r + 1 })),
+    );
     setActionError(null);
+    setBlocks(optimistic);
+    setLayoutSaving(true);
+    onDirtyChange(true);
     try {
-      setBlocks(await reorderBlocks(pageId, ids));
-    } catch (e) {
-      setActionError(errorMessage(e, t("pageBlocks.actionError")));
+      setBlocks(await saveLayout(pageId, next));
+    } catch {
+      setActionError(t("pageBlocks.layoutError"));
       await load();
+    } finally {
+      setLayoutSaving(false);
+      onDirtyChange(false);
     }
+  };
+
+  const handleDragStart = (e: DragStartEvent) => setDragId(String(e.active.id));
+
+  const handleDragEnd = (e: DragEndEvent) => {
+    setDragId(null);
+    const target = e.over?.data.current as DropTarget | undefined;
+    const id = String(e.active.id);
+    if (!target) return;
+    void applyLayout(
+      target.kind === "row"
+        ? moveToNewRow(layout, id, target.index)
+        : moveBeside(layout, id, target.targetId, target.side),
+    );
   };
 
   const confirmDelete = async () => {
@@ -284,115 +383,206 @@ export function PageContentEditor({ pageId, onDirtyChange }: Props) {
         </p>
       )}
 
-      <ol className="space-y-4">
-        {blocks.map((block, index) => (
-          <li key={block.id} className="rounded-lg border bg-card p-4">
-            <div className="mb-3 flex items-center justify-between gap-2">
-              <span className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-                {t("pageBlocks.block", { n: block.position })}
-              </span>
-              {editing !== block.id && (
-                <div className="flex shrink-0 gap-1">
-                  {blocks.length > 1 && index > 0 && (
-                    <Button
-                      variant="ghost"
-                      size="icon"
-                      aria-label={t("pageBlocks.moveUp")}
-                      title={t("pageBlocks.moveUp")}
-                      disabled={busy}
-                      onClick={() => move(index, -1)}
+      <DndContext
+        id="page-blocks-dnd"
+        sensors={sensors}
+        collisionDetection={pointerWithin}
+        onDragStart={handleDragStart}
+        onDragEnd={handleDragEnd}
+        onDragCancel={() => setDragId(null)}
+      >
+        <div className="space-y-4">
+          {rows.map((row, r) => {
+            const rowFull =
+              dragId !== null &&
+              row.length >= MAX_PER_ROW &&
+              !row.some((b) => b.id === dragId);
+            return (
+              <div key={row[0].id} className="space-y-4">
+                {dragId && <RowDropZone index={r} />}
+                <div className={ROW_GRID_CLASSES[row.length] ?? ""}>
+                  {row.map((block) => (
+                    <div
+                      key={block.id}
+                      className={`relative min-w-0 rounded-lg border bg-card p-4 ${
+                        dragId === block.id ? "opacity-40" : ""
+                      }`}
                     >
-                      <ArrowUp className="h-4 w-4" />
-                    </Button>
-                  )}
-                  {blocks.length > 1 && index < blocks.length - 1 && (
-                    <Button
-                      variant="ghost"
-                      size="icon"
-                      aria-label={t("pageBlocks.moveDown")}
-                      title={t("pageBlocks.moveDown")}
-                      disabled={busy}
-                      onClick={() => move(index, 1)}
-                    >
-                      <ArrowDown className="h-4 w-4" />
-                    </Button>
-                  )}
-                  <Button
-                    variant="ghost"
-                    size="icon"
-                    aria-label={t("pageBlocks.edit")}
-                    title={t("pageBlocks.edit")}
-                    disabled={busy}
-                    onClick={() => startEditing(block.id)}
-                  >
-                    <Pencil className="h-4 w-4" />
-                  </Button>
-                  <Button
-                    variant="ghost"
-                    size="icon"
-                    aria-label={t("pageBlocks.delete")}
-                    title={t("pageBlocks.delete")}
-                    disabled={busy}
-                    onClick={() => setToDelete(block)}
-                  >
-                    <Trash2 className="h-4 w-4" />
-                  </Button>
+                      {dragId && dragId !== block.id && (
+                        <>
+                          {moveBeside(layout, dragId, block.id, "left") && (
+                            <BesideDropZone targetId={block.id} side="left" />
+                          )}
+                          {moveBeside(layout, dragId, block.id, "right") && (
+                            <BesideDropZone targetId={block.id} side="right" />
+                          )}
+                        </>
+                      )}
+                      <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+                        <span className="flex items-center gap-1 whitespace-nowrap text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+                          {editing !== block.id && (
+                            <DragHandle
+                              id={block.id}
+                              disabled={busy || layoutSaving}
+                            />
+                          )}
+                          {t("pageBlocks.block", { n: block.position })}
+                        </span>
+                        {editing !== block.id && (
+                          <div className="flex min-w-0 flex-wrap justify-end gap-1">
+                            {moveUp(layout, block.id) && (
+                              <MoveButton
+                                label={t("pageBlocks.moveUp")}
+                                disabled={busy || layoutSaving}
+                                onClick={() =>
+                                  applyLayout(moveUp(layout, block.id))
+                                }
+                              >
+                                <ArrowUp className="h-4 w-4" />
+                              </MoveButton>
+                            )}
+                            {moveDown(layout, block.id) && (
+                              <MoveButton
+                                label={t("pageBlocks.moveDown")}
+                                disabled={busy || layoutSaving}
+                                onClick={() =>
+                                  applyLayout(moveDown(layout, block.id))
+                                }
+                              >
+                                <ArrowDown className="h-4 w-4" />
+                              </MoveButton>
+                            )}
+                            {moveLeft(layout, block.id) && (
+                              <MoveButton
+                                label={t("pageBlocks.moveLeft")}
+                                disabled={busy || layoutSaving}
+                                onClick={() =>
+                                  applyLayout(moveLeft(layout, block.id))
+                                }
+                              >
+                                <ArrowLeft className="h-4 w-4" />
+                              </MoveButton>
+                            )}
+                            {moveRight(layout, block.id) && (
+                              <MoveButton
+                                label={t("pageBlocks.moveRight")}
+                                disabled={busy || layoutSaving}
+                                onClick={() =>
+                                  applyLayout(moveRight(layout, block.id))
+                                }
+                              >
+                                <ArrowRight className="h-4 w-4" />
+                              </MoveButton>
+                            )}
+                            {joinPreviousRow(layout, block.id) && (
+                              <MoveButton
+                                label={t("pageBlocks.joinPrevious")}
+                                disabled={busy || layoutSaving}
+                                onClick={() =>
+                                  applyLayout(joinPreviousRow(layout, block.id))
+                                }
+                              >
+                                <CornerRightUp className="h-4 w-4" />
+                              </MoveButton>
+                            )}
+                            {joinNextRow(layout, block.id) && (
+                              <MoveButton
+                                label={t("pageBlocks.joinNext")}
+                                disabled={busy || layoutSaving}
+                                onClick={() =>
+                                  applyLayout(joinNextRow(layout, block.id))
+                                }
+                              >
+                                <CornerRightDown className="h-4 w-4" />
+                              </MoveButton>
+                            )}
+                            <MoveButton
+                              label={t("pageBlocks.edit")}
+                              disabled={busy || layoutSaving}
+                              onClick={() => startEditing(block.id)}
+                            >
+                              <Pencil className="h-4 w-4" />
+                            </MoveButton>
+                            <MoveButton
+                              label={t("pageBlocks.delete")}
+                              disabled={busy || layoutSaving}
+                              onClick={() => setToDelete(block)}
+                            >
+                              <Trash2 className="h-4 w-4" />
+                            </MoveButton>
+                          </div>
+                        )}
+                      </div>
+                      {block.type === "BUTTON" && editing === block.id ? (
+                        <ButtonBlockEditor
+                          initial={block.content}
+                          saving={saving}
+                          error={saveError}
+                          onSave={saveButton}
+                          onCancel={cancelEditing}
+                          onDirtyChange={handleDirty}
+                        />
+                      ) : block.type === "IMAGE" && editing === block.id ? (
+                        <ImageBlockEditor
+                          initial={block.content}
+                          saving={saving}
+                          error={saveError}
+                          onSave={saveImage}
+                          onCancel={cancelEditing}
+                          onDirtyChange={handleDirty}
+                        />
+                      ) : block.type === "TEXT" && editing === block.id ? (
+                        <TextBlockEditor
+                          initial={block.content}
+                          saving={saving}
+                          error={saveError}
+                          onSave={save}
+                          onCancel={cancelEditing}
+                          onDirtyChange={handleDirty}
+                        />
+                      ) : (
+                        <BlockView block={block} />
+                      )}
+                    </div>
+                  ))}
                 </div>
-              )}
-            </div>
-            {block.type === "BUTTON" ? (
-              editing === block.id ? (
-                <ButtonBlockEditor
-                  initial={block.content}
-                  saving={saving}
-                  error={saveError}
-                  onSave={saveButton}
-                  onCancel={cancelEditing}
-                  onDirtyChange={handleDirty}
-                />
-              ) : (
-                <ButtonBlockView content={block.content} />
-              )
-            ) : block.type === "IMAGE" ? (
-              editing === block.id ? (
-                <ImageBlockEditor
-                  initial={block.content}
-                  saving={saving}
-                  error={saveError}
-                  onSave={saveImage}
-                  onCancel={cancelEditing}
-                  onDirtyChange={handleDirty}
-                />
-              ) : (
-                <ImageBlockView content={block.content} />
-              )
-            ) : editing === block.id ? (
+                {rowFull && (
+                  <p className="text-center text-xs text-muted-foreground">
+                    {t("pageBlocks.rowFull", { max: MAX_PER_ROW })}
+                  </p>
+                )}
+              </div>
+            );
+          })}
+          {dragId && <RowDropZone index={rows.length} />}
+          {editing === NEW && (
+            <div className="rounded-lg border bg-card p-4">
               <TextBlockEditor
-                initial={block.content}
+                initial={null}
                 saving={saving}
                 error={saveError}
                 onSave={save}
                 onCancel={cancelEditing}
                 onDirtyChange={handleDirty}
               />
-            ) : (
-              <RichTextDocument doc={block.content} />
-            )}
-          </li>
-        ))}
-        {editing === NEW && (
-          <li className="rounded-lg border bg-card p-4">
-            <TextBlockEditor
-              initial={null}
-              saving={saving}
-              error={saveError}
-              onSave={save}
-              onCancel={cancelEditing}
-              onDirtyChange={handleDirty}
-            />
-          </li>
-        )}
-      </ol>
+            </div>
+          )}
+        </div>
+        <DragOverlay>
+          {dragId ? (
+            <div className="rounded-md border bg-card px-3 py-2 text-sm shadow-lg">
+              {t("pageBlocks.block", {
+                n: blocks.find((b) => b.id === dragId)?.position ?? 0,
+              })}
+            </div>
+          ) : null}
+        </DragOverlay>
+      </DndContext>
+      {layoutSaving && (
+        <p className="text-xs text-muted-foreground" role="status">
+          {t("pageBlocks.layoutSaving")}
+        </p>
+      )}
 
       <ImageLibraryDialog
         open={libraryOpen}

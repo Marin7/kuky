@@ -2,7 +2,7 @@ package com.kuky.backend.lessons.controller;
 
 import com.kuky.backend.lessons.dto.CreatePageBlockRequest;
 import com.kuky.backend.lessons.dto.PageBlockAdminResponse;
-import com.kuky.backend.lessons.dto.ReorderPageBlocksRequest;
+import com.kuky.backend.lessons.dto.PageLayoutRequest;
 import com.kuky.backend.lessons.dto.UpdatePageBlockRequest;
 import com.kuky.backend.lessons.service.PageBlockService;
 import jakarta.validation.Valid;
@@ -43,10 +43,10 @@ public class PageBlockAdminController {
                 .body(service.create(pageId, req.type(), req.content(), req.imageId()));
     }
 
-    @PutMapping("/lesson-pages/{pageId}/blocks/order")
-    public List<PageBlockAdminResponse> reorder(@PathVariable UUID pageId,
-                                                @Valid @RequestBody ReorderPageBlocksRequest req) {
-        return service.reorder(pageId, req.ids());
+    @PutMapping("/lesson-pages/{pageId}/blocks/layout")
+    public List<PageBlockAdminResponse> layout(@PathVariable UUID pageId,
+                                                @Valid @RequestBody PageLayoutRequest req) {
+        return service.applyLayout(pageId, req.rows());
     }
 
     @PutMapping("/lesson-page-blocks/{id}")

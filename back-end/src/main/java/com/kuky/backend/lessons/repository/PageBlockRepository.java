@@ -38,7 +38,8 @@ public class PageBlockRepository {
             rs.getObject("created_at", OffsetDateTime.class).toInstant(),
             rs.getObject("updated_at", OffsetDateTime.class).toInstant(),
             rs.getObject("image_id", UUID.class),
-            (Integer) rs.getObject("image_version"));
+            (Integer) rs.getObject("image_version"),
+            rs.getInt("row_index"));
 
     public List<PageBlock> findByPage(UUID pageId) {
         return jdbc.query(SELECT_BLOCK + "WHERE b.lesson_page_id = :p "
@@ -69,8 +70,10 @@ public class PageBlockRepository {
     public PageBlock insert(UUID pageId, String type, JsonNode content, int displayOrder,
                             UUID imageId) {
         UUID id = jdbc.queryForObject(
-                "INSERT INTO lesson_page_blocks (lesson_page_id, type, content, display_order, image_id) "
-                        + "VALUES (:p, :t, CAST(:c AS jsonb), :o, :img) RETURNING id",
+                "INSERT INTO lesson_page_blocks (lesson_page_id, type, content, display_order, image_id, "
+                        + "row_index) VALUES (:p, :t, CAST(:c AS jsonb), :o, :img, "
+                        + "(SELECT COALESCE(MAX(row_index) + 1, 0) FROM lesson_page_blocks "
+                        + "WHERE lesson_page_id = :p)) RETURNING id",
                 new MapSqlParameterSource()
                         .addValue("p", pageId)
                         .addValue("t", type)
@@ -92,9 +95,11 @@ public class PageBlockRepository {
                 new MapSqlParameterSource().addValue("c", writeJson(content)).addValue("id", id));
     }
 
-    public void setOrder(UUID id, int displayOrder) {
-        jdbc.update("UPDATE lesson_page_blocks SET display_order = :o WHERE id = :id",
-                new MapSqlParameterSource().addValue("o", displayOrder).addValue("id", id));
+    /** Sets the block's reading-order position and its (0-based) row. */
+    public void setPosition(UUID id, int displayOrder, int rowIndex) {
+        jdbc.update("UPDATE lesson_page_blocks SET display_order = :o, row_index = :r WHERE id = :id",
+                new MapSqlParameterSource().addValue("o", displayOrder).addValue("r", rowIndex)
+                        .addValue("id", id));
     }
 
     public void deleteById(UUID id) {

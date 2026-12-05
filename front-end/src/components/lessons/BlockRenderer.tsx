@@ -1,25 +1,33 @@
-import type { PageBlock } from "@/lib/pageBlocks";
+import { groupIntoRows, type PageBlock } from "@/lib/pageBlocks";
 import { ButtonBlockView } from "./ButtonBlockView";
 import { ImageBlockView } from "./ImageBlockView";
 import { RichTextDocument } from "./RichTextDocument";
+import { ROW_GRID_CLASSES } from "./rowGrid";
 
-/** A page's content blocks as a vertical stack. Renders nothing when there are none. */
+/** The view of one block, shared by the public page and the builder preview. */
+export function BlockView({ block }: { block: PageBlock }) {
+  if (block.type === "TEXT") return <RichTextDocument doc={block.content} />;
+  if (block.type === "IMAGE") return <ImageBlockView content={block.content} />;
+  if (block.type === "BUTTON") {
+    return <ButtonBlockView content={block.content} />;
+  }
+  return null;
+}
+
+/** A page's content blocks as rows. Renders nothing when there are none. */
 export function BlockRenderer({ blocks }: { blocks: PageBlock[] }) {
   if (blocks.length === 0) return null;
   return (
     <div className="mt-6 space-y-6 border-t pt-6">
-      {blocks.map((block) => {
-        if (block.type === "TEXT") {
-          return <RichTextDocument key={block.id} doc={block.content} />;
-        }
-        if (block.type === "IMAGE") {
-          return <ImageBlockView key={block.id} content={block.content} />;
-        }
-        if (block.type === "BUTTON") {
-          return <ButtonBlockView key={block.id} content={block.content} />;
-        }
-        return null;
-      })}
+      {groupIntoRows(blocks).map((row) => (
+        <div key={row[0].id} className={ROW_GRID_CLASSES[row.length]}>
+          {row.map((block) => (
+            <div key={block.id}>
+              <BlockView block={block} />
+            </div>
+          ))}
+        </div>
+      ))}
     </div>
   );
 }

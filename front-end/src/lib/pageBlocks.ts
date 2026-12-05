@@ -1,7 +1,7 @@
-// Page content blocks: an ordered vertical stack (0..30) of typed blocks under a lesson page's
-// title and description. Only the TEXT type exists today; its content is a rich-text document
-// (ProseMirror-style JSON) that the server normalizes before storing. The public view receives
-// blocks inside GET /lessons/{id}; the admin calls are teacher-only (/api/v1/admin/**).
+// Page content blocks: up to 30 typed blocks (TEXT, IMAGE, BUTTON) under a lesson page's title and
+// description, arranged in rows of 1–3 (see lib/pageLayout.ts). TEXT content is a rich-text
+// document (ProseMirror-style JSON) that the server normalizes before storing. The public view
+// receives blocks inside GET /lessons/{id}; the admin calls are teacher-only (/api/v1/admin/**).
 import { API_ORIGIN } from "@/lib/api";
 import type { ApiError } from "@/lib/lessons";
 
@@ -33,6 +33,8 @@ export const IMAGE_TEXT_MAX_LENGTH = 200;
 export interface TextBlock {
   id: string;
   type: "TEXT";
+  /** 1-based row; blocks sharing a row sit side by side, in array order. */
+  row: number;
   content: RichTextDoc;
 }
 
@@ -48,6 +50,7 @@ export interface ImageBlockContent {
 export interface ImageBlock {
   id: string;
   type: "IMAGE";
+  row: number;
   content: ImageBlockContent;
 }
 
@@ -80,6 +83,7 @@ export const DEFAULT_BUTTON: ButtonBlockContent = {
 export interface ButtonBlock {
   id: string;
   type: "BUTTON";
+  row: number;
   content: ButtonBlockContent;
 }
 
@@ -194,11 +198,26 @@ export const updateBlock = (id: string, content: RichTextDoc) =>
     body: JSON.stringify({ content }),
   });
 
-export const reorderBlocks = (pageId: string, ids: string[]) =>
-  apiCall<AdminPageBlock[]>(`/admin/lesson-pages/${pageId}/blocks/order`, {
-    method: "PUT",
-    body: JSON.stringify({ ids }),
-  });
-
 export const deleteBlock = (id: string) =>
   apiCall<void>(`/admin/lesson-page-blocks/${id}`, { method: "DELETE" });
+
+/** Groups blocks (already in reading order) into rows by their `row` number. */
+export function groupIntoRows<T extends { row: number }>(blocks: T[]): T[][] {
+  const rows: T[][] = [];
+  let current = -1;
+  for (const block of blocks) {
+    if (rows.length === 0 || block.row !== current) {
+      rows.push([]);
+      current = block.row;
+    }
+    rows[rows.length - 1].push(block);
+  }
+  return rows;
+}
+
+/** Saves the page's complete arrangement (rows of block ids); returns the blocks in new order. */
+export const saveLayout = (pageId: string, rows: string[][]) =>
+  apiCall<AdminPageBlock[]>(`/admin/lesson-pages/${pageId}/blocks/layout`, {
+    method: "PUT",
+    body: JSON.stringify({ rows }),
+  });

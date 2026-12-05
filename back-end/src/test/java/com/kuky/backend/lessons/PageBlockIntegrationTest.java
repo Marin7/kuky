@@ -211,8 +211,8 @@ class PageBlockIntegrationTest extends AbstractIntegrationTest {
                     .content(blockBody(textDoc("x")))).andExpect(status().isForbidden());
             mvc.perform(put(one).with(who).contentType(MediaType.APPLICATION_JSON).content(json))
                     .andExpect(status().isForbidden());
-            mvc.perform(put(blocks + "/order").with(who).contentType(MediaType.APPLICATION_JSON)
-                    .content("{\"ids\":[\"" + block + "\"]}")).andExpect(status().isForbidden());
+            mvc.perform(put(blocks + "/layout").with(who).contentType(MediaType.APPLICATION_JSON)
+                    .content("{\"rows\":[[\"" + block + "\"]]}")).andExpect(status().isForbidden());
             mvc.perform(delete(one).with(who)).andExpect(status().isForbidden());
         }
         mvc.perform(get(blocks)).andExpect(status().isUnauthorized());
@@ -292,9 +292,9 @@ class PageBlockIntegrationTest extends AbstractIntegrationTest {
         String a = createBlock(page, "A");
         String b = createBlock(page, "B");
         String c = createBlock(page, "C");
-        mvc.perform(put("/api/v1/admin/lesson-pages/" + page + "/blocks/order").with(admin)
+        mvc.perform(put("/api/v1/admin/lesson-pages/" + page + "/blocks/layout").with(admin)
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"ids\":[\"" + c + "\",\"" + a + "\",\"" + b + "\"]}"))
+                        .content("{\"rows\":[[\"" + c + "\"],[\"" + a + "\"],[\"" + b + "\"]]}"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$[0].id").value(c))
                 .andExpect(jsonPath("$[0].position").value(1))
@@ -314,14 +314,14 @@ class PageBlockIntegrationTest extends AbstractIntegrationTest {
         String page = firstPage();
         String a = createBlock(page, "A");
         String b = createBlock(page, "B");
-        String url = "/api/v1/admin/lesson-pages/" + page + "/blocks/order";
+        String url = "/api/v1/admin/lesson-pages/" + page + "/blocks/layout";
         for (String ids : new String[] {
-                "[\"" + a + "\"]",
-                "[\"" + a + "\",\"" + a + "\"]",
-                "[\"" + a + "\",\"" + b + "\",\"" + UUID.randomUUID() + "\"]",
-                "[\"" + a + "\",\"" + UUID.randomUUID() + "\"]"}) {
+                "[[\"" + a + "\"]]",
+                "[[\"" + a + "\"],[\"" + a + "\"]]",
+                "[[\"" + a + "\"],[\"" + b + "\"],[\"" + UUID.randomUUID() + "\"]]",
+                "[[\"" + a + "\"],[\"" + UUID.randomUUID() + "\"]]"}) {
             mvc.perform(put(url).with(admin).contentType(MediaType.APPLICATION_JSON)
-                            .content("{\"ids\":" + ids + "}"))
+                            .content("{\"rows\":" + ids + "}"))
                     .andExpect(status().isUnprocessableEntity());
         }
         mvc.perform(get("/api/v1/admin/lesson-pages/" + page + "/blocks").with(admin))

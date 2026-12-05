@@ -10,11 +10,12 @@ import java.util.UUID;
 /**
  * A content block of a lesson page. {@code displayOrder} is contiguous (0..n-1) within its page.
  * IMAGE blocks reference a library image ({@code imageId}, {@code imageVersion}); their stored
- * {@code content} holds only {@code alt} and {@code caption}.
+ * {@code content} holds only {@code alt} and {@code caption}. {@code rowIndex} is the 0-based row
+ * the block sits in (blocks sharing it are side by side, in {@code displayOrder} order).
  */
 public record PageBlock(UUID id, UUID lessonPageId, String type, JsonNode content,
                         int displayOrder, Instant createdAt, Instant updatedAt,
-                        UUID imageId, Integer imageVersion) {
+                        UUID imageId, Integer imageVersion, int rowIndex) {
 
     private static final ObjectMapper MAPPER = new ObjectMapper();
 
