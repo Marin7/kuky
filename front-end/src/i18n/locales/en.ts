@@ -534,6 +534,45 @@
       quizzes: "Assessment tests",
       testimonials: "Testimonials",
       units: "Units",
+      lessons: "Lessons",
+    },
+    lessons: {
+      description:
+        "Create the lessons of each unit. Each lesson has a title and a description; slide content will be added later.",
+      courseLabel: "Course",
+      unitLabel: "Unit",
+      add: "New lesson",
+      loading: "Loading…",
+      empty: "This unit has no lessons yet.",
+      noUnits:
+        "There are no units yet. Create a unit first in the “Units” tab.",
+      noUnitsInCourse:
+        "This course has no units. Create one in the “Units” tab.",
+      loadError: "Could not load the lessons.",
+      actionError: "The action could not be completed. Please try again.",
+      duplicateTitle: "A lesson with that title already exists in this unit.",
+      validationError:
+        "Check the fields: title (max 100) and description (max 300) are required.",
+      requiredFields: "Title and description are required.",
+      unitRequired: "Choose a unit.",
+      createTitle: "New lesson",
+      editTitle: "Edit lesson",
+      titleLabel: "Title",
+      descriptionLabel: "Description",
+      save: "Save",
+      cancel: "Cancel",
+      edit: "Edit",
+      delete: "Delete",
+      moveUp: "Move up",
+      moveDown: "Move down",
+      moveTo: "Move to another unit",
+      moveTitle: "Move lesson",
+      move: "Move",
+      deleteTitle: "Delete this lesson?",
+      deleteBody:
+        "The lesson “{{title}}” will be deleted. This cannot be undone.",
+      unitHasLessons:
+        "The unit cannot be deleted: move or delete its lessons first.",
     },
     units: {
       description:
@@ -1166,6 +1205,13 @@
     loadError: "Courses could not be loaded.",
     menuTitle: "Courses",
     stripLabel: "Courses",
+  },
+  unit: {
+    back: "Back to course",
+    notFound: "We could not find this unit.",
+    loadError: "Could not load the unit.",
+    lessonsTitle: "Lessons",
+    lessonsEmpty: "This unit's lessons will be available soon.",
   },
   seo: {
     rootTitle: "Destino: Español — Spanish Classes for Romanians",

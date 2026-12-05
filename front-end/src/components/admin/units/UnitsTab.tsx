@@ -69,6 +69,9 @@ export function UnitsTab() {
     if (err?.error === "DUPLICATE_UNIT_TITLE") {
       return t("admin.units.duplicateTitle");
     }
+    if (err?.error === "UNIT_HAS_LESSONS") {
+      return t("admin.lessons.unitHasLessons");
+    }
     if (err?.error === "VALIDATION_ERROR") {
       return t("admin.units.validationError");
     }

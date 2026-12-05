@@ -31,6 +31,7 @@ class CourseIntegrationTest extends AbstractIntegrationTest {
     @BeforeEach
     void setUp() {
         mvc = MockMvcBuilders.webAppContextSetup(context).apply(springSecurity()).build();
+        jdbc.update("DELETE FROM lessons");
         jdbc.update("DELETE FROM units");
     }
 
@@ -69,6 +70,7 @@ class CourseIntegrationTest extends AbstractIntegrationTest {
                 .andExpect(jsonPath("$.units[0].description").value("desc 1"))
                 .andExpect(jsonPath("$.units[0].id").isNotEmpty())
                 .andExpect(jsonPath("$.units[1].title").value("Segunda"));
+        jdbc.update("DELETE FROM lessons");
         jdbc.update("DELETE FROM units");
     }
 

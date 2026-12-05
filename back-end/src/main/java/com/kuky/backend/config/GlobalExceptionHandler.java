@@ -29,7 +29,10 @@ import com.kuky.backend.scheduling.exception.MeetingProvisioningException;
 import com.kuky.backend.scheduling.exception.SlotUnavailableException;
 import com.kuky.backend.courses.exception.CourseNotFoundException;
 import com.kuky.backend.testimonials.exception.TestimonialNotFoundException;
+import com.kuky.backend.lessons.exception.DuplicateLessonTitleException;
+import com.kuky.backend.lessons.exception.LessonNotFoundException;
 import com.kuky.backend.units.exception.DuplicateUnitTitleException;
+import com.kuky.backend.units.exception.UnitHasLessonsException;
 import com.kuky.backend.units.exception.UnitNotFoundException;
 import org.springframework.dao.DuplicateKeyException;
 import org.springframework.http.HttpStatus;
@@ -295,5 +298,23 @@ public class GlobalExceptionHandler {
     public ResponseEntity<Map<String, String>> handleDuplicateUnitTitle(DuplicateUnitTitleException ex) {
         return ResponseEntity.status(HttpStatus.CONFLICT)
                 .body(Map.of("error", "DUPLICATE_UNIT_TITLE", "message", ex.getMessage()));
+    }
+
+    @ExceptionHandler(LessonNotFoundException.class)
+    public ResponseEntity<Map<String, String>> handleLessonNotFound(LessonNotFoundException ex) {
+        return ResponseEntity.status(HttpStatus.NOT_FOUND)
+                .body(Map.of("error", "LESSON_NOT_FOUND", "message", ex.getMessage()));
+    }
+
+    @ExceptionHandler(DuplicateLessonTitleException.class)
+    public ResponseEntity<Map<String, String>> handleDuplicateLessonTitle(DuplicateLessonTitleException ex) {
+        return ResponseEntity.status(HttpStatus.CONFLICT)
+                .body(Map.of("error", "DUPLICATE_LESSON_TITLE", "message", ex.getMessage()));
+    }
+
+    @ExceptionHandler(UnitHasLessonsException.class)
+    public ResponseEntity<Map<String, String>> handleUnitHasLessons(UnitHasLessonsException ex) {
+        return ResponseEntity.status(HttpStatus.CONFLICT)
+                .body(Map.of("error", "UNIT_HAS_LESSONS", "message", ex.getMessage()));
     }
 }

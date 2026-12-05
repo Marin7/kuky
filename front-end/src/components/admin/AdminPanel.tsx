@@ -10,6 +10,7 @@ import { PresentationsTab } from "@/components/admin/presentations/Presentations
 import { QuizTab } from "@/components/quiz/admin/QuizTab";
 import { TestimonialsTab } from "@/components/admin/testimonials/TestimonialsTab";
 import { UnitsTab } from "@/components/admin/units/UnitsTab";
+import { LessonsTab } from "@/components/admin/lessons/LessonsTab";
 import { NotificationDot } from "@/components/NotificationDot";
 import {
   getBadges,
@@ -27,6 +28,7 @@ const VALID_TABS = [
   "quizzes",
   "testimonials",
   "units",
+  "lessons",
 ];
 
 const EMPTY_BADGES: BadgeSummary = {
@@ -89,6 +91,7 @@ export function AdminPanel({ initialTab }: { initialTab?: string }) {
             {t("admin.tabs.testimonials")}
           </TabsTrigger>
           <TabsTrigger value="units">{t("admin.tabs.units")}</TabsTrigger>
+          <TabsTrigger value="lessons">{t("admin.tabs.lessons")}</TabsTrigger>
         </TabsList>
 
         <TabsContent value="bookings" className="mt-6">
@@ -117,6 +120,9 @@ export function AdminPanel({ initialTab }: { initialTab?: string }) {
         </TabsContent>
         <TabsContent value="units" className="mt-6">
           <UnitsTab />
+        </TabsContent>
+        <TabsContent value="lessons" className="mt-6">
+          <LessonsTab />
         </TabsContent>
       </Tabs>
     </div>

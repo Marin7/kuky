@@ -48,6 +48,12 @@ public class UnitRepository {
                 Map.of("id", courseId), (rs, n) -> rs.getString(1));
     }
 
+    /** Row lock on one unit: serialises concurrent lesson mutations within it. */
+    public void lockUnit(UUID unitId) {
+        jdbc.query("SELECT id FROM units WHERE id = :id FOR UPDATE",
+                Map.of("id", unitId), (rs, n) -> rs.getString(1));
+    }
+
     public int countByCourse(String courseId) {
         Integer n = jdbc.queryForObject("SELECT count(*) FROM units WHERE course_id = :c",
                 Map.of("c", courseId), Integer.class);

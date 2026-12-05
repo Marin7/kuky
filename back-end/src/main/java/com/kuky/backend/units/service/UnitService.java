@@ -6,9 +6,11 @@ import com.kuky.backend.units.dto.CreateUnitRequest;
 import com.kuky.backend.units.dto.UnitAdminResponse;
 import com.kuky.backend.units.dto.UpdateUnitRequest;
 import com.kuky.backend.units.exception.DuplicateUnitTitleException;
+import com.kuky.backend.units.exception.UnitHasLessonsException;
 import com.kuky.backend.units.exception.UnitNotFoundException;
 import com.kuky.backend.units.model.Unit;
 import com.kuky.backend.units.repository.UnitRepository;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.dao.DuplicateKeyException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -114,7 +116,13 @@ public class UnitService {
 
     public void delete(UUID id) {
         Unit unit = lockAndReload(id);
-        units.deleteById(id);
+        units.lockUnit(id);
+        try {
+            units.deleteById(id);
+        } catch (DataIntegrityViolationException e) {
+            // lessons.unit_id is ON DELETE RESTRICT: the unit still has lessons.
+            throw new UnitHasLessonsException();
+        }
         compact(unit.courseId());
     }
 

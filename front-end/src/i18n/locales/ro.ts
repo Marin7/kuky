@@ -545,6 +545,45 @@
       quizzes: "Probe de evaluare",
       testimonials: "Testimoniale",
       units: "Unități",
+      lessons: "Lecții",
+    },
+    lessons: {
+      description:
+        "Creează lecțiile fiecărei unități. Fiecare lecție are un titlu și o descriere; conținutul diapozitivelor va fi adăugat ulterior.",
+      courseLabel: "Curs",
+      unitLabel: "Unitate",
+      add: "Lecție nouă",
+      loading: "Se încarcă…",
+      empty: "Această unitate nu are încă lecții.",
+      noUnits:
+        "Nu există încă unități. Creează mai întâi o unitate în fila „Unități”.",
+      noUnitsInCourse:
+        "Acest curs nu are unități. Creează una în fila „Unități”.",
+      loadError: "Lecțiile nu au putut fi încărcate.",
+      actionError: "Acțiunea nu a putut fi finalizată. Încearcă din nou.",
+      duplicateTitle: "Există deja o lecție cu acest titlu în această unitate.",
+      validationError:
+        "Verifică câmpurile: titlul (max. 100) și descrierea (max. 300) sunt obligatorii.",
+      requiredFields: "Titlul și descrierea sunt obligatorii.",
+      unitRequired: "Alege o unitate.",
+      createTitle: "Lecție nouă",
+      editTitle: "Editează lecția",
+      titleLabel: "Titlu",
+      descriptionLabel: "Descriere",
+      save: "Salvează",
+      cancel: "Anulează",
+      edit: "Editează",
+      delete: "Șterge",
+      moveUp: "Mută în sus",
+      moveDown: "Mută în jos",
+      moveTo: "Mută în altă unitate",
+      moveTitle: "Mută lecția",
+      move: "Mută",
+      deleteTitle: "Ștergi această lecție?",
+      deleteBody:
+        "Lecția „{{title}}” va fi ștearsă. Acțiunea nu poate fi anulată.",
+      unitHasLessons:
+        "Unitatea nu poate fi ștearsă: mută sau șterge mai întâi lecțiile ei.",
     },
     units: {
       description:
@@ -1209,6 +1248,13 @@
     loadError: "Cursurile nu au putut fi încărcate.",
     menuTitle: "Cursuri",
     stripLabel: "Cursuri",
+  },
+  unit: {
+    back: "Înapoi la curs",
+    notFound: "Nu am găsit această unitate.",
+    loadError: "Unitatea nu a putut fi încărcată.",
+    lessonsTitle: "Lecții",
+    lessonsEmpty: "Lecțiile acestei unități vor fi disponibile în curând.",
   },
   seo: {
     rootTitle: "Destino: Español — Cursuri de spaniolă pentru români",

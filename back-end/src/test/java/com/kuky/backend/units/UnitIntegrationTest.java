@@ -42,11 +42,13 @@ class UnitIntegrationTest extends AbstractIntegrationTest {
                 "a@kuky.es", null, List.of(new SimpleGrantedAuthority("ROLE_ADMIN"))));
         student = authentication(new UsernamePasswordAuthenticationToken(
                 "s@kuky.es", null, List.of(new SimpleGrantedAuthority("ROLE_STUDENT"))));
+        jdbc.update("DELETE FROM lessons");
         jdbc.update("DELETE FROM units");
     }
 
     @AfterEach
     void cleanUp() {
+        jdbc.update("DELETE FROM lessons");
         jdbc.update("DELETE FROM units");
     }
 
@@ -223,5 +225,20 @@ class UnitIntegrationTest extends AbstractIntegrationTest {
         mvc.perform(delete("/api/v1/admin/units/" + b).with(admin))
                 .andExpect(status().isNotFound())
                 .andExpect(jsonPath("$.error").value("UNIT_NOT_FOUND"));
+    }
+
+    @Test
+    void delete_unitWithLessons_isRefused_untilLessonsAreRemoved() throws Exception {
+        String unit = createUnit("b1", "Con lecciones");
+        String lesson = JsonPath.read(mvc.perform(post("/api/v1/admin/units/" + unit + "/lessons").with(admin)
+                        .contentType(MediaType.APPLICATION_JSON).content(body("L1", "d")))
+                .andExpect(status().isCreated()).andReturn().getResponse().getContentAsString(), "$.id");
+        mvc.perform(delete("/api/v1/admin/units/" + unit).with(admin))
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.error").value("UNIT_HAS_LESSONS"));
+        mvc.perform(get("/api/v1/admin/courses/b1/units").with(admin))
+                .andExpect(jsonPath("$.length()").value(1));
+        mvc.perform(delete("/api/v1/admin/lessons/" + lesson).with(admin)).andExpect(status().isNoContent());
+        mvc.perform(delete("/api/v1/admin/units/" + unit).with(admin)).andExpect(status().isNoContent());
     }
 }

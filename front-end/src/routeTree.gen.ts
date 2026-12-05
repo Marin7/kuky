@@ -21,6 +21,7 @@ import { Route as CuentaRouteImport } from './routes/cuenta'
 import { Route as CondicionesRouteImport } from './routes/condiciones'
 import { Route as AprendizajeRouteImport } from './routes/aprendizaje'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as UnidadesUnitIdRouteImport } from './routes/unidades.$unitId'
 import { Route as QuizzesQuizIdRouteImport } from './routes/quizzes_.$quizId'
 import { Route as CursosCourseIdRouteImport } from './routes/cursos_.$courseId'
 import { Route as PanelTareasNuevaRouteImport } from './routes/panel_.tareas.nueva'
@@ -92,6 +93,11 @@ const AprendizajeRoute = AprendizajeRouteImport.update({
 const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const UnidadesUnitIdRoute = UnidadesUnitIdRouteImport.update({
+  id: '/unidades/$unitId',
+  path: '/unidades/$unitId',
   getParentRoute: () => rootRouteImport,
 } as any)
 const QuizzesQuizIdRoute = QuizzesQuizIdRouteImport.update({
@@ -175,6 +181,7 @@ export interface FileRoutesByFullPath {
   '/sobre-mi': typeof SobreMiRoute
   '/cursos/$courseId': typeof CursosCourseIdRoute
   '/quizzes/$quizId': typeof QuizzesQuizIdRoute
+  '/unidades/$unitId': typeof UnidadesUnitIdRoute
   '/aprendizaje/escucha/$homeworkId': typeof AprendizajeEscuchaHomeworkIdRoute
   '/aprendizaje/lectura/$homeworkId': typeof AprendizajeLecturaHomeworkIdRoute
   '/aprendizaje/redaccion/$homeworkId': typeof AprendizajeRedaccionHomeworkIdRoute
@@ -201,6 +208,7 @@ export interface FileRoutesByTo {
   '/sobre-mi': typeof SobreMiRoute
   '/cursos/$courseId': typeof CursosCourseIdRoute
   '/quizzes/$quizId': typeof QuizzesQuizIdRoute
+  '/unidades/$unitId': typeof UnidadesUnitIdRoute
   '/aprendizaje/escucha/$homeworkId': typeof AprendizajeEscuchaHomeworkIdRoute
   '/aprendizaje/lectura/$homeworkId': typeof AprendizajeLecturaHomeworkIdRoute
   '/aprendizaje/redaccion/$homeworkId': typeof AprendizajeRedaccionHomeworkIdRoute
@@ -228,6 +236,7 @@ export interface FileRoutesById {
   '/sobre-mi': typeof SobreMiRoute
   '/cursos_/$courseId': typeof CursosCourseIdRoute
   '/quizzes_/$quizId': typeof QuizzesQuizIdRoute
+  '/unidades/$unitId': typeof UnidadesUnitIdRoute
   '/aprendizaje_/escucha/$homeworkId': typeof AprendizajeEscuchaHomeworkIdRoute
   '/aprendizaje_/lectura/$homeworkId': typeof AprendizajeLecturaHomeworkIdRoute
   '/aprendizaje_/redaccion/$homeworkId': typeof AprendizajeRedaccionHomeworkIdRoute
@@ -256,6 +265,7 @@ export interface FileRouteTypes {
     | '/sobre-mi'
     | '/cursos/$courseId'
     | '/quizzes/$quizId'
+    | '/unidades/$unitId'
     | '/aprendizaje/escucha/$homeworkId'
     | '/aprendizaje/lectura/$homeworkId'
     | '/aprendizaje/redaccion/$homeworkId'
@@ -282,6 +292,7 @@ export interface FileRouteTypes {
     | '/sobre-mi'
     | '/cursos/$courseId'
     | '/quizzes/$quizId'
+    | '/unidades/$unitId'
     | '/aprendizaje/escucha/$homeworkId'
     | '/aprendizaje/lectura/$homeworkId'
     | '/aprendizaje/redaccion/$homeworkId'
@@ -308,6 +319,7 @@ export interface FileRouteTypes {
     | '/sobre-mi'
     | '/cursos_/$courseId'
     | '/quizzes_/$quizId'
+    | '/unidades/$unitId'
     | '/aprendizaje_/escucha/$homeworkId'
     | '/aprendizaje_/lectura/$homeworkId'
     | '/aprendizaje_/redaccion/$homeworkId'
@@ -335,6 +347,7 @@ export interface RootRouteChildren {
   SobreMiRoute: typeof SobreMiRoute
   CursosCourseIdRoute: typeof CursosCourseIdRoute
   QuizzesQuizIdRoute: typeof QuizzesQuizIdRoute
+  UnidadesUnitIdRoute: typeof UnidadesUnitIdRoute
   AprendizajeEscuchaHomeworkIdRoute: typeof AprendizajeEscuchaHomeworkIdRoute
   AprendizajeLecturaHomeworkIdRoute: typeof AprendizajeLecturaHomeworkIdRoute
   AprendizajeRedaccionHomeworkIdRoute: typeof AprendizajeRedaccionHomeworkIdRoute
@@ -431,6 +444,13 @@ declare module '@tanstack/react-router' {
       path: '/'
       fullPath: '/'
       preLoaderRoute: typeof IndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/unidades/$unitId': {
+      id: '/unidades/$unitId'
+      path: '/unidades/$unitId'
+      fullPath: '/unidades/$unitId'
+      preLoaderRoute: typeof UnidadesUnitIdRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/quizzes_/$quizId': {
@@ -535,6 +555,7 @@ const rootRouteChildren: RootRouteChildren = {
   SobreMiRoute: SobreMiRoute,
   CursosCourseIdRoute: CursosCourseIdRoute,
   QuizzesQuizIdRoute: QuizzesQuizIdRoute,
+  UnidadesUnitIdRoute: UnidadesUnitIdRoute,
   AprendizajeEscuchaHomeworkIdRoute: AprendizajeEscuchaHomeworkIdRoute,
   AprendizajeLecturaHomeworkIdRoute: AprendizajeLecturaHomeworkIdRoute,
   AprendizajeRedaccionHomeworkIdRoute: AprendizajeRedaccionHomeworkIdRoute,

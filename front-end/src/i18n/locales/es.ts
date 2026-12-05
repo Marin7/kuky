@@ -546,6 +546,45 @@ export const esDict = {
       quizzes: "Pruebas de evaluación",
       testimonials: "Testimonios",
       units: "Unidades",
+      lessons: "Lecciones",
+    },
+    lessons: {
+      description:
+        "Crea las lecciones de cada unidad. Cada lección tiene un título y una descripción; el contenido de las diapositivas se añadirá más adelante.",
+      courseLabel: "Curso",
+      unitLabel: "Unidad",
+      add: "Nueva lección",
+      loading: "Cargando…",
+      empty: "Esta unidad todavía no tiene lecciones.",
+      noUnits:
+        "Aún no hay unidades. Crea primero una unidad en la pestaña «Unidades».",
+      noUnitsInCourse:
+        "Este curso no tiene unidades. Crea una en la pestaña «Unidades».",
+      loadError: "No se pudieron cargar las lecciones.",
+      actionError: "No se pudo completar la acción. Inténtalo de nuevo.",
+      duplicateTitle: "Ya existe una lección con ese título en esta unidad.",
+      validationError:
+        "Revisa los campos: el título (máx. 100) y la descripción (máx. 300) son obligatorios.",
+      requiredFields: "El título y la descripción son obligatorios.",
+      unitRequired: "Elige una unidad.",
+      createTitle: "Nueva lección",
+      editTitle: "Editar lección",
+      titleLabel: "Título",
+      descriptionLabel: "Descripción",
+      save: "Guardar",
+      cancel: "Cancelar",
+      edit: "Editar",
+      delete: "Eliminar",
+      moveUp: "Subir",
+      moveDown: "Bajar",
+      moveTo: "Mover a otra unidad",
+      moveTitle: "Mover lección",
+      move: "Mover",
+      deleteTitle: "¿Eliminar esta lección?",
+      deleteBody:
+        "Se eliminará la lección «{{title}}». Esta acción no se puede deshacer.",
+      unitHasLessons:
+        "No se puede eliminar la unidad: mueve o elimina primero sus lecciones.",
     },
     units: {
       description:
@@ -1214,6 +1253,13 @@ export const esDict = {
     loadError: "No se pudieron cargar los cursos.",
     menuTitle: "Cursos",
     stripLabel: "Cursos",
+  },
+  unit: {
+    back: "Volver al curso",
+    notFound: "No hemos encontrado esta unidad.",
+    loadError: "No se pudo cargar la unidad.",
+    lessonsTitle: "Lecciones",
+    lessonsEmpty: "Las lecciones de esta unidad estarán disponibles pronto.",
   },
   seo: {
     rootTitle: "Destino: Español — Clases de español para rumanos",

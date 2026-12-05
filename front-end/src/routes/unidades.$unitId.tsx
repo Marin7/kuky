@@ -1,0 +1,109 @@
+import { useEffect, useState } from "react";
+import { createFileRoute, Link } from "@tanstack/react-router";
+import { useTranslation } from "react-i18next";
+import { seo } from "@/lib/seo";
+import { getUnitLessons, type ApiError, type UnitLessons } from "@/lib/lessons";
+
+export const Route = createFileRoute("/unidades/$unitId")({
+  head: () => ({
+    meta: seo({
+      title: "Unidad — Destino: Español",
+      description: "Lecciones de la unidad del curso de español.",
+    }),
+  }),
+  component: UnidadPage,
+});
+
+function UnidadPage() {
+  const { t } = useTranslation();
+  const { unitId } = Route.useParams();
+  const [data, setData] = useState<UnitLessons | null>(null);
+  const [state, setState] = useState<
+    "loading" | "ready" | "notFound" | "error"
+  >("loading");
+
+  useEffect(() => {
+    setState("loading");
+    getUnitLessons(unitId)
+      .then((d) => {
+        setData(d);
+        setState("ready");
+      })
+      .catch((e: ApiError) =>
+        setState(e?.error === "UNIT_NOT_FOUND" ? "notFound" : "error"),
+      );
+  }, [unitId]);
+
+  return (
+    <div className="mx-auto max-w-3xl px-6 py-16">
+      {state === "ready" && data ? (
+        <Link
+          to="/cursos/$courseId"
+          params={{ courseId: data.unit.courseId }}
+          className="text-sm font-medium text-primary hover:underline"
+        >
+          ← {t("unit.back")} {data.unit.courseName}
+        </Link>
+      ) : (
+        <Link
+          to="/cursos"
+          className="text-sm font-medium text-primary hover:underline"
+        >
+          ← {t("courses.back")}
+        </Link>
+      )}
+
+      {state === "loading" && (
+        <p className="mt-8 animate-pulse text-sm text-muted-foreground">
+          {t("common.loading")}
+        </p>
+      )}
+      {state === "notFound" && (
+        <p className="mt-8 text-muted-foreground">{t("unit.notFound")}</p>
+      )}
+      {state === "error" && (
+        <p className="mt-8 text-sm text-destructive">{t("unit.loadError")}</p>
+      )}
+      {state === "ready" && data && (
+        <>
+          <h1 className="mt-8 font-display text-4xl font-semibold break-words md:text-5xl">
+            {data.unit.title}
+          </h1>
+          <p className="mt-3 text-muted-foreground break-words">
+            {data.unit.description}
+          </p>
+          <h2 className="mt-12 font-display text-2xl font-semibold">
+            {t("unit.lessonsTitle")}
+          </h2>
+          {data.lessons.length === 0 && (
+            <p className="mt-3 text-muted-foreground">
+              {t("unit.lessonsEmpty")}
+            </p>
+          )}
+          {data.lessons.length > 0 && (
+            <ol className="mt-4 grid gap-4 sm:grid-cols-2">
+              {data.lessons.map((lesson, index) => (
+                <li
+                  key={lesson.id}
+                  className="flex flex-col gap-2 rounded-lg border bg-card p-4"
+                >
+                  <span className="font-display text-lg font-semibold text-muted-foreground">
+                    {index + 1}
+                  </span>
+                  <div className="min-w-0">
+                    <h3 className="font-semibold break-words">
+                      {lesson.title}
+                    </h3>
+                    <p className="mt-1 text-sm text-muted-foreground break-words">
+                      {lesson.description}
+                    </p>
+                  </div>
+                </li>
+              ))}
+            </ol>
+          )}
+        </>
+      )}
+    </div>
+  );
+}
