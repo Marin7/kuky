@@ -6,6 +6,7 @@ import { seo } from "@/lib/seo";
 import type { ApiError } from "@/lib/lessons";
 import { getLessonView, type LessonView } from "@/lib/lessonPages";
 import { Button } from "@/components/ui/button";
+import { BlockRenderer } from "@/components/lessons/BlockRenderer";
 
 export const Route = createFileRoute("/lecciones/$lessonId")({
   validateSearch: (search: Record<string, unknown>): { pagina?: number } => {
@@ -147,6 +148,7 @@ function LeccionPage() {
                   {page.description}
                 </p>
               )}
+              <BlockRenderer blocks={page.blocks ?? []} />
             </section>
           )}
 

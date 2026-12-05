@@ -7,6 +7,9 @@ import com.kuky.backend.lessons.dto.LessonPageAdminResponse;
 import com.kuky.backend.lessons.dto.LessonPageRequest;
 import com.kuky.backend.lessons.dto.LessonPageResponse;
 import com.kuky.backend.lessons.dto.LessonViewResponse;
+import com.kuky.backend.lessons.dto.PageBlockResponse;
+import com.kuky.backend.lessons.model.PageBlock;
+import com.kuky.backend.lessons.repository.PageBlockRepository;
 import com.kuky.backend.lessons.exception.LessonNotFoundException;
 import com.kuky.backend.lessons.exception.LessonPageLimitException;
 import com.kuky.backend.lessons.exception.LessonPageNotFoundException;
@@ -20,8 +23,11 @@ import com.kuky.backend.units.repository.UnitRepository;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
+import java.util.stream.Collectors;
 
 /**
  * Lesson pages: the public lesson view and the teacher's create/edit/delete. Every mutation runs
@@ -38,9 +44,12 @@ public class LessonPageService {
     private final LessonRepository lessons;
     private final UnitRepository units;
     private final CourseRepository courses;
+    private final PageBlockRepository blocks;
 
     public LessonPageService(LessonPageRepository pages, LessonRepository lessons,
-                             UnitRepository units, CourseRepository courses) {
+                             UnitRepository units, CourseRepository courses,
+                             PageBlockRepository blocks) {
+        this.blocks = blocks;
         this.pages = pages;
         this.lessons = lessons;
         this.units = units;
@@ -52,12 +61,22 @@ public class LessonPageService {
         Lesson lesson = lessons.findById(lessonId).orElseThrow(LessonNotFoundException::new);
         Unit unit = units.findById(lesson.unitId()).orElseThrow(UnitNotFoundException::new);
         Course course = courses.findById(unit.courseId()).orElseThrow(CourseNotFoundException::new);
+        Map<UUID, List<PageBlockResponse>> blocksByPage = blocks.findByLesson(lessonId).stream()
+                .collect(Collectors.groupingBy(PageBlock::lessonPageId,
+                        Collectors.mapping(b -> new PageBlockResponse(b.id(), b.type(), b.content()),
+                                Collectors.toList())));
         return new LessonViewResponse(
                 new LessonViewResponse.LessonInfo(lesson.id(), lesson.title(), lesson.description(),
                         unit.id(), unit.title(), course.id(), course.name()),
                 pages.findByLesson(lessonId).stream()
-                        .map(p -> new LessonPageResponse(p.id(), p.title(), p.description()))
+                        .map(p -> new LessonPageResponse(p.id(), p.title(), p.description(),
+                                blocksByPage.getOrDefault(p.id(), List.of())))
                         .toList());
+    }
+
+    @Transactional(readOnly = true)
+    public LessonPageAdminResponse getAdmin(UUID id) {
+        return toAdmin(pages.findById(id).orElseThrow(LessonPageNotFoundException::new));
     }
 
     @Transactional(readOnly = true)
@@ -74,6 +93,22 @@ public class LessonPageService {
             throw new LessonPageLimitException();
         }
         return toAdmin(pages.insert(lessonId, req.title().trim(), description(req), count));
+    }
+
+    /** Takes the lesson's complete page-id list in the new order; any mismatch is a 422. */
+    public List<LessonPageAdminResponse> reorder(UUID lessonId, List<UUID> orderedIds) {
+        lessons.findById(lessonId).orElseThrow(LessonNotFoundException::new);
+        lessons.lockLesson(lessonId);
+        List<LessonPage> current = pages.findByLesson(lessonId);
+        var expected = new HashSet<>(current.stream().map(LessonPage::id).toList());
+        if (orderedIds.size() != expected.size() || !expected.equals(new HashSet<>(orderedIds))) {
+            throw new IllegalArgumentException(
+                    "La lista debe contener exactamente las páginas de esta lección.");
+        }
+        for (int i = 0; i < orderedIds.size(); i++) {
+            pages.setOrder(orderedIds.get(i), i);
+        }
+        return pages.findByLesson(lessonId).stream().map(LessonPageService::toAdmin).toList();
     }
 
     public LessonPageAdminResponse update(UUID id, LessonPageRequest req) {

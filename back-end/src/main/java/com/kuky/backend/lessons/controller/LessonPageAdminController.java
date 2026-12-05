@@ -2,6 +2,7 @@ package com.kuky.backend.lessons.controller;
 
 import com.kuky.backend.lessons.dto.LessonPageAdminResponse;
 import com.kuky.backend.lessons.dto.LessonPageRequest;
+import com.kuky.backend.lessons.dto.ReorderLessonPagesRequest;
 import com.kuky.backend.lessons.service.LessonPageService;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
@@ -38,6 +39,17 @@ public class LessonPageAdminController {
     public ResponseEntity<LessonPageAdminResponse> create(@PathVariable UUID lessonId,
                                                           @Valid @RequestBody LessonPageRequest req) {
         return ResponseEntity.status(HttpStatus.CREATED).body(service.create(lessonId, req));
+    }
+
+    @PutMapping("/lessons/{lessonId}/pages/order")
+    public List<LessonPageAdminResponse> reorder(@PathVariable UUID lessonId,
+                                                 @Valid @RequestBody ReorderLessonPagesRequest req) {
+        return service.reorder(lessonId, req.orderedIds());
+    }
+
+    @GetMapping("/lesson-pages/{id}")
+    public LessonPageAdminResponse get(@PathVariable UUID id) {
+        return service.getAdmin(id);
     }
 
     @PutMapping("/lesson-pages/{id}")

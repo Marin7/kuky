@@ -3,6 +3,7 @@
 // its pages; the admin calls are teacher-only (/api/v1/admin/**), cookie-authenticated.
 import { API_ORIGIN } from "@/lib/api";
 import type { ApiError } from "@/lib/lessons";
+import type { PageBlock } from "@/lib/pageBlocks";
 
 const API_BASE = `${API_ORIGIN}/api/v1`;
 
@@ -10,11 +11,12 @@ export const LESSON_PAGE_TITLE_MAX = 100;
 export const LESSON_PAGE_DESCRIPTION_MAX = 300;
 export const LESSON_PAGE_MAX = 50;
 
-/** Public view of a page (title + optional description). */
+/** Public view of a page (title, optional description, and its content blocks in order). */
 export interface LessonPage {
   id: string;
   title: string;
   description: string;
+  blocks: PageBlock[];
 }
 
 export interface LessonView {
@@ -30,7 +32,10 @@ export interface LessonView {
   pages: LessonPage[];
 }
 
-export interface AdminLessonPage extends LessonPage {
+export interface AdminLessonPage {
+  id: string;
+  title: string;
+  description: string;
   lessonId: string;
   /** 1-based. */
   position: number;
@@ -60,6 +65,9 @@ async function apiCall<T>(endpoint: string, options?: RequestInit): Promise<T> {
 export const getLessonView = (lessonId: string) =>
   apiCall<LessonView>(`/lessons/${lessonId}`);
 
+export const getLessonPage = (id: string) =>
+  apiCall<AdminLessonPage>(`/admin/lesson-pages/${id}`);
+
 export const getAdminLessonPages = (lessonId: string) =>
   apiCall<AdminLessonPage[]>(`/admin/lessons/${lessonId}/pages`);
 
@@ -73,6 +81,12 @@ export const updateLessonPage = (id: string, input: LessonPageInput) =>
   apiCall<AdminLessonPage>(`/admin/lesson-pages/${id}`, {
     method: "PUT",
     body: JSON.stringify(input),
+  });
+
+export const reorderLessonPages = (lessonId: string, orderedIds: string[]) =>
+  apiCall<AdminLessonPage[]>(`/admin/lessons/${lessonId}/pages/order`, {
+    method: "PUT",
+    body: JSON.stringify({ orderedIds }),
   });
 
 export const deleteLessonPage = (id: string) =>

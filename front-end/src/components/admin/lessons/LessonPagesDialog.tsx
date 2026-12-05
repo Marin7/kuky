@@ -1,21 +1,17 @@
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Pencil, Plus, Trash2 } from "lucide-react";
+import { Link, useNavigate } from "@tanstack/react-router";
+import { ArrowDown, ArrowUp, Pencil, Plus, Trash2 } from "lucide-react";
 import type { ApiError } from "@/lib/lessons";
 import {
-  LESSON_PAGE_DESCRIPTION_MAX,
   LESSON_PAGE_MAX,
-  LESSON_PAGE_TITLE_MAX,
   createLessonPage,
   deleteLessonPage,
   getAdminLessonPages,
-  updateLessonPage,
+  reorderLessonPages,
   type AdminLessonPage,
 } from "@/lib/lessonPages";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import { Textarea } from "@/components/ui/textarea";
 import {
   Dialog,
   DialogContent,
@@ -41,21 +37,19 @@ interface Props {
   onClose: () => void;
 }
 
-interface FormState {
-  /** null when creating. */
-  page: AdminLessonPage | null;
-  title: string;
-  description: string;
-}
-
+/**
+ * Lists a lesson's pages with just Edit and Delete per page. Title, description and content are
+ * all edited in the page builder (`/panel/paginas/{pageId}`); a new page is created with a
+ * placeholder title and opened straight in the builder.
+ */
 export function LessonPagesDialog({ lesson, onClose }: Props) {
   const { t } = useTranslation();
+  const navigate = useNavigate();
   const [pages, setPages] = useState<AdminLessonPage[]>([]);
   const [loading, setLoading] = useState(false);
+  const [creating, setCreating] = useState(false);
+  const [moving, setMoving] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [form, setForm] = useState<FormState | null>(null);
-  const [formError, setFormError] = useState<string | null>(null);
-  const [saving, setSaving] = useState(false);
   const [toDelete, setToDelete] = useState<AdminLessonPage | null>(null);
 
   const lessonId = lesson?.id ?? null;
@@ -80,8 +74,6 @@ export function LessonPagesDialog({ lesson, onClose }: Props) {
       .catch(() => setError(t("admin.lessons.pagesLoadError")));
 
   useEffect(() => {
-    setForm(null);
-    setFormError(null);
     setToDelete(null);
     setError(null);
     if (!lessonId) {
@@ -95,41 +87,43 @@ export function LessonPagesDialog({ lesson, onClose }: Props) {
 
   const atLimit = pages.length >= LESSON_PAGE_MAX;
 
-  const openCreate = () => {
-    setFormError(null);
-    setForm({ page: null, title: "", description: "" });
-  };
-
-  const openEdit = (page: AdminLessonPage) => {
-    setFormError(null);
-    setForm({ page, title: page.title, description: page.description });
-  };
-
-  const save = async () => {
-    if (!form || !lessonId) return;
-    const title = form.title.trim();
-    const description = form.description.trim();
-    if (!title) {
-      setFormError(t("admin.lessons.pageTitleRequired"));
-      return;
-    }
-    setSaving(true);
+  const createPage = async () => {
+    if (!lessonId) return;
+    setCreating(true);
+    setError(null);
     try {
-      if (form.page) {
-        await updateLessonPage(form.page.id, { title, description });
-      } else {
-        await createLessonPage(lessonId, { title, description });
-      }
-      setForm(null);
-      await load(lessonId);
+      const page = await createLessonPage(lessonId, {
+        title: t("admin.lessons.pageDefaultTitle", { n: pages.length + 1 }),
+        description: "",
+      });
+      await navigate({
+        to: "/panel/paginas/$pageId",
+        params: { pageId: page.id },
+      });
     } catch (e) {
-      setFormError(errorMessage(e));
+      setError(errorMessage(e));
       // The list may be stale (e.g. another tab filled the lesson): refresh it.
-      if ((e as ApiError | undefined)?.error === "LESSON_PAGE_LIMIT_REACHED") {
-        await load(lessonId);
-      }
+      await load(lessonId);
     } finally {
-      setSaving(false);
+      setCreating(false);
+    }
+  };
+
+  const move = async (index: number, delta: -1 | 1) => {
+    if (!lessonId || moving) return;
+    const target = index + delta;
+    if (target < 0 || target >= pages.length) return;
+    const ids = pages.map((p) => p.id);
+    [ids[index], ids[target]] = [ids[target], ids[index]];
+    setMoving(true);
+    setError(null);
+    try {
+      setPages(await reorderLessonPages(lessonId, ids));
+    } catch (e) {
+      setError(errorMessage(e));
+      await load(lessonId);
+    } finally {
+      setMoving(false);
     }
   };
 
@@ -166,7 +160,10 @@ export function LessonPagesDialog({ lesson, onClose }: Props) {
                 max: LESSON_PAGE_MAX,
               })}
             </p>
-            <Button onClick={openCreate} disabled={loading || atLimit}>
+            <Button
+              onClick={createPage}
+              disabled={loading || creating || atLimit}
+            >
               <Plus className="mr-2 h-4 w-4" />
               {t("admin.lessons.pagesAdd")}
             </Button>
@@ -188,7 +185,7 @@ export function LessonPagesDialog({ lesson, onClose }: Props) {
             </p>
           ) : (
             <ol className="space-y-2">
-              {pages.map((page) => (
+              {pages.map((page, index) => (
                 <li
                   key={page.id}
                   className="flex items-start gap-3 rounded-md border p-3"
@@ -208,15 +205,38 @@ export function LessonPagesDialog({ lesson, onClose }: Props) {
                     <Button
                       variant="ghost"
                       size="icon"
-                      aria-label={t("admin.lessons.edit")}
-                      onClick={() => openEdit(page)}
+                      aria-label={t("admin.lessons.moveUp")}
+                      title={t("admin.lessons.moveUp")}
+                      disabled={index === 0 || moving}
+                      onClick={() => move(index, -1)}
                     >
-                      <Pencil className="h-4 w-4" />
+                      <ArrowUp className="h-4 w-4" />
+                    </Button>
+                    <Button
+                      variant="ghost"
+                      size="icon"
+                      aria-label={t("admin.lessons.moveDown")}
+                      title={t("admin.lessons.moveDown")}
+                      disabled={index === pages.length - 1 || moving}
+                      onClick={() => move(index, 1)}
+                    >
+                      <ArrowDown className="h-4 w-4" />
+                    </Button>
+                    <Button variant="ghost" size="icon" asChild>
+                      <Link
+                        to="/panel/paginas/$pageId"
+                        params={{ pageId: page.id }}
+                        aria-label={t("admin.lessons.edit")}
+                        title={t("admin.lessons.edit")}
+                      >
+                        <Pencil className="h-4 w-4" />
+                      </Link>
                     </Button>
                     <Button
                       variant="ghost"
                       size="icon"
                       aria-label={t("admin.lessons.delete")}
+                      title={t("admin.lessons.delete")}
                       onClick={() => setToDelete(page)}
                     >
                       <Trash2 className="h-4 w-4" />
@@ -230,61 +250,6 @@ export function LessonPagesDialog({ lesson, onClose }: Props) {
           <DialogFooter>
             <Button variant="outline" onClick={onClose}>
               {t("admin.lessons.pagesClose")}
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
-
-      <Dialog open={form !== null} onOpenChange={(o) => !o && setForm(null)}>
-        <DialogContent>
-          <DialogHeader>
-            <DialogTitle>
-              {form?.page
-                ? t("admin.lessons.pageEditTitle")
-                : t("admin.lessons.pageCreateTitle")}
-            </DialogTitle>
-          </DialogHeader>
-          {form && (
-            <div className="space-y-4">
-              <div className="space-y-1.5">
-                <Label htmlFor="lesson-page-title">
-                  {t("admin.lessons.pageTitleLabel")}
-                </Label>
-                <Input
-                  id="lesson-page-title"
-                  value={form.title}
-                  maxLength={LESSON_PAGE_TITLE_MAX}
-                  onChange={(e) => setForm({ ...form, title: e.target.value })}
-                />
-              </div>
-              <div className="space-y-1.5">
-                <Label htmlFor="lesson-page-description">
-                  {t("admin.lessons.pageDescriptionLabel")}
-                </Label>
-                <Textarea
-                  id="lesson-page-description"
-                  value={form.description}
-                  maxLength={LESSON_PAGE_DESCRIPTION_MAX}
-                  rows={4}
-                  onChange={(e) =>
-                    setForm({ ...form, description: e.target.value })
-                  }
-                />
-                <p className="text-xs text-muted-foreground">
-                  {form.description.length}/{LESSON_PAGE_DESCRIPTION_MAX}
-                </p>
-              </div>
-              {formError && (
-                <p className="text-sm text-destructive">{formError}</p>
-              )}
-            </div>
-          )}
-          <DialogFooter>
-            <Button variant="outline" onClick={() => setForm(null)}>
-              {t("admin.lessons.cancel")}
-            </Button>
-            <Button onClick={save} disabled={saving}>
-              {t("admin.lessons.save")}
             </Button>
           </DialogFooter>
         </DialogContent>

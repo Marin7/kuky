@@ -67,6 +67,12 @@ public class LessonPageRepository {
                         .addValue("id", id));
     }
 
+    /** Serializes block mutations on one page (limit and contiguous positions). */
+    public void lockPage(UUID pageId) {
+        jdbc.query("SELECT id FROM lesson_pages WHERE id = :id FOR UPDATE", Map.of("id", pageId),
+                (rs, n) -> rs.getObject("id", UUID.class));
+    }
+
     public void setOrder(UUID id, int displayOrder) {
         jdbc.update("UPDATE lesson_pages SET display_order = :o WHERE id = :id",
                 new MapSqlParameterSource().addValue("o", displayOrder).addValue("id", id));

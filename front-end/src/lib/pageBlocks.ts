@@ -1,0 +1,108 @@
+// Page content blocks: an ordered vertical stack (0..30) of typed blocks under a lesson page's
+// title and description. Only the TEXT type exists today; its content is a rich-text document
+// (ProseMirror-style JSON) that the server normalizes before storing. The public view receives
+// blocks inside GET /lessons/{id}; the admin calls are teacher-only (/api/v1/admin/**).
+import { API_ORIGIN } from "@/lib/api";
+import type { ApiError } from "@/lib/lessons";
+
+const API_BASE = `${API_ORIGIN}/api/v1`;
+
+export const PAGE_BLOCK_MAX = 30;
+export const TEXT_BLOCK_MAX_LENGTH = 10000;
+
+export interface RichTextMark {
+  type: string;
+  attrs?: { href?: string };
+}
+
+export interface RichTextNode {
+  type: string;
+  attrs?: { level?: number };
+  text?: string;
+  marks?: RichTextMark[];
+  content?: RichTextNode[];
+}
+
+export interface RichTextDoc {
+  type: "doc";
+  content: RichTextNode[];
+}
+
+export interface PageBlock {
+  id: string;
+  type: "TEXT";
+  content: RichTextDoc;
+}
+
+export interface AdminPageBlock extends PageBlock {
+  lessonPageId: string;
+  /** 1-based. */
+  position: number;
+  createdAt: string;
+  updatedAt: string;
+}
+
+/** Same rule as the server's RichTextDocument.isSafeHref. */
+export function isSafeHref(href: string | undefined | null): boolean {
+  if (!href) return false;
+  const h = href.trim();
+  if (!h || h.length > 2000) return false;
+  for (let i = 0; i < h.length; i++) {
+    const c = h.charCodeAt(i);
+    if (c <= 0x20 || c === 0x7f) return false;
+  }
+  if (h.startsWith("/"))
+    return h.length === 1 || (h[1] !== "/" && h[1] !== "\\");
+  return /^(https?:\/\/|mailto:|tel:)./i.test(h);
+}
+
+/** Sum of text-node lengths in a document. */
+export function visibleLength(node: RichTextNode | RichTextDoc): number {
+  const own = node.type === "text" ? (node.text?.length ?? 0) : 0;
+  return (
+    own + (node.content ?? []).reduce((sum, c) => sum + visibleLength(c), 0)
+  );
+}
+
+export function hasVisibleText(node: RichTextNode | RichTextDoc): boolean {
+  if (node.type === "text" && (node.text ?? "").trim() !== "") return true;
+  return (node.content ?? []).some(hasVisibleText);
+}
+
+async function apiCall<T>(endpoint: string, options?: RequestInit): Promise<T> {
+  const res = await fetch(`${API_BASE}${endpoint}`, {
+    credentials: "include",
+    headers: { "Content-Type": "application/json" },
+    ...options,
+  });
+  if (res.status === 204) return undefined as T;
+  const data = await res.json();
+  if (!res.ok) {
+    throw data as ApiError;
+  }
+  return data as T;
+}
+
+export const listPageBlocks = (pageId: string) =>
+  apiCall<AdminPageBlock[]>(`/admin/lesson-pages/${pageId}/blocks`);
+
+export const createTextBlock = (pageId: string, content: RichTextDoc) =>
+  apiCall<AdminPageBlock>(`/admin/lesson-pages/${pageId}/blocks`, {
+    method: "POST",
+    body: JSON.stringify({ type: "TEXT", content }),
+  });
+
+export const updateBlock = (id: string, content: RichTextDoc) =>
+  apiCall<AdminPageBlock>(`/admin/lesson-page-blocks/${id}`, {
+    method: "PUT",
+    body: JSON.stringify({ content }),
+  });
+
+export const reorderBlocks = (pageId: string, ids: string[]) =>
+  apiCall<AdminPageBlock[]>(`/admin/lesson-pages/${pageId}/blocks/order`, {
+    method: "PUT",
+    body: JSON.stringify({ ids }),
+  });
+
+export const deleteBlock = (id: string) =>
+  apiCall<void>(`/admin/lesson-page-blocks/${id}`, { method: "DELETE" });

@@ -247,6 +247,59 @@ class LessonPageIntegrationTest extends AbstractIntegrationTest {
         assertEquals(1, pageRows(lesson));
     }
 
+    // ---- reorder -------------------------------------------------------------------------
+
+    @Test
+    void reorder_persistsNewOrder_andKeepsBlocksWithTheirPage() throws Exception {
+        String lesson = createLesson(createUnit("b1", "U1"), "L1");
+        String a = createPage(lesson, "A", "");
+        String b = createPage(lesson, "B", "");
+        String c = createPage(lesson, "C", "");
+        mvc.perform(post("/api/v1/admin/lesson-pages/" + a + "/blocks").with(admin)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"type\":\"TEXT\",\"content\":{\"type\":\"doc\",\"content\":[{\"type\":\"paragraph\","
+                                + "\"content\":[{\"type\":\"text\",\"text\":\"de A\"}]}]}}"))
+                .andExpect(status().isCreated());
+        mvc.perform(put("/api/v1/admin/lessons/" + lesson + "/pages/order").with(admin)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"orderedIds\":[\"" + c + "\",\"" + a + "\",\"" + b + "\"]}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[0].id").value(c))
+                .andExpect(jsonPath("$[0].position").value(1))
+                .andExpect(jsonPath("$[1].id").value(a))
+                .andExpect(jsonPath("$[2].id").value(b));
+        mvc.perform(get("/api/v1/lessons/" + lesson))
+                .andExpect(jsonPath("$.pages[0].title").value("C"))
+                .andExpect(jsonPath("$.pages[1].title").value("A"))
+                .andExpect(jsonPath("$.pages[1].blocks[0].content.content[0].content[0].text").value("de A"))
+                .andExpect(jsonPath("$.pages[2].title").value("B"));
+    }
+
+    @Test
+    void reorder_rejectsMismatchedIds_andNonTeachers() throws Exception {
+        String lesson = createLesson(createUnit("b1", "U1"), "L1");
+        String a = createPage(lesson, "A", "");
+        String b = createPage(lesson, "B", "");
+        String url = "/api/v1/admin/lessons/" + lesson + "/pages/order";
+        for (String ids : new String[] {"[\"" + a + "\"]", "[\"" + a + "\",\"" + a + "\"]",
+                "[\"" + a + "\",\"" + UUID.randomUUID() + "\"]"}) {
+            mvc.perform(put(url).with(admin).contentType(MediaType.APPLICATION_JSON)
+                            .content("{\"orderedIds\":" + ids + "}"))
+                    .andExpect(status().isUnprocessableEntity());
+        }
+        String ok = "{\"orderedIds\":[\"" + b + "\",\"" + a + "\"]}";
+        mvc.perform(put(url).with(student).contentType(MediaType.APPLICATION_JSON).content(ok))
+                .andExpect(status().isForbidden());
+        mvc.perform(put(url).contentType(MediaType.APPLICATION_JSON).content(ok))
+                .andExpect(status().isUnauthorized());
+        mvc.perform(put("/api/v1/admin/lessons/" + UUID.randomUUID() + "/pages/order").with(admin)
+                        .contentType(MediaType.APPLICATION_JSON).content(ok))
+                .andExpect(status().isNotFound());
+        mvc.perform(get("/api/v1/admin/lessons/" + lesson + "/pages").with(admin))
+                .andExpect(jsonPath("$[0].id").value(a))
+                .andExpect(jsonPath("$[1].id").value(b));
+    }
+
     // ---- US3: pages follow their lesson ------------------------------------------------
 
     @Test

@@ -33,6 +33,8 @@ import com.kuky.backend.lessons.exception.DuplicateLessonTitleException;
 import com.kuky.backend.lessons.exception.LessonNotFoundException;
 import com.kuky.backend.lessons.exception.LessonPageLimitException;
 import com.kuky.backend.lessons.exception.LessonPageNotFoundException;
+import com.kuky.backend.lessons.exception.PageBlockLimitException;
+import com.kuky.backend.lessons.exception.PageBlockNotFoundException;
 import com.kuky.backend.units.exception.DuplicateUnitTitleException;
 import com.kuky.backend.units.exception.UnitHasLessonsException;
 import com.kuky.backend.units.exception.UnitNotFoundException;
@@ -330,5 +332,17 @@ public class GlobalExceptionHandler {
     public ResponseEntity<Map<String, String>> handleLessonPageLimit(LessonPageLimitException ex) {
         return ResponseEntity.status(HttpStatus.CONFLICT)
                 .body(Map.of("error", "LESSON_PAGE_LIMIT_REACHED", "message", ex.getMessage()));
+    }
+
+    @ExceptionHandler(PageBlockNotFoundException.class)
+    public ResponseEntity<Map<String, String>> handlePageBlockNotFound(PageBlockNotFoundException ex) {
+        return ResponseEntity.status(HttpStatus.NOT_FOUND)
+                .body(Map.of("error", "LESSON_PAGE_BLOCK_NOT_FOUND", "message", ex.getMessage()));
+    }
+
+    @ExceptionHandler(PageBlockLimitException.class)
+    public ResponseEntity<Map<String, String>> handlePageBlockLimit(PageBlockLimitException ex) {
+        return ResponseEntity.status(HttpStatus.CONFLICT)
+                .body(Map.of("error", "LESSON_PAGE_BLOCK_LIMIT_REACHED", "message", ex.getMessage()));
     }
 }

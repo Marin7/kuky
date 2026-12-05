@@ -1,0 +1,105 @@
+package com.kuky.backend.lessons.repository;
+
+import com.fasterxml.jackson.core.JsonProcessingException;
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.kuky.backend.lessons.model.PageBlock;
+import org.springframework.jdbc.core.RowMapper;
+import org.springframework.jdbc.core.namedparam.MapSqlParameterSource;
+import org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate;
+import org.springframework.stereotype.Repository;
+
+import java.time.OffsetDateTime;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+import java.util.UUID;
+
+@Repository
+public class PageBlockRepository {
+
+    private static final ObjectMapper MAPPER = new ObjectMapper();
+
+    private final NamedParameterJdbcTemplate jdbc;
+
+    public PageBlockRepository(NamedParameterJdbcTemplate jdbc) {
+        this.jdbc = jdbc;
+    }
+
+    private static final RowMapper<PageBlock> BLOCK_MAPPER = (rs, n) -> new PageBlock(
+            rs.getObject("id", UUID.class),
+            rs.getObject("lesson_page_id", UUID.class),
+            rs.getString("type"),
+            readJson(rs.getString("content")),
+            rs.getInt("display_order"),
+            rs.getObject("created_at", OffsetDateTime.class).toInstant(),
+            rs.getObject("updated_at", OffsetDateTime.class).toInstant());
+
+    public List<PageBlock> findByPage(UUID pageId) {
+        return jdbc.query("SELECT * FROM lesson_page_blocks WHERE lesson_page_id = :p "
+                + "ORDER BY display_order", Map.of("p", pageId), BLOCK_MAPPER);
+    }
+
+    /** Every block of every page of a lesson, ordered by page then block position. */
+    public List<PageBlock> findByLesson(UUID lessonId) {
+        return jdbc.query("SELECT b.* FROM lesson_page_blocks b "
+                + "JOIN lesson_pages p ON p.id = b.lesson_page_id "
+                + "WHERE p.lesson_id = :l ORDER BY p.display_order, b.display_order",
+                Map.of("l", lessonId), BLOCK_MAPPER);
+    }
+
+    public Optional<PageBlock> findById(UUID id) {
+        return jdbc.query("SELECT * FROM lesson_page_blocks WHERE id = :id", Map.of("id", id),
+                BLOCK_MAPPER).stream().findFirst();
+    }
+
+    public int countByPage(UUID pageId) {
+        Integer n = jdbc.queryForObject(
+                "SELECT count(*) FROM lesson_page_blocks WHERE lesson_page_id = :p",
+                Map.of("p", pageId), Integer.class);
+        return n == null ? 0 : n;
+    }
+
+    public PageBlock insert(UUID pageId, String type, JsonNode content, int displayOrder) {
+        return jdbc.queryForObject(
+                "INSERT INTO lesson_page_blocks (lesson_page_id, type, content, display_order) "
+                        + "VALUES (:p, :t, CAST(:c AS jsonb), :o) RETURNING *",
+                new MapSqlParameterSource()
+                        .addValue("p", pageId)
+                        .addValue("t", type)
+                        .addValue("c", writeJson(content))
+                        .addValue("o", displayOrder),
+                BLOCK_MAPPER);
+    }
+
+    public void updateContent(UUID id, JsonNode content) {
+        jdbc.update("UPDATE lesson_page_blocks SET content = CAST(:c AS jsonb), "
+                        + "updated_at = now() WHERE id = :id",
+                new MapSqlParameterSource().addValue("c", writeJson(content)).addValue("id", id));
+    }
+
+    public void setOrder(UUID id, int displayOrder) {
+        jdbc.update("UPDATE lesson_page_blocks SET display_order = :o WHERE id = :id",
+                new MapSqlParameterSource().addValue("o", displayOrder).addValue("id", id));
+    }
+
+    public void deleteById(UUID id) {
+        jdbc.update("DELETE FROM lesson_page_blocks WHERE id = :id", Map.of("id", id));
+    }
+
+    private static JsonNode readJson(String json) {
+        try {
+            return MAPPER.readTree(json);
+        } catch (JsonProcessingException e) {
+            throw new IllegalStateException("Stored block content is not valid JSON", e);
+        }
+    }
+
+    private static String writeJson(JsonNode node) {
+        try {
+            return MAPPER.writeValueAsString(node);
+        } catch (JsonProcessingException e) {
+            throw new IllegalArgumentException("El contenido del bloque no es válido.");
+        }
+    }
+}
