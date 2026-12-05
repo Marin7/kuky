@@ -1,6 +1,11 @@
-import { groupIntoRows, type PageBlock } from "@/lib/pageBlocks";
+import {
+  activityChecker,
+  groupIntoRows,
+  type PageBlock,
+} from "@/lib/pageBlocks";
 import { GroupBlockFrame } from "./GroupBlockView";
 import { ButtonBlockView } from "./ButtonBlockView";
+import { ActivityBlockView } from "./ActivityBlockView";
 import { ImageBlockView } from "./ImageBlockView";
 import { TextInputBlockView } from "./TextInputBlockView";
 import { RichTextDocument } from "./RichTextDocument";
@@ -15,6 +20,16 @@ export function BlockView({ block }: { block: PageBlock }) {
   }
   if (block.type === "TEXT_INPUT") {
     return <TextInputBlockView content={block.content} />;
+  }
+  if (block.type === "ACTIVITY") {
+    // Public content is checked by the server; admin content (builder) is checked locally.
+    return (
+      <ActivityBlockView
+        content={block.content}
+        answers={block.children.map((c) => ({ id: c.id, content: c.content }))}
+        check={activityChecker(block.id, block.content)}
+      />
+    );
   }
   if (block.type === "GROUP") {
     // An empty group shows nothing to visitors (no empty frame).

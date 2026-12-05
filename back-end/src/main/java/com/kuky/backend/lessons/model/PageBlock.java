@@ -22,6 +22,20 @@ public record PageBlock(UUID id, UUID lessonPageId, String type, JsonNode conten
 
     private static final ObjectMapper MAPPER = new ObjectMapper();
 
+    /**
+     * Content for non-teacher callers (the only accessor allowed on public paths): like
+     * {@link #viewContent()}, but an ACTIVITY keeps just {@code prompt} —
+     * never the correct answer or the explanation.
+     */
+    public JsonNode publicContent() {
+        if (!"ACTIVITY".equals(type)) {
+            return viewContent();
+        }
+        ObjectNode node = MAPPER.createObjectNode();
+        node.set("prompt", content.path("prompt"));
+        return node;
+    }
+
     /** Content as clients see it: IMAGE blocks add {@code imageId} and {@code version}. */
     public JsonNode viewContent() {
         if (!"IMAGE".equals(type) || imageId == null) {

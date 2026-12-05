@@ -105,6 +105,44 @@ export interface TextInputBlock {
   content: TextInputBlockContent;
 }
 
+// Activity blocks (spec 069): a top-level container whose BUTTON children are its answers; the
+// teacher marks one as correct. The limits mirror the server's ActivityContent.java — keep
+// identical. The public lesson JSON carries only `prompt` and the answer buttons; `explanation`
+// and `correctButtonId` exist only in admin responses (the server checks answers, see
+// checkActivityAnswer), and an activity with fewer than ACTIVITY_MIN_ANSWERS answers or no correct
+// one is not delivered to visitors at all.
+export const ACTIVITY_PROMPT_MAX_LENGTH = 300;
+export const ACTIVITY_EXPLANATION_MAX_LENGTH = 300;
+export const ACTIVITY_MIN_ANSWERS = 2;
+export const ACTIVITY_MAX_ANSWERS = 4;
+
+export interface ActivityPublicContent {
+  prompt: string;
+  /** Admin only — never present in public lesson data. */
+  explanation?: string;
+  /** Admin only (null while none is marked) — never present in public lesson data. */
+  correctButtonId?: string | null;
+}
+
+export interface ActivityContent extends ActivityPublicContent {
+  explanation: string;
+  correctButtonId: string | null;
+}
+
+export const DEFAULT_ACTIVITY: ActivityContent = {
+  prompt: "",
+  explanation: "",
+  correctButtonId: null,
+};
+
+export interface ActivityBlock {
+  id: string;
+  type: "ACTIVITY";
+  row: number;
+  content: ActivityPublicContent;
+  children: ButtonBlock[];
+}
+
 /** A block that can sit at the top level of a page or inside a group. */
 export type LeafBlock = TextBlock | ImageBlock | ButtonBlock | TextInputBlock;
 
@@ -119,7 +157,7 @@ export interface GroupBlock {
   children: LeafBlock[];
 }
 
-export type PageBlock = LeafBlock | GroupBlock;
+export type PageBlock = LeafBlock | GroupBlock | ActivityBlock;
 
 interface AdminBlockFields {
   lessonPageId: string;
@@ -140,7 +178,12 @@ export type AdminLeafBlock =
   | AdminTextInputBlock;
 export type AdminGroupBlock = Omit<GroupBlock, "children"> &
   AdminBlockFields & { children: AdminLeafBlock[] };
-export type AdminPageBlock = AdminLeafBlock | AdminGroupBlock;
+export type AdminActivityBlock = Omit<ActivityBlock, "content" | "children"> &
+  AdminBlockFields & { content: ActivityContent; children: AdminButtonBlock[] };
+export type AdminPageBlock =
+  | AdminLeafBlock
+  | AdminGroupBlock
+  | AdminActivityBlock;
 
 /** Same rule as the server's RichTextDocument.isSafeHref. */
 export function isSafeHref(href: string | undefined | null): boolean {
@@ -258,6 +301,55 @@ export const updateTextInputBlock = (
     method: "PUT",
     body: JSON.stringify({ content }),
   });
+
+/** Appends an activity (no answers yet); the answers are buttons created inside it. */
+export const createActivityBlock = (
+  pageId: string,
+  content: ActivityContent = DEFAULT_ACTIVITY,
+) =>
+  apiCall<AdminActivityBlock>(`/admin/lesson-pages/${pageId}/blocks`, {
+    method: "POST",
+    body: JSON.stringify({ type: "ACTIVITY", content }),
+  });
+
+export const updateActivityBlock = (id: string, content: ActivityContent) =>
+  apiCall<AdminActivityBlock>(`/admin/lesson-page-blocks/${id}`, {
+    method: "PUT",
+    body: JSON.stringify({ content }),
+  });
+
+export interface ActivityAnswerResult {
+  correct: boolean;
+  /** Present only for a correct answer, and only when the teacher wrote one. */
+  explanation?: string;
+}
+
+/** Asks the server whether a button is the right answer; a wrong answer reveals nothing else. */
+export const checkActivityAnswer = (activityId: string, buttonId: string) =>
+  apiCall<ActivityAnswerResult>(`/lesson-page-blocks/${activityId}/check`, {
+    method: "POST",
+    body: JSON.stringify({ buttonId }),
+  });
+
+/**
+ * The answer check for an activity: against the server for public content, or locally when the
+ * content carries `correctButtonId` (admin content, i.e. the builder preview — no request needed).
+ */
+export function activityChecker(
+  activityId: string,
+  content: ActivityPublicContent,
+): (buttonId: string) => Promise<ActivityAnswerResult> {
+  if (!("correctButtonId" in content)) {
+    return (id) => checkActivityAnswer(activityId, id);
+  }
+  const explanation = content.explanation ?? "";
+  return (id) =>
+    Promise.resolve(
+      id === content.correctButtonId
+        ? { correct: true, ...(explanation ? { explanation } : {}) }
+        : { correct: false },
+    );
+}
 
 export const updateBlock = (id: string, content: RichTextDoc) =>
   apiCall<AdminPageBlock>(`/admin/lesson-page-blocks/${id}`, {

@@ -181,4 +181,49 @@ class PageLayoutTest {
         assertThrows(IllegalArgumentException.class, () -> PageLayout.validate(
                 List.of(List.of(g)), Map.of(g, List.of(List.of(a))), t));
     }
+
+    // ---- Activities (spec 069): a container of BUTTON answers, one per row, at most 4 ----------
+
+    private Map<UUID, String> types(Object... pairs) {
+        Map<UUID, String> m = new HashMap<>();
+        for (int i = 0; i < pairs.length; i += 2) {
+            m.put((UUID) pairs[i], (String) pairs[i + 1]);
+        }
+        return m;
+    }
+
+    @Test
+    void activityTakesButtonsOnePerRow() {
+        assertDoesNotThrow(() -> PageLayout.validate(List.of(List.of(a)),
+                Map.of(a, List.of(List.of(b), List.of(c))),
+                types(a, "ACTIVITY", b, "BUTTON", c, "BUTTON")));
+    }
+
+    @Test
+    void activityRefusesNonButtons_sharedRows_nesting_andMoreThanFour() {
+        UUID e = UUID.randomUUID();
+        assertThrows(IllegalArgumentException.class, () -> PageLayout.validate(List.of(List.of(a)),
+                Map.of(a, List.of(List.of(b))), types(a, "ACTIVITY", b, "TEXT")));
+        assertThrows(IllegalArgumentException.class, () -> PageLayout.validate(List.of(List.of(a)),
+                Map.of(a, List.of(List.of(b, c))), types(a, "ACTIVITY", b, "BUTTON", c, "BUTTON")));
+        assertThrows(IllegalArgumentException.class, () -> PageLayout.validate(List.of(List.of(a), List.of(d)),
+                Map.of(a, List.of(List.of(d))), types(a, "ACTIVITY", d, "GROUP")));
+        assertThrows(IllegalArgumentException.class, () -> PageLayout.validate(List.of(List.of(a), List.of(d)),
+                Map.of(d, List.of(List.of(a))), types(a, "ACTIVITY", d, "GROUP")));
+        List<List<UUID>> five = List.of(List.of(b), List.of(c), List.of(d), List.of(e),
+                List.of(UUID.randomUUID()));
+        assertThrows(IllegalArgumentException.class, () -> PageLayout.validate(List.of(List.of(a)),
+                Map.of(a, five), types(a, "ACTIVITY")));
+    }
+
+    @Test
+    void activityOverFourAnswersIsActivityFull() {
+        UUID e = UUID.randomUUID();
+        UUID f = UUID.randomUUID();
+        Map<UUID, String> t = types(a, "ACTIVITY", b, "BUTTON", c, "BUTTON", d, "BUTTON", e, "BUTTON",
+                f, "BUTTON");
+        assertThrows(com.kuky.backend.lessons.exception.ActivityFullException.class,
+                () -> PageLayout.validate(List.of(List.of(a)),
+                        Map.of(a, List.of(List.of(b), List.of(c), List.of(d), List.of(e), List.of(f))), t));
+    }
 }

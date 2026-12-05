@@ -51,6 +51,9 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.GET, "/api/v1/units/*/lessons").permitAll()
                         .requestMatchers(HttpMethod.GET, "/api/v1/lessons/*").permitAll()
                         .requestMatchers(HttpMethod.GET, "/api/v1/lesson-images/*/content").permitAll()
+                        // Read-only answer check for choice questions (spec 069): never reveals the
+                        // correct option on a wrong click; CSRF is disabled app-wide.
+                        .requestMatchers(HttpMethod.POST, "/api/v1/lesson-page-blocks/*/check").permitAll()
                         .requestMatchers("/api/v1/notifications/**").authenticated()
                         // Own-account settings. Deliberately NOT under /api/v1/auth/**, which is
                         // permitAll() above — mounting these there would expose a signed-in user's

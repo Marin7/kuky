@@ -146,6 +146,11 @@ export const GROUP_MAX_PER_ROW = 2;
 export interface Arrangement {
   rows: Layout;
   groups: Record<string, Layout>;
+  /**
+   * Ids that can never become a child of a group (activities: they are top-level containers of
+   * their own, managed apart from `groups`). Set by the builder on a fresh arrangement.
+   */
+  noGroup?: string[];
 }
 
 export function arrangementsEqual(a: Arrangement, b: Arrangement): boolean {
@@ -227,6 +232,7 @@ export function moveIntoGroup(
 ): Arrangement | null {
   if (id === groupId || id in arr.groups || !(groupId in arr.groups))
     return null;
+  if (arr.noGroup?.includes(id)) return null;
   if (!hasRoom(arr, groupId, id)) return null;
   const without = removeFromEverywhere(arr, id);
   const target = without.groups[groupId];
@@ -252,6 +258,7 @@ export function moveBesideInGroup(
 ): Arrangement | null {
   const groupId = groupOf(arr, targetId);
   if (!groupId || id === targetId || id in arr.groups) return null;
+  if (arr.noGroup?.includes(id)) return null;
   if (!hasRoom(arr, groupId, id)) return null;
   const without = removeFromEverywhere(arr, id);
   const rows = without.groups[groupId];

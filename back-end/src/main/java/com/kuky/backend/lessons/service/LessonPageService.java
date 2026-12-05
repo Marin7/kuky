@@ -68,17 +68,29 @@ public class LessonPageService {
         for (PageBlock b : all) {
             if (b.parentBlockId() != null) {
                 childrenByGroup.computeIfAbsent(b.parentBlockId(), k -> new ArrayList<>())
-                        .add(new PageBlockResponse(b.id(), b.type(), b.viewContent(),
+                        .add(new PageBlockResponse(b.id(), b.type(), b.publicContent(),
                                 b.rowIndex() + 1, null));
             }
         }
         Map<UUID, List<PageBlockResponse>> blocksByPage = new HashMap<>();
+        Map<UUID, List<PageBlock>> answersByActivity = new HashMap<>();
+        for (PageBlock b : all) {
+            if (b.parentBlockId() != null) {
+                answersByActivity.computeIfAbsent(b.parentBlockId(), k -> new ArrayList<>()).add(b);
+            }
+        }
         for (PageBlock b : all) {
             if (b.parentBlockId() == null) {
-                List<PageBlockResponse> children = "GROUP".equals(b.type())
+                // An activity visitors cannot play yet (under 2 answers, or none marked correct) is hidden.
+                if ("ACTIVITY".equals(b.type())
+                        && !ActivityContent.isPlayable(b.content(),
+                                answersByActivity.getOrDefault(b.id(), List.of()))) {
+                    continue;
+                }
+                List<PageBlockResponse> children = "GROUP".equals(b.type()) || "ACTIVITY".equals(b.type())
                         ? childrenByGroup.getOrDefault(b.id(), List.of()) : null;
                 blocksByPage.computeIfAbsent(b.lessonPageId(), k -> new ArrayList<>())
-                        .add(new PageBlockResponse(b.id(), b.type(), b.viewContent(),
+                        .add(new PageBlockResponse(b.id(), b.type(), b.publicContent(),
                                 b.rowIndex() + 1, children));
             }
         }

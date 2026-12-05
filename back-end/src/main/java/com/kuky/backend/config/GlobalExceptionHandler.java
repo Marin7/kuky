@@ -36,6 +36,7 @@ import com.kuky.backend.lessons.exception.LessonImageNotFoundException;
 import com.kuky.backend.lessons.exception.LessonNotFoundException;
 import com.kuky.backend.lessons.exception.LessonPageLimitException;
 import com.kuky.backend.lessons.exception.LessonPageNotFoundException;
+import com.kuky.backend.lessons.exception.ActivityFullException;
 import com.kuky.backend.lessons.exception.GroupFullException;
 import com.kuky.backend.lessons.exception.PageBlockLimitException;
 import com.kuky.backend.lessons.exception.PageBlockNotFoundException;
@@ -366,6 +367,12 @@ public class GlobalExceptionHandler {
     public ResponseEntity<Map<String, String>> handlePageBlockLimit(PageBlockLimitException ex) {
         return ResponseEntity.status(HttpStatus.CONFLICT)
                 .body(Map.of("error", "LESSON_PAGE_BLOCK_LIMIT_REACHED", "message", ex.getMessage()));
+    }
+
+    @ExceptionHandler(ActivityFullException.class)
+    public ResponseEntity<Map<String, String>> handleActivityFull(ActivityFullException ex) {
+        return ResponseEntity.status(HttpStatus.CONFLICT)
+                .body(Map.of("error", "ACTIVITY_FULL", "message", ex.getMessage()));
     }
 
     @ExceptionHandler(GroupFullException.class)

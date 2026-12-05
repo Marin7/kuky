@@ -1,3 +1,4 @@
+import { Check, X } from "lucide-react";
 import {
   DEFAULT_BUTTON,
   type ButtonBlockContent,
@@ -21,22 +22,52 @@ const SIZE_CLASSES: Record<ButtonSize, string> = {
   LARGE: "min-h-12 px-8 py-3 text-lg",
 };
 
+interface Props {
+  content: ButtonBlockContent;
+  /** Makes the button do something (an activity answer). Without it the button is inert. */
+  onClick?: () => void;
+  disabled?: boolean;
+  /** Result marking of an activity answer: a ring plus an icon, never colour alone. */
+  state?: "correct" | "wrong" | null;
+  /** Just the button, without the centered wrapper and margins (inside an activity). */
+  bare?: boolean;
+}
+
 /**
- * A lesson page button: solid, centered, normal-looking and inert (no handler, not disabled).
- * Shared by the public page and the builder preview. Unknown color/size fall back to defaults.
+ * A lesson page button: solid, centered and normal-looking. Inert on its own page; inside an
+ * activity it is an answer (`onClick`, `state`). Shared by the public page and the builder preview.
+ * Unknown color/size fall back to defaults.
  */
-export function ButtonBlockView({ content }: { content: ButtonBlockContent }) {
+export function ButtonBlockView({
+  content,
+  onClick,
+  disabled,
+  state,
+  bare,
+}: Props) {
   const color =
     COLOR_CLASSES[content.color] ?? COLOR_CLASSES[DEFAULT_BUTTON.color];
   const size = SIZE_CLASSES[content.size] ?? SIZE_CLASSES[DEFAULT_BUTTON.size];
-  return (
-    <div className="my-6 flex justify-center">
-      <button
-        type="button"
-        className={`max-w-full whitespace-normal break-words rounded-md font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 ${color} ${size}`}
-      >
-        {content.label}
-      </button>
-    </div>
+  const ring =
+    state === "correct"
+      ? "ring-4 ring-green-500 ring-offset-2"
+      : state === "wrong"
+        ? "ring-4 ring-red-500 ring-offset-2"
+        : "";
+  const button = (
+    <button
+      type="button"
+      onClick={onClick}
+      disabled={disabled}
+      className={`inline-flex max-w-full items-center justify-center gap-2 whitespace-normal break-words rounded-md font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed ${
+        disabled && !state ? "opacity-60" : ""
+      } ${color} ${size} ${ring}`}
+    >
+      {content.label}
+      {state === "correct" && <Check className="h-4 w-4" aria-hidden="true" />}
+      {state === "wrong" && <X className="h-4 w-4" aria-hidden="true" />}
+    </button>
   );
+  if (bare) return button;
+  return <div className="my-6 flex justify-center">{button}</div>;
 }

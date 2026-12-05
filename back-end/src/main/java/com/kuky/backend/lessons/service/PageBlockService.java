@@ -1,9 +1,11 @@
 package com.kuky.backend.lessons.service;
 
 import com.fasterxml.jackson.databind.JsonNode;
+import com.kuky.backend.lessons.dto.CheckAnswerResponse;
 import com.kuky.backend.lessons.dto.PageBlockAdminResponse;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.node.ObjectNode;
+import com.kuky.backend.lessons.exception.ActivityFullException;
 import com.kuky.backend.lessons.exception.GroupFullException;
 import com.kuky.backend.lessons.exception.LessonImageNotFoundException;
 import com.kuky.backend.lessons.exception.LessonPageNotFoundException;
@@ -41,6 +43,7 @@ public class PageBlockService {
     static final int MAX_IMAGE_TEXT_LENGTH = 200;
     static final String TYPE_BUTTON = "BUTTON";
     static final String TYPE_TEXT_INPUT = "TEXT_INPUT";
+    static final String TYPE_ACTIVITY = "ACTIVITY";
     static final String TYPE_GROUP = "GROUP";
     static final int MAX_GROUP_CHILDREN = PageLayout.MAX_GROUP_CHILDREN;
     private static final ObjectMapper MAPPER = new ObjectMapper();
@@ -62,11 +65,39 @@ public class PageBlockService {
         return topLevelAdmin(pageId);
     }
 
+    /**
+     * Public, read-only: is {@code buttonId} the correct answer of an activity? A wrong answer
+     * reveals nothing else; the explanation is returned only with a correct one. An activity that
+     * visitors cannot see yet (fewer than 2 answers, or none marked correct) is "not found".
+     */
+    @Transactional(readOnly = true)
+    public CheckAnswerResponse check(UUID activityId, UUID buttonId) {
+        PageBlock activity = blocks.findById(activityId).orElseThrow(PageBlockNotFoundException::new);
+        if (!TYPE_ACTIVITY.equals(activity.type())) {
+            throw new PageBlockNotFoundException();
+        }
+        List<PageBlock> answers = blocks.findChildren(activityId);
+        if (!ActivityContent.isPlayable(activity.content(), answers)) {
+            throw new PageBlockNotFoundException();
+        }
+        if (buttonId == null || answers.stream().noneMatch(a -> a.id().equals(buttonId))) {
+            throw new IllegalArgumentException("Elige una de las respuestas.");
+        }
+        if (!buttonId.equals(ActivityContent.correctButtonId(activity.content()))) {
+            return new CheckAnswerResponse(false, null);
+        }
+        String explanation = ActivityContent.explanation(activity.content());
+        return new CheckAnswerResponse(true, explanation.isEmpty() ? null : explanation);
+    }
+
     public PageBlockAdminResponse create(UUID pageId, String type, JsonNode content, UUID imageId,
                                          UUID parentId) {
         pages.findById(pageId).orElseThrow(LessonPageNotFoundException::new);
         pages.lockPage(pageId);
         JsonNode normalized = normalizeContent(type, content);
+        if (TYPE_ACTIVITY.equals(type) && ActivityContent.correctButtonId(normalized) != null) {
+            throw new IllegalArgumentException("La respuesta correcta debe ser uno de los botones de la actividad.");
+        }
         if (TYPE_IMAGE.equals(type)) {
             if (imageId == null) {
                 throw new IllegalArgumentException("Falta la imagen del bloque.");
@@ -77,15 +108,23 @@ public class PageBlockService {
         }
         int displayOrder;
         if (parentId != null) {
-            if (TYPE_GROUP.equals(type)) {
-                throw new IllegalArgumentException("Un grupo no puede contener otro grupo.");
+            if (isContainer(type)) {
+                throw new IllegalArgumentException("Un grupo o una actividad no puede estar dentro de otro.");
             }
             PageBlock parent = blocks.findById(parentId).orElseThrow(PageBlockNotFoundException::new);
-            if (!TYPE_GROUP.equals(parent.type()) || !parent.lessonPageId().equals(pageId)) {
-                throw new IllegalArgumentException("El bloque de destino no es un grupo de esta página.");
+            if (!isContainer(parent.type()) || !parent.lessonPageId().equals(pageId)) {
+                throw new IllegalArgumentException(
+                        "El bloque de destino no es un grupo ni una actividad de esta página.");
             }
             displayOrder = blocks.countChildren(parentId);
-            if (displayOrder >= MAX_GROUP_CHILDREN) {
+            if (TYPE_ACTIVITY.equals(parent.type())) {
+                if (!TYPE_BUTTON.equals(type)) {
+                    throw new IllegalArgumentException("Una actividad solo contiene botones (sus respuestas).");
+                }
+                if (displayOrder >= ActivityContent.MAX_ANSWERS) {
+                    throw new ActivityFullException();
+                }
+            } else if (displayOrder >= MAX_GROUP_CHILDREN) {
                 throw new GroupFullException();
             }
         } else {
@@ -110,7 +149,15 @@ public class PageBlockService {
             }
             images.findById(imageId).orElseThrow(LessonImageNotFoundException::new);
         }
-        blocks.updateContent(id, normalizeContent(block.type(), content));
+        JsonNode normalized = normalizeContent(block.type(), content);
+        if (TYPE_ACTIVITY.equals(block.type())) {
+            UUID correct = ActivityContent.correctButtonId(normalized);
+            if (correct != null && blocks.findChildren(id).stream().noneMatch(c -> c.id().equals(correct))) {
+                throw new IllegalArgumentException(
+                        "La respuesta correcta debe ser uno de los botones de la actividad.");
+            }
+        }
+        blocks.updateContent(id, normalized);
         if (imageId != null) {
             try {
                 blocks.setImage(id, imageId);
@@ -126,6 +173,7 @@ public class PageBlockService {
         PageBlock block = lockAndReload(id);
         blocks.deleteById(id);
         if (block.parentBlockId() != null) {
+            clearCorrectIfAnswer(block.parentBlockId(), id);
             compactChildren(block.parentBlockId());
         } else {
             compactTopLevel(block.lessonPageId());
@@ -142,7 +190,8 @@ public class PageBlockService {
         pages.findById(pageId).orElseThrow(LessonPageNotFoundException::new);
         pages.lockPage(pageId);
         Map<UUID, String> typeById = new HashMap<>();
-        for (PageBlock b : blocks.findByPage(pageId)) {
+        List<PageBlock> existing = blocks.findByPage(pageId);
+        for (PageBlock b : existing) {
             typeById.put(b.id(), b.type());
         }
         PageLayout.validate(rows, groups, typeById);
@@ -161,6 +210,18 @@ public class PageBlockService {
                         blocks.setPlacement(id, entry.getKey(), i++, r);
                     }
                 }
+            }
+        }
+        // An activity whose correct answer was moved out of it has no correct answer any more.
+        for (PageBlock b : existing) {
+            UUID correct = TYPE_ACTIVITY.equals(b.type()) ? ActivityContent.correctButtonId(b.content()) : null;
+            if (correct == null) {
+                continue;
+            }
+            boolean stillInside = groups != null && groups.getOrDefault(b.id(), List.of()).stream()
+                    .anyMatch(row -> row.contains(correct));
+            if (!stillInside) {
+                blocks.updateContent(b.id(), withoutCorrect(b.content()));
             }
         }
         return topLevelAdmin(pageId);
@@ -209,6 +270,28 @@ public class PageBlockService {
         }
         return topLevelAdmin(pageId);
     }
+    /** If the activity named its correct answer {@code removedId}, which is gone, it has none now. */
+    private void clearCorrectIfAnswer(UUID activityId, UUID removedId) {
+        blocks.findById(activityId).ifPresent(parent -> {
+            if (TYPE_ACTIVITY.equals(parent.type())
+                    && removedId.equals(ActivityContent.correctButtonId(parent.content()))) {
+                blocks.updateContent(activityId, withoutCorrect(parent.content()));
+            }
+        });
+    }
+
+    private static JsonNode withoutCorrect(JsonNode content) {
+        ObjectNode node = MAPPER.createObjectNode();
+        node.put("prompt", content.path("prompt").asText(""));
+        node.put("explanation", content.path("explanation").asText(""));
+        node.putNull("correctButtonId");
+        return node;
+    }
+
+    private static boolean isContainer(String type) {
+        return TYPE_GROUP.equals(type) || TYPE_ACTIVITY.equals(type);
+    }
+
     /** Finds the block, locks its page, then re-reads it so decisions use locked state. */
     private PageBlock lockAndReload(UUID id) {
         PageBlock block = blocks.findById(id).orElseThrow(PageBlockNotFoundException::new);
@@ -254,6 +337,9 @@ public class PageBlockService {
         }
         if (TYPE_TEXT_INPUT.equals(type)) {
             return TextInputContent.normalize(content);
+        }
+        if (TYPE_ACTIVITY.equals(type)) {
+            return ActivityContent.normalize(content);
         }
         if (TYPE_GROUP.equals(type)) {
             return MAPPER.createObjectNode();
@@ -311,16 +397,16 @@ public class PageBlockService {
             }
         }
         return top.stream()
-                .map(b -> toAdmin(b, TYPE_GROUP.equals(b.type())
+                .map(b -> toAdmin(b, isContainer(b.type())
                         ? childrenByGroup.getOrDefault(b.id(), List.of()) : null))
                 .toList();
     }
 
     private PageBlockAdminResponse adminOf(PageBlock b) {
-        return toAdmin(b, TYPE_GROUP.equals(b.type()) ? blocks.findChildren(b.id()) : null);
+        return toAdmin(b, isContainer(b.type()) ? blocks.findChildren(b.id()) : null);
     }
 
-    /** {@code children} is non-null only for a GROUP (then listed in order). */
+    /** {@code children} is non-null only for a GROUP or ACTIVITY (then listed in order). */
     private static PageBlockAdminResponse toAdmin(PageBlock b, List<PageBlock> children) {
         return new PageBlockAdminResponse(b.id(), b.lessonPageId(), b.type(), b.viewContent(),
                 b.displayOrder() + 1, b.rowIndex() + 1, b.createdAt(), b.updatedAt(),
