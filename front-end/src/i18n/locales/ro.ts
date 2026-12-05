@@ -1168,6 +1168,19 @@
       noStudentQuizzes: "Acest elev nu are probe de evaluare trimise.",
     },
   },
+  courses: {
+    title: "Cursuri",
+    intro: "Alege nivelul și descoperă ce vei învăța.",
+    sectionTitle: "Cursurile noastre",
+    empty: "Încă nu există cursuri disponibile.",
+    notFound: "Nu am găsit acest curs.",
+    back: "Vezi toate cursurile",
+    unitsTitle: "Unități",
+    unitsEmpty: "Unitățile acestui curs vor fi disponibile în curând.",
+    loadError: "Cursurile nu au putut fi încărcate.",
+    menuTitle: "Cursuri",
+    stripLabel: "Cursuri",
+  },
   seo: {
     rootTitle: "Destino: Español — Cursuri de spaniolă pentru români",
     rootDescription:

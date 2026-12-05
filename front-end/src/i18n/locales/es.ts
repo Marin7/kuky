@@ -1173,6 +1173,19 @@ export const esDict = {
         "Este alumno no tiene pruebas de evaluación entregadas.",
     },
   },
+  courses: {
+    title: "Cursos",
+    intro: "Elige tu nivel y descubre lo que aprenderás.",
+    sectionTitle: "Nuestros cursos",
+    empty: "Todavía no hay cursos disponibles.",
+    notFound: "No hemos encontrado este curso.",
+    back: "Ver todos los cursos",
+    unitsTitle: "Unidades",
+    unitsEmpty: "Las unidades de este curso estarán disponibles pronto.",
+    loadError: "No se pudieron cargar los cursos.",
+    menuTitle: "Cursos",
+    stripLabel: "Cursos",
+  },
   seo: {
     rootTitle: "Destino: Español — Clases de español para rumanos",
     rootDescription:

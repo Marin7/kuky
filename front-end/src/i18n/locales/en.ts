@@ -1125,6 +1125,19 @@
       noStudentQuizzes: "This student has no submitted assessment tests.",
     },
   },
+  courses: {
+    title: "Courses",
+    intro: "Pick your level and see what you will learn.",
+    sectionTitle: "Our courses",
+    empty: "No courses are available yet.",
+    notFound: "We could not find this course.",
+    back: "See all courses",
+    unitsTitle: "Units",
+    unitsEmpty: "This course's units will be available soon.",
+    loadError: "Courses could not be loaded.",
+    menuTitle: "Courses",
+    stripLabel: "Courses",
+  },
   seo: {
     rootTitle: "Destino: Español — Spanish Classes for Romanians",
     rootDescription:

@@ -27,6 +27,7 @@ import com.kuky.backend.scheduling.exception.BookingNotAllowedException;
 import com.kuky.backend.scheduling.exception.BookingNotFoundException;
 import com.kuky.backend.scheduling.exception.MeetingProvisioningException;
 import com.kuky.backend.scheduling.exception.SlotUnavailableException;
+import com.kuky.backend.courses.exception.CourseNotFoundException;
 import com.kuky.backend.testimonials.exception.TestimonialNotFoundException;
 import org.springframework.dao.DuplicateKeyException;
 import org.springframework.http.HttpStatus;
@@ -272,5 +273,13 @@ public class GlobalExceptionHandler {
     public ResponseEntity<Map<String, String>> handleTestimonialNotFound(TestimonialNotFoundException ex) {
         return ResponseEntity.status(HttpStatus.NOT_FOUND)
                 .body(Map.of("error", "TESTIMONIAL_NOT_FOUND", "message", ex.getMessage()));
+    }
+
+    // Courses exceptions
+
+    @ExceptionHandler(CourseNotFoundException.class)
+    public ResponseEntity<Map<String, String>> handleCourseNotFound(CourseNotFoundException ex) {
+        return ResponseEntity.status(HttpStatus.NOT_FOUND)
+                .body(Map.of("error", "COURSE_NOT_FOUND", "message", ex.getMessage()));
     }
 }

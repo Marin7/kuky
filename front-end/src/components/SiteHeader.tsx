@@ -16,6 +16,8 @@ import {
 } from "@/lib/notifications";
 import { NotificationDot } from "@/components/NotificationDot";
 import { LanguageSwitcher } from "@/components/LanguageSwitcher";
+import { CourseHeaderStrip } from "@/components/courses/CourseHeaderStrip";
+import { getCourses, type Course } from "@/lib/courses";
 import logoUrl from "@/assets/logo.png";
 
 const EMPTY_BADGES: BadgeSummary = {
@@ -31,6 +33,7 @@ export function SiteHeader() {
   const [authed, setAuthed] = useState(false);
   const [isAdmin, setIsAdmin] = useState(false);
   const [badges, setBadges] = useState<BadgeSummary>(EMPTY_BADGES);
+  const [courses, setCourses] = useState<Course[]>([]);
   const pathname = useRouterState({ select: (s) => s.location.pathname });
 
   useEffect(() => {
@@ -53,6 +56,17 @@ export function SiteHeader() {
     return () => {
       active = false;
       window.removeEventListener("auth-changed", check);
+    };
+  }, [pathname]);
+
+  // Public course icons next to the logo; a failure must never break navigation.
+  useEffect(() => {
+    let active = true;
+    getCourses()
+      .then((c) => active && setCourses(c))
+      .catch(() => active && setCourses([]));
+    return () => {
+      active = false;
     };
   }, [pathname]);
 
@@ -131,6 +145,8 @@ export function SiteHeader() {
           />
         </Link>
 
+        <CourseHeaderStrip courses={courses} />
+
         <nav className="hidden gap-1 text-base md:flex">
           {nav.map((n) => (
             <Link
@@ -184,6 +200,24 @@ export function SiteHeader() {
                     {n.dot && <NotificationDot label={n.aria} />}
                   </Link>
                 ))}
+                {courses.length > 0 && (
+                  <div className="mt-2 border-t border-border/40 pt-2">
+                    <p className="px-3 py-1 text-xs font-medium uppercase tracking-wider text-muted-foreground">
+                      {t("courses.menuTitle")}
+                    </p>
+                    {courses.map((c) => (
+                      <Link
+                        key={c.id}
+                        to="/cursos/$courseId"
+                        params={{ courseId: c.id }}
+                        onClick={() => setOpen(false)}
+                        className="block rounded-md px-3 py-2 text-base text-muted-foreground transition-colors hover:bg-accent/30 hover:text-foreground"
+                      >
+                        {c.name}
+                      </Link>
+                    ))}
+                  </div>
+                )}
                 <div className="border-t border-border/40 mt-2 pt-2">
                   <LanguageSwitcher />
                 </div>

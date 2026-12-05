@@ -3,6 +3,7 @@ import { useTranslation } from "react-i18next";
 import teacherUrl from "@/assets/teacher.jpg";
 import { seo } from "@/lib/seo";
 import { TestimonialsSection } from "@/components/TestimonialsSection";
+import { CoursesSection } from "@/components/courses/CoursesSection";
 
 export const Route = createFileRoute("/")({
   head: () => ({
@@ -71,6 +72,8 @@ function Index() {
           ))}
         </div>
       </section>
+
+      <CoursesSection />
 
       <TestimonialsSection />
 
