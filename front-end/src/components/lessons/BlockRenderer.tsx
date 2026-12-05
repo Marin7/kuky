@@ -1,11 +1,15 @@
 import {
   activityChecker,
+  fillAnswerActions,
   groupIntoRows,
+  trueFalseChecker,
   type PageBlock,
 } from "@/lib/pageBlocks";
 import { GroupBlockFrame } from "./GroupBlockView";
 import { ButtonBlockView } from "./ButtonBlockView";
 import { ActivityBlockView } from "./ActivityBlockView";
+import { FillAnswerBlockView } from "./FillAnswerBlockView";
+import { TrueFalseBlockView } from "./TrueFalseBlockView";
 import { ImageBlockView } from "./ImageBlockView";
 import { TextInputBlockView } from "./TextInputBlockView";
 import { RichTextDocument } from "./RichTextDocument";
@@ -28,6 +32,26 @@ export function BlockView({ block }: { block: PageBlock }) {
         content={block.content}
         answers={block.children.map((c) => ({ id: c.id, content: c.content }))}
         check={activityChecker(block.id, block.content)}
+      />
+    );
+  }
+  if (block.type === "FILL_ANSWER") {
+    // Public content is checked by the server; admin content (builder) is checked locally.
+    const actions = fillAnswerActions(block.id, block.content);
+    return (
+      <FillAnswerBlockView
+        content={block.content}
+        check={actions.check}
+        reveal={actions.reveal}
+      />
+    );
+  }
+  if (block.type === "TRUE_FALSE") {
+    // Public content is checked by the server; admin content (builder) is checked locally.
+    return (
+      <TrueFalseBlockView
+        content={block.content}
+        check={trueFalseChecker(block.id, block.content)}
       />
     );
   }

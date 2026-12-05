@@ -226,4 +226,28 @@ class PageLayoutTest {
                 () -> PageLayout.validate(List.of(List.of(a)),
                         Map.of(a, List.of(List.of(b), List.of(c), List.of(d), List.of(e), List.of(f))), t));
     }
+
+    @Test
+    void fillAnswerIsTopLevelOnly_neverInAGroupOrActivity() {
+        assertDoesNotThrow(() -> PageLayout.validate(List.of(List.of(a, b)), Map.of(),
+                types(a, "FILL_ANSWER", b, "TEXT")));
+        assertThrows(IllegalArgumentException.class, () -> PageLayout.validate(List.of(List.of(a)),
+                Map.of(a, List.of(List.of(b))), types(a, "GROUP", b, "FILL_ANSWER")));
+        assertThrows(IllegalArgumentException.class, () -> PageLayout.validate(List.of(List.of(a)),
+                Map.of(a, List.of(List.of(b))), types(a, "ACTIVITY", b, "FILL_ANSWER")));
+        assertThrows(IllegalArgumentException.class, () -> PageLayout.validate(List.of(List.of(a), List.of(b)),
+                Map.of(a, List.of(List.of(b))), types(a, "FILL_ANSWER", b, "TEXT")));
+    }
+
+    @Test
+    void trueFalseIsTopLevelOnly_neverInAGroupOrActivity() {
+        assertDoesNotThrow(() -> PageLayout.validate(List.of(List.of(a, b)), Map.of(),
+                types(a, "TRUE_FALSE", b, "TEXT")));
+        assertThrows(IllegalArgumentException.class, () -> PageLayout.validate(List.of(List.of(a)),
+                Map.of(a, List.of(List.of(b))), types(a, "GROUP", b, "TRUE_FALSE")));
+        assertThrows(IllegalArgumentException.class, () -> PageLayout.validate(List.of(List.of(a)),
+                Map.of(a, List.of(List.of(b))), types(a, "ACTIVITY", b, "TRUE_FALSE")));
+        assertThrows(IllegalArgumentException.class, () -> PageLayout.validate(List.of(List.of(a), List.of(b)),
+                Map.of(a, List.of(List.of(b))), types(a, "TRUE_FALSE", b, "TEXT")));
+    }
 }

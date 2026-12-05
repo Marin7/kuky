@@ -3,6 +3,7 @@ package com.kuky.backend.lessons.service;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.kuky.backend.lessons.dto.CheckAnswerResponse;
 import com.kuky.backend.lessons.dto.PageBlockAdminResponse;
+import com.kuky.backend.lessons.dto.RevealAnswerResponse;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.node.ObjectNode;
 import com.kuky.backend.lessons.exception.ActivityFullException;
@@ -44,6 +45,8 @@ public class PageBlockService {
     static final String TYPE_BUTTON = "BUTTON";
     static final String TYPE_TEXT_INPUT = "TEXT_INPUT";
     static final String TYPE_ACTIVITY = "ACTIVITY";
+    static final String TYPE_FILL_ANSWER = "FILL_ANSWER";
+    static final String TYPE_TRUE_FALSE = "TRUE_FALSE";
     static final String TYPE_GROUP = "GROUP";
     static final int MAX_GROUP_CHILDREN = PageLayout.MAX_GROUP_CHILDREN;
     private static final ObjectMapper MAPPER = new ObjectMapper();
@@ -71,8 +74,14 @@ public class PageBlockService {
      * visitors cannot see yet (fewer than 2 answers, or none marked correct) is "not found".
      */
     @Transactional(readOnly = true)
-    public CheckAnswerResponse check(UUID activityId, UUID buttonId) {
+    public CheckAnswerResponse check(UUID activityId, UUID buttonId, String answer, Boolean choice) {
         PageBlock activity = blocks.findById(activityId).orElseThrow(PageBlockNotFoundException::new);
+        if (TYPE_FILL_ANSWER.equals(activity.type())) {
+            return checkTyped(activity, answer);
+        }
+        if (TYPE_TRUE_FALSE.equals(activity.type())) {
+            return checkChoice(activity, choice);
+        }
         if (!TYPE_ACTIVITY.equals(activity.type())) {
             throw new PageBlockNotFoundException();
         }
@@ -90,11 +99,62 @@ public class PageBlockService {
         return new CheckAnswerResponse(true, explanation.isEmpty() ? null : explanation);
     }
 
+    /** A fill-in activity: right when the typed text matches an accepted answer. */
+    private CheckAnswerResponse checkTyped(PageBlock block, String answer) {
+        if (!FillAnswerContent.isPlayable(block.content())) {
+            throw new PageBlockNotFoundException();
+        }
+        if (answer == null) {
+            throw new IllegalArgumentException("Escribe tu respuesta.");
+        }
+        if (!FillAnswerContent.matches(block.content(), answer)) {
+            return new CheckAnswerResponse(false, null);
+        }
+        String explanation = FillAnswerContent.explanation(block.content());
+        return new CheckAnswerResponse(true, explanation.isEmpty() ? null : explanation);
+    }
+
+    /** A true/false activity: right when the visitor's choice equals the stored correct value. */
+    private CheckAnswerResponse checkChoice(PageBlock block, Boolean choice) {
+        if (!TrueFalseContent.isPlayable(block.content())) {
+            throw new PageBlockNotFoundException();
+        }
+        if (choice == null) {
+            throw new IllegalArgumentException("Elige verdadero o falso.");
+        }
+        if (!TrueFalseContent.matches(block.content(), choice)) {
+            return new CheckAnswerResponse(false, null);
+        }
+        String explanation = TrueFalseContent.explanation(block.content());
+        return new CheckAnswerResponse(true, explanation.isEmpty() ? null : explanation);
+    }
+
+    /**
+     * Public, read-only: the first accepted answer of a fill-in activity plus its explanation (spec 070
+     * "Mostrar respuesta"). Not found for any other block or one visitors cannot play yet.
+     */
+    @Transactional(readOnly = true)
+    public RevealAnswerResponse reveal(UUID blockId) {
+        PageBlock block = blocks.findById(blockId).orElseThrow(PageBlockNotFoundException::new);
+        if (!TYPE_FILL_ANSWER.equals(block.type()) || !FillAnswerContent.isPlayable(block.content())) {
+            throw new PageBlockNotFoundException();
+        }
+        String explanation = FillAnswerContent.explanation(block.content());
+        return new RevealAnswerResponse(FillAnswerContent.firstAnswer(block.content()),
+                explanation.isEmpty() ? null : explanation);
+    }
+
     public PageBlockAdminResponse create(UUID pageId, String type, JsonNode content, UUID imageId,
                                          UUID parentId) {
         pages.findById(pageId).orElseThrow(LessonPageNotFoundException::new);
         pages.lockPage(pageId);
-        JsonNode normalized = normalizeContent(type, content);
+        JsonNode normalized = normalizeContent(type, content, true);
+        if (TYPE_TRUE_FALSE.equals(type) && parentId != null) {
+            throw new IllegalArgumentException("Una actividad de verdadero/falso solo puede estar en la página, no dentro de un grupo.");
+        }
+        if (TYPE_FILL_ANSWER.equals(type) && parentId != null) {
+            throw new IllegalArgumentException("Una actividad de completar solo puede estar en la página, no dentro de un grupo.");
+        }
         if (TYPE_ACTIVITY.equals(type) && ActivityContent.correctButtonId(normalized) != null) {
             throw new IllegalArgumentException("La respuesta correcta debe ser uno de los botones de la actividad.");
         }
@@ -149,7 +209,7 @@ public class PageBlockService {
             }
             images.findById(imageId).orElseThrow(LessonImageNotFoundException::new);
         }
-        JsonNode normalized = normalizeContent(block.type(), content);
+        JsonNode normalized = normalizeContent(block.type(), content, false);
         if (TYPE_ACTIVITY.equals(block.type())) {
             UUID correct = ActivityContent.correctButtonId(normalized);
             if (correct != null && blocks.findChildren(id).stream().noneMatch(c -> c.id().equals(correct))) {
@@ -328,7 +388,7 @@ public class PageBlockService {
     }
 
     /** Per-type validation + normalization; the only way content reaches the database. */
-    private static JsonNode normalizeContent(String type, JsonNode content) {
+    private static JsonNode normalizeContent(String type, JsonNode content, boolean allowEmptyAnswers) {
         if (TYPE_IMAGE.equals(type)) {
             return normalizeImageContent(content);
         }
@@ -340,6 +400,12 @@ public class PageBlockService {
         }
         if (TYPE_ACTIVITY.equals(type)) {
             return ActivityContent.normalize(content);
+        }
+        if (TYPE_FILL_ANSWER.equals(type)) {
+            return FillAnswerContent.normalize(content, allowEmptyAnswers);
+        }
+        if (TYPE_TRUE_FALSE.equals(type)) {
+            return TrueFalseContent.normalize(content, allowEmptyAnswers);
         }
         if (TYPE_GROUP.equals(type)) {
             return MAPPER.createObjectNode();

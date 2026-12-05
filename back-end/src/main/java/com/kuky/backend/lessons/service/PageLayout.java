@@ -64,7 +64,8 @@ public final class PageLayout {
                         throw new IllegalArgumentException(MISMATCH);
                     }
                     String childType = typeById.get(id);
-                    if ("GROUP".equals(childType) || "ACTIVITY".equals(childType)) {
+                    if ("GROUP".equals(childType) || "ACTIVITY".equals(childType)
+                            || "FILL_ANSWER".equals(childType) || "TRUE_FALSE".equals(childType)) {
                         throw new IllegalArgumentException(
                                 "Un grupo o una actividad no puede estar dentro de otro.");
                     }

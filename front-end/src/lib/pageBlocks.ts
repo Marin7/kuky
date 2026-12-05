@@ -157,7 +157,84 @@ export interface GroupBlock {
   children: LeafBlock[];
 }
 
-export type PageBlock = LeafBlock | GroupBlock | ActivityBlock;
+// Fill-in-the-answer blocks (spec 070): a top-level, childless activity where the visitor types the
+// answer. The limits and `normalizeAnswer` mirror the server's FillAnswerContent.java — keep identical.
+// The public lesson JSON carries only `prompt`; `answers` and `explanation` exist only in admin
+// responses (the server checks and reveals, see checkFillAnswer / revealFillAnswer), and a block with
+// no accepted answer is not delivered to visitors at all.
+export const FILL_ANSWER_PROMPT_MAX_LENGTH = 300;
+export const FILL_ANSWER_ANSWER_MAX_LENGTH = 100;
+export const FILL_ANSWER_MAX_ANSWERS = 5;
+export const FILL_ANSWER_EXPLANATION_MAX_LENGTH = 300;
+/** Wrong tries (in the current visit) before "Mostrar respuesta" appears. Page behaviour only. */
+export const FILL_ANSWER_WRONG_TRIES_TO_REVEAL = 3;
+
+export interface FillAnswerPublicContent {
+  prompt: string;
+  /** Admin only — never present in public lesson data. */
+  answers?: string[];
+  /** Admin only — never present in public lesson data. */
+  explanation?: string;
+}
+
+export interface FillAnswerContent extends FillAnswerPublicContent {
+  answers: string[];
+  explanation: string;
+}
+
+export const DEFAULT_FILL_ANSWER: FillAnswerContent = {
+  prompt: "Completa: ___",
+  answers: [],
+  explanation: "",
+};
+
+export interface FillAnswerBlock {
+  id: string;
+  type: "FILL_ANSWER";
+  row: number;
+  content: FillAnswerPublicContent;
+}
+
+// True/false blocks (spec 071): a top-level, childless activity where the visitor picks Verdadero or
+// Falso. The limits mirror the server's TrueFalseContent.java — keep identical. The public lesson JSON
+// carries only `prompt`; `correct` and `explanation` exist only in admin responses (the server checks,
+// see checkTrueFalse), and a block the teacher has not marked true or false (`correct: null`) is not
+// delivered to visitors at all.
+export const TRUE_FALSE_PROMPT_MAX_LENGTH = 300;
+export const TRUE_FALSE_EXPLANATION_MAX_LENGTH = 300;
+
+export interface TrueFalsePublicContent {
+  prompt: string;
+  /** Admin only — never present in public lesson data. `null` = draft. */
+  correct?: boolean | null;
+  /** Admin only — never present in public lesson data. */
+  explanation?: string;
+}
+
+export interface TrueFalseContent extends TrueFalsePublicContent {
+  correct: boolean | null;
+  explanation: string;
+}
+
+export const DEFAULT_TRUE_FALSE: TrueFalseContent = {
+  prompt: "Afirmación",
+  correct: null,
+  explanation: "",
+};
+
+export interface TrueFalseBlock {
+  id: string;
+  type: "TRUE_FALSE";
+  row: number;
+  content: TrueFalsePublicContent;
+}
+
+export type PageBlock =
+  | LeafBlock
+  | GroupBlock
+  | ActivityBlock
+  | FillAnswerBlock
+  | TrueFalseBlock;
 
 interface AdminBlockFields {
   lessonPageId: string;
@@ -180,10 +257,16 @@ export type AdminGroupBlock = Omit<GroupBlock, "children"> &
   AdminBlockFields & { children: AdminLeafBlock[] };
 export type AdminActivityBlock = Omit<ActivityBlock, "content" | "children"> &
   AdminBlockFields & { content: ActivityContent; children: AdminButtonBlock[] };
+export type AdminFillAnswerBlock = Omit<FillAnswerBlock, "content"> &
+  AdminBlockFields & { content: FillAnswerContent };
+export type AdminTrueFalseBlock = Omit<TrueFalseBlock, "content"> &
+  AdminBlockFields & { content: TrueFalseContent };
 export type AdminPageBlock =
   | AdminLeafBlock
   | AdminGroupBlock
-  | AdminActivityBlock;
+  | AdminActivityBlock
+  | AdminFillAnswerBlock
+  | AdminTrueFalseBlock;
 
 /** Same rule as the server's RichTextDocument.isSafeHref. */
 export function isSafeHref(href: string | undefined | null): boolean {
@@ -351,6 +434,93 @@ export function activityChecker(
     );
 }
 
+/** Appends a fill-in activity (no accepted answers yet — a draft visitors do not see). */
+export const createFillAnswerBlock = (
+  pageId: string,
+  content: FillAnswerContent = DEFAULT_FILL_ANSWER,
+) =>
+  apiCall<AdminFillAnswerBlock>(`/admin/lesson-pages/${pageId}/blocks`, {
+    method: "POST",
+    body: JSON.stringify({ type: "FILL_ANSWER", content }),
+  });
+
+export const updateFillAnswerBlock = (id: string, content: FillAnswerContent) =>
+  apiCall<AdminFillAnswerBlock>(`/admin/lesson-page-blocks/${id}`, {
+    method: "PUT",
+    body: JSON.stringify({ content }),
+  });
+
+/** Asks the server whether the typed text is right; a wrong answer reveals nothing else. */
+export const checkFillAnswer = (blockId: string, answer: string) =>
+  apiCall<ActivityAnswerResult>(`/lesson-page-blocks/${blockId}/check`, {
+    method: "POST",
+    body: JSON.stringify({ answer }),
+  });
+
+export interface FillAnswerReveal {
+  answer: string;
+  explanation?: string;
+}
+
+/** The solution (first accepted answer + explanation) of a fill-in activity. */
+export const revealFillAnswer = (blockId: string) =>
+  apiCall<FillAnswerReveal>(`/lesson-page-blocks/${blockId}/reveal`, {
+    method: "POST",
+  });
+
+/** Same rule as the server's FillAnswerContent.matchKey: trim, collapse spaces, NFC, lower-case. */
+export function normalizeAnswer(text: string): string {
+  return text.trim().replace(/\s+/g, " ").normalize("NFC").toLowerCase();
+}
+
+/**
+ * The check and reveal for a fill-in activity: against the server for public content, or locally
+ * when the content carries `answers` (admin content, i.e. the builder preview — no request).
+ */
+export function fillAnswerActions(
+  blockId: string,
+  content: FillAnswerPublicContent,
+): {
+  check: (typed: string) => Promise<ActivityAnswerResult>;
+  reveal: () => Promise<FillAnswerReveal>;
+} {
+  const answers = content.answers;
+  if (!answers) {
+    return {
+      check: (typed) => checkFillAnswer(blockId, typed),
+      reveal: () => revealFillAnswer(blockId),
+    };
+  }
+  const explanation = content.explanation ?? "";
+  const withExplanation = explanation ? { explanation } : {};
+  return {
+    check: (typed) => {
+      const key = normalizeAnswer(typed);
+      const ok = key !== "" && answers.some((a) => normalizeAnswer(a) === key);
+      return Promise.resolve(
+        ok ? { correct: true, ...withExplanation } : { correct: false },
+      );
+    },
+    reveal: () =>
+      Promise.resolve({ answer: answers[0] ?? "", ...withExplanation }),
+  };
+}
+
+/** Splits a prompt around its first `___` (the answer box); `inline` is false when there is none. */
+export function splitPrompt(prompt: string): {
+  before: string;
+  after: string;
+  inline: boolean;
+} {
+  const i = prompt.indexOf("___");
+  if (i < 0) return { before: prompt, after: "", inline: false };
+  return {
+    before: prompt.slice(0, i),
+    after: prompt.slice(i + 3),
+    inline: true,
+  };
+}
+
 export const updateBlock = (id: string, content: RichTextDoc) =>
   apiCall<AdminPageBlock>(`/admin/lesson-page-blocks/${id}`, {
     method: "PUT",
@@ -400,3 +570,47 @@ export const saveLayout = (
     method: "PUT",
     body: JSON.stringify({ rows, groups }),
   });
+
+/** Appends a true/false activity (no correct value yet — a draft visitors do not see). */
+export const createTrueFalseBlock = (
+  pageId: string,
+  content: TrueFalseContent = DEFAULT_TRUE_FALSE,
+) =>
+  apiCall<AdminTrueFalseBlock>(`/admin/lesson-pages/${pageId}/blocks`, {
+    method: "POST",
+    body: JSON.stringify({ type: "TRUE_FALSE", content }),
+  });
+
+export const updateTrueFalseBlock = (id: string, content: TrueFalseContent) =>
+  apiCall<AdminTrueFalseBlock>(`/admin/lesson-page-blocks/${id}`, {
+    method: "PUT",
+    body: JSON.stringify({ content }),
+  });
+
+/** Asks the server whether the choice is right; a wrong choice reveals nothing else. */
+export const checkTrueFalse = (blockId: string, choice: boolean) =>
+  apiCall<ActivityAnswerResult>(`/lesson-page-blocks/${blockId}/check`, {
+    method: "POST",
+    body: JSON.stringify({ choice }),
+  });
+
+/**
+ * The check for a true/false activity: against the server for public content, or locally when the
+ * content carries `correct` (admin content, i.e. the builder preview — no request).
+ */
+export function trueFalseChecker(
+  blockId: string,
+  content: TrueFalsePublicContent,
+): (choice: boolean) => Promise<ActivityAnswerResult> {
+  if (!("correct" in content)) {
+    return (choice) => checkTrueFalse(blockId, choice);
+  }
+  const explanation = content.explanation ?? "";
+  const withExplanation = explanation ? { explanation } : {};
+  return (choice) =>
+    Promise.resolve(
+      content.correct === choice
+        ? { correct: true, ...withExplanation }
+        : { correct: false },
+    );
+}

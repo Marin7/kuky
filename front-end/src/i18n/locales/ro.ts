@@ -1,4 +1,4 @@
-﻿export const roDict = {
+export const roDict = {
   nav: {
     home: "Acasă",
     about: "Despre mine",
@@ -1330,6 +1330,42 @@
       "Apare deasupra casetei, de exemplu: «Scrie o propoziție».",
     textInputAnswerAria: "Răspuns",
     addActivity: "Adaugă activitate",
+    addFillAnswer: "Adaugă activitate de completat",
+    fillAnswerLabel: "Completare · {{count}}/{{max}} răspunsuri acceptate",
+    fillAnswerPromptLabel: "Întrebare sau propoziție",
+    fillAnswerPromptHelp:
+      "Scrie ___ unde vrei să apară căsuța; altfel apare dedesubt.",
+    fillAnswerAnswersLabel: "Răspunsuri acceptate",
+    fillAnswerAnswersHelp:
+      "Literele mari/mici și spațiile în plus nu contează; accentele și semnele de punctuație contează. Primul este cel afișat la „Arată răspunsul”.",
+    fillAnswerAnswerAria: "Răspuns acceptat {{n}}",
+    fillAnswerAddAnswer: "Adaugă răspuns acceptat",
+    fillAnswerRemoveAnswer: "Șterge răspunsul acceptat {{n}}",
+    fillAnswerPromptRequired: "Întrebarea nu poate fi goală.",
+    fillAnswerAnswersRequired: "Adaugă cel puțin un răspuns acceptat.",
+    fillAnswerAnswerTooLong:
+      "Fiecare răspuns poate avea cel mult {{max}} caractere.",
+    fillAnswerNeedAnswer: "Adaugă cel puțin un răspuns acceptat.",
+    fillAnswerAccepted: "Răspunsuri acceptate",
+    fillAnswerCheck: "Verifică",
+    fillAnswerBoxAria: "Răspunsul tău",
+    fillAnswerEmpty: "Scrie răspunsul tău.",
+    fillAnswerReveal: "Arată răspunsul",
+    fillAnswerSolution: "Răspuns: {{answer}}",
+    addTrueFalse: "Adaugă activitate adevărat/fals",
+    trueFalseLabel: "Adevărat / fals",
+    trueFalsePromptLabel: "Afirmație",
+    trueFalseCorrectLabel: "Afirmația este…",
+    trueFalseCorrectShort: "Răspuns corect",
+    trueFalsePromptRequired: "Afirmația nu poate fi goală.",
+    trueFalseCorrectRequired: "Indică dacă afirmația este adevărată sau falsă.",
+    trueFalseNeedCorrect: "Indică dacă afirmația este adevărată sau falsă.",
+    deleteTrueFalseTitle: "Ștergi această activitate?",
+    trueLabel: "Adevărat",
+    falseLabel: "Fals",
+    deleteFillAnswerTitle: "Ștergi această activitate?",
+    deleteFillAnswerBody:
+      "Activitatea de completat va fi ștearsă. Acțiunea nu poate fi anulată.",
     activityLabel: "Activitate · {{count}}/{{max}} răspunsuri",
     activityPromptLabel: "Întrebare (opțional)",
     activityExplanationLabel: "Explicație (opțional)",

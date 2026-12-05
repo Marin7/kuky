@@ -2,6 +2,7 @@ package com.kuky.backend.lessons.controller;
 
 import com.kuky.backend.lessons.dto.CheckAnswerRequest;
 import com.kuky.backend.lessons.dto.CheckAnswerResponse;
+import com.kuky.backend.lessons.dto.RevealAnswerResponse;
 import com.kuky.backend.lessons.service.PageBlockService;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -11,7 +12,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 import java.util.UUID;
 
-/** Public (no authentication), read-only: checks a visitor's answer to an activity. */
+/** Public (no authentication), read-only: checks a visitor's answer to an activity, or reveals it. */
 @RestController
 @RequestMapping("/api/v1/lesson-page-blocks")
 public class LessonBlockCheckController {
@@ -25,6 +26,12 @@ public class LessonBlockCheckController {
     @PostMapping("/{blockId}/check")
     public CheckAnswerResponse check(@PathVariable UUID blockId,
                                      @RequestBody CheckAnswerRequest request) {
-        return service.check(blockId, request.buttonId());
+        return service.check(blockId, request.buttonId(), request.answer(), request.choice());
+    }
+
+    /** Spec 070: the solution of a fill-in activity (the "3 wrong tries" gate lives in the page). */
+    @PostMapping("/{blockId}/reveal")
+    public RevealAnswerResponse reveal(@PathVariable UUID blockId) {
+        return service.reveal(blockId);
     }
 }

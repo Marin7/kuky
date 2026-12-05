@@ -23,6 +23,8 @@ import {
   Group,
   ImagePlus,
   ListChecks,
+  PenLine,
+  ToggleLeft,
   MousePointerClick,
   TextCursorInput,
   Pencil,
@@ -38,6 +40,16 @@ import {
   createButtonBlock,
   createGroupBlock,
   createActivityBlock,
+  createFillAnswerBlock,
+  updateFillAnswerBlock,
+  fillAnswerActions,
+  createTrueFalseBlock,
+  updateTrueFalseBlock,
+  trueFalseChecker,
+  type AdminTrueFalseBlock,
+  type TrueFalseContent,
+  type AdminFillAnswerBlock,
+  type FillAnswerContent,
   createTextInputBlock,
   createImageBlock,
   createTextBlock,
@@ -109,6 +121,12 @@ import { GroupBlockCard } from "./GroupBlockCard";
 import { TextInputBlockEditor } from "./TextInputBlockEditor";
 import { ActivityBlockCard } from "./ActivityBlockCard";
 import { ActivityDetailsEditor } from "./ActivityDetailsEditor";
+import { FillAnswerBlockCard } from "./FillAnswerBlockCard";
+import { FillAnswerEditor } from "./FillAnswerEditor";
+import { FillAnswerBlockView } from "@/components/lessons/FillAnswerBlockView";
+import { TrueFalseBlockCard } from "./TrueFalseBlockCard";
+import { TrueFalseEditor } from "./TrueFalseEditor";
+import { TrueFalseBlockView } from "@/components/lessons/TrueFalseBlockView";
 import { ActivityBlockView } from "@/components/lessons/ActivityBlockView";
 import { activityChecker } from "@/lib/pageBlocks";
 import { ImageBlockEditor } from "./ImageBlockEditor";
@@ -323,6 +341,13 @@ export function PageContentEditor({ pageId, onDirtyChange }: Props) {
   /** Appends an empty activity and opens its question for editing. */
   const addActivity = () => addBlock(() => createActivityBlock(pageId), true);
 
+  /** Appends a draft fill-in activity (no accepted answers yet) and opens it for editing. */
+  const addFillAnswer = () =>
+    addBlock(() => createFillAnswerBlock(pageId), true);
+
+  /** Appends a draft true/false activity (not yet marked true or false) and opens it for editing. */
+  const addTrueFalse = () => addBlock(() => createTrueFalseBlock(pageId), true);
+
   /** Appends a default button inside the activity (its answers) and opens it for editing. */
   const addAnswer = (activity: AdminActivityBlock) =>
     addBlock(
@@ -393,6 +418,36 @@ export function PageContentEditor({ pageId, onDirtyChange }: Props) {
     }
   };
 
+  const saveTrueFalse = async (value: TrueFalseContent) => {
+    if (!editing || editing === NEW) return;
+    setSaving(true);
+    setSaveError(null);
+    try {
+      await updateTrueFalseBlock(editing, value);
+      await load();
+      stopEditing();
+    } catch (e) {
+      setSaveError(errorMessage(e, t("pageBlocks.actionError")));
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const saveFillAnswer = async (value: FillAnswerContent) => {
+    if (!editing || editing === NEW) return;
+    setSaving(true);
+    setSaveError(null);
+    try {
+      await updateFillAnswerBlock(editing, value);
+      await load();
+      stopEditing();
+    } catch (e) {
+      setSaveError(errorMessage(e, t("pageBlocks.saveError")));
+    } finally {
+      setSaving(false);
+    }
+  };
+
   /** Marks one of the activity's answers as the correct one. */
   const markCorrect = async (
     activity: AdminActivityBlock,
@@ -443,8 +498,15 @@ export function PageContentEditor({ pageId, onDirtyChange }: Props) {
       rows: rows.map((row) => row.map((b) => b.id)),
       groups,
       // Activities are containers of their own: nothing can be dropped into one, and one can
-      // never go into a group.
-      noGroup: blocks.filter((b) => b.type === "ACTIVITY").map((b) => b.id),
+      // never go into a group. A fill-in activity is top level only, too.
+      noGroup: blocks
+        .filter(
+          (b) =>
+            b.type === "ACTIVITY" ||
+            b.type === "FILL_ANSWER" ||
+            b.type === "TRUE_FALSE",
+        )
+        .map((b) => b.id),
     };
   }, [blocks, rows]);
 
@@ -702,7 +764,10 @@ export function PageContentEditor({ pageId, onDirtyChange }: Props) {
         icon: <CornerRightDown className="h-4 w-4" />,
         next: lift(joinNextRow(scopeRows, block.id, max)),
       },
-      ...(block.type === "GROUP" || block.type === "ACTIVITY"
+      ...(block.type === "GROUP" ||
+      block.type === "ACTIVITY" ||
+      block.type === "FILL_ANSWER" ||
+      block.type === "TRUE_FALSE"
         ? []
         : [
             {
@@ -1035,6 +1100,64 @@ export function PageContentEditor({ pageId, onDirtyChange }: Props) {
     );
   };
 
+  const renderFillAnswer = (block: AdminFillAnswerBlock) => (
+    <FillAnswerBlockCard
+      prompt={block.content.prompt}
+      answers={block.content.answers}
+      explanation={block.content.explanation}
+      details={
+        editing === block.id ? (
+          <FillAnswerEditor
+            initial={block.content}
+            saving={saving}
+            error={saveError}
+            onSave={saveFillAnswer}
+            onCancel={cancelEditing}
+            onDirtyChange={handleDirty}
+          />
+        ) : undefined
+      }
+      preview={
+        block.content.answers.length > 0 ? (
+          <FillAnswerBlockView
+            key={JSON.stringify(block.content)}
+            content={block.content}
+            {...fillAnswerActions(block.id, block.content)}
+          />
+        ) : undefined
+      }
+    />
+  );
+
+  const renderTrueFalse = (block: AdminTrueFalseBlock) => (
+    <TrueFalseBlockCard
+      prompt={block.content.prompt}
+      correct={block.content.correct}
+      explanation={block.content.explanation}
+      details={
+        editing === block.id ? (
+          <TrueFalseEditor
+            initial={block.content}
+            saving={saving}
+            error={saveError}
+            onSave={saveTrueFalse}
+            onCancel={cancelEditing}
+            onDirtyChange={handleDirty}
+          />
+        ) : undefined
+      }
+      preview={
+        block.content.correct !== null ? (
+          <TrueFalseBlockView
+            key={JSON.stringify(block.content)}
+            content={block.content}
+            check={trueFalseChecker(block.id, block.content)}
+          />
+        ) : undefined
+      }
+    />
+  );
+
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
@@ -1076,6 +1199,22 @@ export function PageContentEditor({ pageId, onDirtyChange }: Props) {
         >
           <ListChecks className="mr-2 h-4 w-4" />
           {t("pageBlocks.addActivity")}
+        </Button>
+        <Button
+          variant="outline"
+          onClick={() => void addFillAnswer()}
+          disabled={busy || atLimit}
+        >
+          <PenLine className="mr-2 h-4 w-4" />
+          {t("pageBlocks.addFillAnswer")}
+        </Button>
+        <Button
+          variant="outline"
+          onClick={() => void addTrueFalse()}
+          disabled={busy || atLimit}
+        >
+          <ToggleLeft className="mr-2 h-4 w-4" />
+          {t("pageBlocks.addTrueFalse")}
         </Button>
         <Button
           variant="outline"
@@ -1162,7 +1301,11 @@ export function PageContentEditor({ pageId, onDirtyChange }: Props) {
                         ? renderGroup(block)
                         : block.type === "ACTIVITY"
                           ? renderActivity(block)
-                          : renderLeafBody(block)}
+                          : block.type === "FILL_ANSWER"
+                            ? renderFillAnswer(block)
+                            : block.type === "TRUE_FALSE"
+                              ? renderTrueFalse(block)
+                              : renderLeafBody(block)}
                     </div>
                   ))}
                 </div>
@@ -1221,7 +1364,11 @@ export function PageContentEditor({ pageId, onDirtyChange }: Props) {
                 ? t("pageBlocks.deleteGroupTitle")
                 : toDelete?.type === "ACTIVITY"
                   ? t("pageBlocks.deleteActivityTitle")
-                  : t("pageBlocks.deleteTitle")}
+                  : toDelete?.type === "FILL_ANSWER"
+                    ? t("pageBlocks.deleteFillAnswerTitle")
+                    : toDelete?.type === "TRUE_FALSE"
+                      ? t("pageBlocks.deleteTrueFalseTitle")
+                      : t("pageBlocks.deleteTitle")}
             </AlertDialogTitle>
             <AlertDialogDescription>
               {toDelete?.type === "GROUP"

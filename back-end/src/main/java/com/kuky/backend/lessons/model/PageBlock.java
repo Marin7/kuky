@@ -24,11 +24,11 @@ public record PageBlock(UUID id, UUID lessonPageId, String type, JsonNode conten
 
     /**
      * Content for non-teacher callers (the only accessor allowed on public paths): like
-     * {@link #viewContent()}, but an ACTIVITY keeps just {@code prompt} —
-     * never the correct answer or the explanation.
+     * {@link #viewContent()}, but an ACTIVITY, FILL_ANSWER or TRUE_FALSE keeps just
+     * {@code prompt} — never the correct answer(s) or the explanation.
      */
     public JsonNode publicContent() {
-        if (!"ACTIVITY".equals(type)) {
+        if (!"ACTIVITY".equals(type) && !"FILL_ANSWER".equals(type) && !"TRUE_FALSE".equals(type)) {
             return viewContent();
         }
         ObjectNode node = MAPPER.createObjectNode();

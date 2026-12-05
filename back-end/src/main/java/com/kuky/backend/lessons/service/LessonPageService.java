@@ -87,6 +87,14 @@ public class LessonPageService {
                                 answersByActivity.getOrDefault(b.id(), List.of()))) {
                     continue;
                 }
+                // Same for a fill-in activity with no accepted answer yet.
+                if ("FILL_ANSWER".equals(b.type()) && !FillAnswerContent.isPlayable(b.content())) {
+                    continue;
+                }
+                // And a true/false activity nobody has marked true or false yet.
+                if ("TRUE_FALSE".equals(b.type()) && !TrueFalseContent.isPlayable(b.content())) {
+                    continue;
+                }
                 List<PageBlockResponse> children = "GROUP".equals(b.type()) || "ACTIVITY".equals(b.type())
                         ? childrenByGroup.getOrDefault(b.id(), List.of()) : null;
                 blocksByPage.computeIfAbsent(b.lessonPageId(), k -> new ArrayList<>())
