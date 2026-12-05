@@ -1,10 +1,33 @@
 package com.kuky.backend.lessons.model;
 
 import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.fasterxml.jackson.databind.node.ObjectNode;
 
 import java.time.Instant;
 import java.util.UUID;
 
-/** A content block of a lesson page. {@code displayOrder} is contiguous (0..n-1) within its page. */
+/**
+ * A content block of a lesson page. {@code displayOrder} is contiguous (0..n-1) within its page.
+ * IMAGE blocks reference a library image ({@code imageId}, {@code imageVersion}); their stored
+ * {@code content} holds only {@code alt} and {@code caption}.
+ */
 public record PageBlock(UUID id, UUID lessonPageId, String type, JsonNode content,
-                        int displayOrder, Instant createdAt, Instant updatedAt) {}
+                        int displayOrder, Instant createdAt, Instant updatedAt,
+                        UUID imageId, Integer imageVersion) {
+
+    private static final ObjectMapper MAPPER = new ObjectMapper();
+
+    /** Content as clients see it: IMAGE blocks add {@code imageId} and {@code version}. */
+    public JsonNode viewContent() {
+        if (!"IMAGE".equals(type) || imageId == null) {
+            return content;
+        }
+        ObjectNode node = MAPPER.createObjectNode();
+        node.put("imageId", imageId.toString());
+        node.put("version", imageVersion == null ? 1 : imageVersion);
+        node.put("alt", content.path("alt").asText(""));
+        node.put("caption", content.path("caption").asText(""));
+        return node;
+    }
+}

@@ -30,6 +30,9 @@ import com.kuky.backend.scheduling.exception.SlotUnavailableException;
 import com.kuky.backend.courses.exception.CourseNotFoundException;
 import com.kuky.backend.testimonials.exception.TestimonialNotFoundException;
 import com.kuky.backend.lessons.exception.DuplicateLessonTitleException;
+import com.kuky.backend.lessons.exception.InvalidLessonImageException;
+import com.kuky.backend.lessons.exception.LessonImageInUseException;
+import com.kuky.backend.lessons.exception.LessonImageNotFoundException;
 import com.kuky.backend.lessons.exception.LessonNotFoundException;
 import com.kuky.backend.lessons.exception.LessonPageLimitException;
 import com.kuky.backend.lessons.exception.LessonPageNotFoundException;
@@ -338,6 +341,24 @@ public class GlobalExceptionHandler {
     public ResponseEntity<Map<String, String>> handlePageBlockNotFound(PageBlockNotFoundException ex) {
         return ResponseEntity.status(HttpStatus.NOT_FOUND)
                 .body(Map.of("error", "LESSON_PAGE_BLOCK_NOT_FOUND", "message", ex.getMessage()));
+    }
+
+    @ExceptionHandler(LessonImageNotFoundException.class)
+    public ResponseEntity<Map<String, String>> handleLessonImageNotFound(LessonImageNotFoundException ex) {
+        return ResponseEntity.status(HttpStatus.NOT_FOUND)
+                .body(Map.of("error", "LESSON_IMAGE_NOT_FOUND", "message", ex.getMessage()));
+    }
+
+    @ExceptionHandler(LessonImageInUseException.class)
+    public ResponseEntity<Map<String, String>> handleLessonImageInUse(LessonImageInUseException ex) {
+        return ResponseEntity.status(HttpStatus.CONFLICT)
+                .body(Map.of("error", "LESSON_IMAGE_IN_USE", "message", ex.getMessage()));
+    }
+
+    @ExceptionHandler(InvalidLessonImageException.class)
+    public ResponseEntity<Map<String, String>> handleInvalidLessonImage(InvalidLessonImageException ex) {
+        return ResponseEntity.status(HttpStatus.UNPROCESSABLE_ENTITY)
+                .body(Map.of("error", "INVALID_LESSON_IMAGE", "message", ex.getMessage()));
     }
 
     @ExceptionHandler(PageBlockLimitException.class)

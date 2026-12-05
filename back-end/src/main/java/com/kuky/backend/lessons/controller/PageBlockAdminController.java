@@ -40,7 +40,7 @@ public class PageBlockAdminController {
     public ResponseEntity<PageBlockAdminResponse> create(@PathVariable UUID pageId,
                                                          @Valid @RequestBody CreatePageBlockRequest req) {
         return ResponseEntity.status(HttpStatus.CREATED)
-                .body(service.create(pageId, req.type(), req.content()));
+                .body(service.create(pageId, req.type(), req.content(), req.imageId()));
     }
 
     @PutMapping("/lesson-pages/{pageId}/blocks/order")
@@ -52,7 +52,7 @@ public class PageBlockAdminController {
     @PutMapping("/lesson-page-blocks/{id}")
     public PageBlockAdminResponse update(@PathVariable UUID id,
                                          @Valid @RequestBody UpdatePageBlockRequest req) {
-        return service.update(id, req.content());
+        return service.update(id, req.content(), req.imageId());
     }
 
     @DeleteMapping("/lesson-page-blocks/{id}")

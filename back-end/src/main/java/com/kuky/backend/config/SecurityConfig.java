@@ -50,6 +50,7 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.GET, "/api/v1/courses", "/api/v1/courses/**").permitAll()
                         .requestMatchers(HttpMethod.GET, "/api/v1/units/*/lessons").permitAll()
                         .requestMatchers(HttpMethod.GET, "/api/v1/lessons/*").permitAll()
+                        .requestMatchers(HttpMethod.GET, "/api/v1/lesson-images/*/content").permitAll()
                         .requestMatchers("/api/v1/notifications/**").authenticated()
                         // Own-account settings. Deliberately NOT under /api/v1/auth/**, which is
                         // permitAll() above — mounting these there would expose a signed-in user's

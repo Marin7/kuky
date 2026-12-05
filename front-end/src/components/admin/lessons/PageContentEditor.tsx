@@ -1,14 +1,23 @@
 import { useCallback, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { ArrowDown, ArrowUp, Pencil, Plus, Trash2 } from "lucide-react";
+import {
+  ArrowDown,
+  ArrowUp,
+  ImagePlus,
+  Pencil,
+  Plus,
+  Trash2,
+} from "lucide-react";
 import type { ApiError } from "@/lib/lessons";
 import {
   PAGE_BLOCK_MAX,
+  createImageBlock,
   createTextBlock,
   deleteBlock,
   listPageBlocks,
   reorderBlocks,
   updateBlock,
+  updateImageBlock,
   type AdminPageBlock,
   type RichTextDoc,
 } from "@/lib/pageBlocks";
@@ -23,7 +32,11 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
+import type { LessonImage } from "@/lib/lessonImages";
+import { ImageBlockView } from "@/components/lessons/ImageBlockView";
 import { RichTextDocument } from "@/components/lessons/RichTextDocument";
+import { ImageBlockEditor } from "./ImageBlockEditor";
+import { ImageLibraryDialog } from "./ImageLibraryDialog";
 import { TextBlockEditor } from "./TextBlockEditor";
 
 const NEW = "new";
@@ -46,6 +59,7 @@ export function PageContentEditor({ pageId, onDirtyChange }: Props) {
   const [saving, setSaving] = useState(false);
   const [saveError, setSaveError] = useState<string | null>(null);
   const [toDelete, setToDelete] = useState<AdminPageBlock | null>(null);
+  const [libraryOpen, setLibraryOpen] = useState(false);
 
   const handleDirty = useCallback(
     (value: boolean) => {
@@ -78,7 +92,13 @@ export function PageContentEditor({ pageId, onDirtyChange }: Props) {
     if (err?.error === "LESSON_PAGE_BLOCK_LIMIT_REACHED") {
       return t("pageBlocks.limit", { max: PAGE_BLOCK_MAX });
     }
-    if (err?.error === "VALIDATION_ERROR" && err.message) return err.message;
+    if (
+      (err?.error === "VALIDATION_ERROR" ||
+        err?.error === "LESSON_IMAGE_NOT_FOUND") &&
+      err.message
+    ) {
+      return err.message;
+    }
     return fallback;
   };
 
@@ -114,6 +134,37 @@ export function PageContentEditor({ pageId, onDirtyChange }: Props) {
       ) {
         await load();
       }
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  /** Appends an image block for a library image and opens it for alt text and caption. */
+  const addImage = async (image: LessonImage) => {
+    setActionError(null);
+    try {
+      const block = await createImageBlock(pageId, image.id);
+      await load();
+      startEditing(block.id);
+    } catch (e) {
+      setActionError(errorMessage(e, t("pageBlocks.actionError")));
+      await load();
+    }
+  };
+
+  const saveImage = async (
+    value: { alt: string; caption: string },
+    imageId?: string,
+  ) => {
+    if (!editing || editing === NEW) return;
+    setSaving(true);
+    setSaveError(null);
+    try {
+      await updateImageBlock(editing, value, imageId);
+      await load();
+      stopEditing();
+    } catch (e) {
+      setSaveError(errorMessage(e, t("pageBlocks.saveError")));
     } finally {
       setSaving(false);
     }
@@ -168,6 +219,14 @@ export function PageContentEditor({ pageId, onDirtyChange }: Props) {
         <Button onClick={() => startEditing(NEW)} disabled={busy || atLimit}>
           <Plus className="mr-2 h-4 w-4" />
           {t("pageBlocks.addText")}
+        </Button>
+        <Button
+          variant="outline"
+          onClick={() => setLibraryOpen(true)}
+          disabled={busy || atLimit}
+        >
+          <ImagePlus className="mr-2 h-4 w-4" />
+          {t("pageBlocks.addImage")}
         </Button>
       </div>
       {atLimit && (
@@ -239,7 +298,20 @@ export function PageContentEditor({ pageId, onDirtyChange }: Props) {
                 </div>
               )}
             </div>
-            {editing === block.id ? (
+            {block.type === "IMAGE" ? (
+              editing === block.id ? (
+                <ImageBlockEditor
+                  initial={block.content}
+                  saving={saving}
+                  error={saveError}
+                  onSave={saveImage}
+                  onCancel={cancelEditing}
+                  onDirtyChange={handleDirty}
+                />
+              ) : (
+                <ImageBlockView content={block.content} />
+              )
+            ) : editing === block.id ? (
               <TextBlockEditor
                 initial={block.content}
                 saving={saving}
@@ -266,6 +338,12 @@ export function PageContentEditor({ pageId, onDirtyChange }: Props) {
           </li>
         )}
       </ol>
+
+      <ImageLibraryDialog
+        open={libraryOpen}
+        onOpenChange={setLibraryOpen}
+        onSelect={(image) => void addImage(image)}
+      />
 
       <AlertDialog
         open={toDelete !== null}

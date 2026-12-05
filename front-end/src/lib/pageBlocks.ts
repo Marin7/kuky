@@ -28,19 +28,42 @@ export interface RichTextDoc {
   content: RichTextNode[];
 }
 
-export interface PageBlock {
+export const IMAGE_TEXT_MAX_LENGTH = 200;
+
+export interface TextBlock {
   id: string;
   type: "TEXT";
   content: RichTextDoc;
 }
 
-export interface AdminPageBlock extends PageBlock {
+export interface ImageBlockContent {
+  imageId: string;
+  /** Library image version; part of the public image URL. */
+  version: number;
+  /** Alternative description; empty = decorative. */
+  alt: string;
+  caption: string;
+}
+
+export interface ImageBlock {
+  id: string;
+  type: "IMAGE";
+  content: ImageBlockContent;
+}
+
+export type PageBlock = TextBlock | ImageBlock;
+
+interface AdminBlockFields {
   lessonPageId: string;
   /** 1-based. */
   position: number;
   createdAt: string;
   updatedAt: string;
 }
+
+export type AdminTextBlock = TextBlock & AdminBlockFields;
+export type AdminImageBlock = ImageBlock & AdminBlockFields;
+export type AdminPageBlock = AdminTextBlock | AdminImageBlock;
 
 /** Same rule as the server's RichTextDocument.isSafeHref. */
 export function isSafeHref(href: string | undefined | null): boolean {
@@ -90,6 +113,28 @@ export const createTextBlock = (pageId: string, content: RichTextDoc) =>
   apiCall<AdminPageBlock>(`/admin/lesson-pages/${pageId}/blocks`, {
     method: "POST",
     body: JSON.stringify({ type: "TEXT", content }),
+  });
+
+export const createImageBlock = (
+  pageId: string,
+  imageId: string,
+  alt = "",
+  caption = "",
+) =>
+  apiCall<AdminImageBlock>(`/admin/lesson-pages/${pageId}/blocks`, {
+    method: "POST",
+    body: JSON.stringify({ type: "IMAGE", imageId, content: { alt, caption } }),
+  });
+
+/** Updates alt/caption and, when `imageId` is given, swaps the block's library image. */
+export const updateImageBlock = (
+  id: string,
+  content: { alt: string; caption: string },
+  imageId?: string,
+) =>
+  apiCall<AdminImageBlock>(`/admin/lesson-page-blocks/${id}`, {
+    method: "PUT",
+    body: JSON.stringify({ content, imageId }),
   });
 
 export const updateBlock = (id: string, content: RichTextDoc) =>

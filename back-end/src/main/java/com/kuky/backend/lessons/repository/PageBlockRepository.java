@@ -26,6 +26,9 @@ public class PageBlockRepository {
         this.jdbc = jdbc;
     }
 
+    private static final String SELECT_BLOCK = "SELECT b.*, i.version AS image_version "
+            + "FROM lesson_page_blocks b LEFT JOIN lesson_images i ON i.id = b.image_id ";
+
     private static final RowMapper<PageBlock> BLOCK_MAPPER = (rs, n) -> new PageBlock(
             rs.getObject("id", UUID.class),
             rs.getObject("lesson_page_id", UUID.class),
@@ -33,23 +36,26 @@ public class PageBlockRepository {
             readJson(rs.getString("content")),
             rs.getInt("display_order"),
             rs.getObject("created_at", OffsetDateTime.class).toInstant(),
-            rs.getObject("updated_at", OffsetDateTime.class).toInstant());
+            rs.getObject("updated_at", OffsetDateTime.class).toInstant(),
+            rs.getObject("image_id", UUID.class),
+            (Integer) rs.getObject("image_version"));
 
     public List<PageBlock> findByPage(UUID pageId) {
-        return jdbc.query("SELECT * FROM lesson_page_blocks WHERE lesson_page_id = :p "
-                + "ORDER BY display_order", Map.of("p", pageId), BLOCK_MAPPER);
+        return jdbc.query(SELECT_BLOCK + "WHERE b.lesson_page_id = :p "
+                + "ORDER BY b.display_order", Map.of("p", pageId), BLOCK_MAPPER);
     }
 
     /** Every block of every page of a lesson, ordered by page then block position. */
     public List<PageBlock> findByLesson(UUID lessonId) {
-        return jdbc.query("SELECT b.* FROM lesson_page_blocks b "
+        return jdbc.query("SELECT b.*, i.version AS image_version FROM lesson_page_blocks b "
+                + "LEFT JOIN lesson_images i ON i.id = b.image_id "
                 + "JOIN lesson_pages p ON p.id = b.lesson_page_id "
                 + "WHERE p.lesson_id = :l ORDER BY p.display_order, b.display_order",
                 Map.of("l", lessonId), BLOCK_MAPPER);
     }
 
     public Optional<PageBlock> findById(UUID id) {
-        return jdbc.query("SELECT * FROM lesson_page_blocks WHERE id = :id", Map.of("id", id),
+        return jdbc.query(SELECT_BLOCK + "WHERE b.id = :id", Map.of("id", id),
                 BLOCK_MAPPER).stream().findFirst();
     }
 
@@ -60,16 +66,24 @@ public class PageBlockRepository {
         return n == null ? 0 : n;
     }
 
-    public PageBlock insert(UUID pageId, String type, JsonNode content, int displayOrder) {
-        return jdbc.queryForObject(
-                "INSERT INTO lesson_page_blocks (lesson_page_id, type, content, display_order) "
-                        + "VALUES (:p, :t, CAST(:c AS jsonb), :o) RETURNING *",
+    public PageBlock insert(UUID pageId, String type, JsonNode content, int displayOrder,
+                            UUID imageId) {
+        UUID id = jdbc.queryForObject(
+                "INSERT INTO lesson_page_blocks (lesson_page_id, type, content, display_order, image_id) "
+                        + "VALUES (:p, :t, CAST(:c AS jsonb), :o, :img) RETURNING id",
                 new MapSqlParameterSource()
                         .addValue("p", pageId)
                         .addValue("t", type)
                         .addValue("c", writeJson(content))
-                        .addValue("o", displayOrder),
-                BLOCK_MAPPER);
+                        .addValue("o", displayOrder)
+                        .addValue("img", imageId),
+                UUID.class);
+        return findById(id).orElseThrow();
+    }
+
+    public void setImage(UUID id, UUID imageId) {
+        jdbc.update("UPDATE lesson_page_blocks SET image_id = :img, updated_at = now() WHERE id = :id",
+                new MapSqlParameterSource().addValue("img", imageId).addValue("id", id));
     }
 
     public void updateContent(UUID id, JsonNode content) {
