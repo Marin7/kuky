@@ -250,4 +250,16 @@ class PageLayoutTest {
         assertThrows(IllegalArgumentException.class, () -> PageLayout.validate(List.of(List.of(a), List.of(b)),
                 Map.of(a, List.of(List.of(b))), types(a, "TRUE_FALSE", b, "TEXT")));
     }
+
+    @Test
+    void dragDropIsTopLevelOnly_neverInAGroupOrActivity() {
+        assertDoesNotThrow(() -> PageLayout.validate(List.of(List.of(a, b)), Map.of(),
+                types(a, "DRAG_DROP", b, "TEXT")));
+        assertThrows(IllegalArgumentException.class, () -> PageLayout.validate(List.of(List.of(a)),
+                Map.of(a, List.of(List.of(b))), types(a, "GROUP", b, "DRAG_DROP")));
+        assertThrows(IllegalArgumentException.class, () -> PageLayout.validate(List.of(List.of(a)),
+                Map.of(a, List.of(List.of(b))), types(a, "ACTIVITY", b, "DRAG_DROP")));
+        assertThrows(IllegalArgumentException.class, () -> PageLayout.validate(List.of(List.of(a), List.of(b)),
+                Map.of(a, List.of(List.of(b))), types(a, "DRAG_DROP", b, "TEXT")));
+    }
 }

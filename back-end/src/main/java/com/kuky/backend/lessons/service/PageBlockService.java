@@ -47,6 +47,7 @@ public class PageBlockService {
     static final String TYPE_ACTIVITY = "ACTIVITY";
     static final String TYPE_FILL_ANSWER = "FILL_ANSWER";
     static final String TYPE_TRUE_FALSE = "TRUE_FALSE";
+    static final String TYPE_DRAG_DROP = "DRAG_DROP";
     static final String TYPE_GROUP = "GROUP";
     static final int MAX_GROUP_CHILDREN = PageLayout.MAX_GROUP_CHILDREN;
     private static final ObjectMapper MAPPER = new ObjectMapper();
@@ -74,13 +75,17 @@ public class PageBlockService {
      * visitors cannot see yet (fewer than 2 answers, or none marked correct) is "not found".
      */
     @Transactional(readOnly = true)
-    public CheckAnswerResponse check(UUID activityId, UUID buttonId, String answer, Boolean choice) {
+    public CheckAnswerResponse check(UUID activityId, UUID buttonId, String answer, Boolean choice,
+                                      List<String> placements) {
         PageBlock activity = blocks.findById(activityId).orElseThrow(PageBlockNotFoundException::new);
         if (TYPE_FILL_ANSWER.equals(activity.type())) {
             return checkTyped(activity, answer);
         }
         if (TYPE_TRUE_FALSE.equals(activity.type())) {
             return checkChoice(activity, choice);
+        }
+        if (TYPE_DRAG_DROP.equals(activity.type())) {
+            return checkPlacements(activity, placements);
         }
         if (!TYPE_ACTIVITY.equals(activity.type())) {
             throw new PageBlockNotFoundException();
@@ -129,6 +134,21 @@ public class PageBlockService {
         return new CheckAnswerResponse(true, explanation.isEmpty() ? null : explanation);
     }
 
+    /** A drag-and-drop activity: right when every blank holds one of its accepted chips. */
+    private CheckAnswerResponse checkPlacements(PageBlock block, List<String> placements) {
+        if (!DragDropContent.isPlayable(block.content())) {
+            throw new PageBlockNotFoundException();
+        }
+        if (placements == null || placements.size() != DragDropContent.blankCount(block.content())) {
+            throw new IllegalArgumentException("Rellena los huecos de la actividad.");
+        }
+        if (!DragDropContent.matches(block.content(), placements)) {
+            return new CheckAnswerResponse(false, null);
+        }
+        String explanation = DragDropContent.explanation(block.content());
+        return new CheckAnswerResponse(true, explanation.isEmpty() ? null : explanation);
+    }
+
     /**
      * Public, read-only: the first accepted answer of a fill-in activity plus its explanation (spec 070
      * "Mostrar respuesta"). Not found for any other block or one visitors cannot play yet.
@@ -149,6 +169,9 @@ public class PageBlockService {
         pages.findById(pageId).orElseThrow(LessonPageNotFoundException::new);
         pages.lockPage(pageId);
         JsonNode normalized = normalizeContent(type, content, true);
+        if (TYPE_DRAG_DROP.equals(type) && parentId != null) {
+            throw new IllegalArgumentException("Una actividad de arrastrar solo puede estar en la página, no dentro de un grupo.");
+        }
         if (TYPE_TRUE_FALSE.equals(type) && parentId != null) {
             throw new IllegalArgumentException("Una actividad de verdadero/falso solo puede estar en la página, no dentro de un grupo.");
         }
@@ -158,6 +181,7 @@ public class PageBlockService {
         if (TYPE_ACTIVITY.equals(type) && ActivityContent.correctButtonId(normalized) != null) {
             throw new IllegalArgumentException("La respuesta correcta debe ser uno de los botones de la actividad.");
         }
+        requirePictureImages(type, normalized);
         if (TYPE_IMAGE.equals(type)) {
             if (imageId == null) {
                 throw new IllegalArgumentException("Falta la imagen del bloque.");
@@ -217,6 +241,7 @@ public class PageBlockService {
                         "La respuesta correcta debe ser uno de los botones de la actividad.");
             }
         }
+        requirePictureImages(block.type(), normalized);
         blocks.updateContent(id, normalized);
         if (imageId != null) {
             try {
@@ -387,6 +412,15 @@ public class PageBlockService {
         }
     }
 
+    /** The pictures of a picture-layout drag-and-drop activity must exist in the image library. */
+    private void requirePictureImages(String type, JsonNode normalized) {
+        if (TYPE_DRAG_DROP.equals(type)) {
+            for (UUID imageId : DragDropContent.imageIds(normalized)) {
+                images.findById(imageId).orElseThrow(LessonImageNotFoundException::new);
+            }
+        }
+    }
+
     /** Per-type validation + normalization; the only way content reaches the database. */
     private static JsonNode normalizeContent(String type, JsonNode content, boolean allowEmptyAnswers) {
         if (TYPE_IMAGE.equals(type)) {
@@ -406,6 +440,9 @@ public class PageBlockService {
         }
         if (TYPE_TRUE_FALSE.equals(type)) {
             return TrueFalseContent.normalize(content, allowEmptyAnswers);
+        }
+        if (TYPE_DRAG_DROP.equals(type)) {
+            return DragDropContent.normalize(content, allowEmptyAnswers);
         }
         if (TYPE_GROUP.equals(type)) {
             return MAPPER.createObjectNode();
@@ -472,9 +509,19 @@ public class PageBlockService {
         return toAdmin(b, isContainer(b.type()) ? blocks.findChildren(b.id()) : null);
     }
 
+    /** Admin content: as stored, plus (picture layout) each picture's current image version. */
+    private JsonNode adminContent(PageBlock b) {
+        if (!TYPE_DRAG_DROP.equals(b.type()) || !DragDropContent.isPictures(b.content())) {
+            return b.viewContent();
+        }
+        ObjectNode copy = ((ObjectNode) b.viewContent()).deepCopy();
+        return DragDropContent.withPictures(b.content(), copy,
+                images.findVersions(DragDropContent.imageIds(b.content())));
+    }
+
     /** {@code children} is non-null only for a GROUP or ACTIVITY (then listed in order). */
-    private static PageBlockAdminResponse toAdmin(PageBlock b, List<PageBlock> children) {
-        return new PageBlockAdminResponse(b.id(), b.lessonPageId(), b.type(), b.viewContent(),
+    private PageBlockAdminResponse toAdmin(PageBlock b, List<PageBlock> children) {
+        return new PageBlockAdminResponse(b.id(), b.lessonPageId(), b.type(), adminContent(b),
                 b.displayOrder() + 1, b.rowIndex() + 1, b.createdAt(), b.updatedAt(),
                 children == null ? null
                         : children.stream().map(c -> toAdmin(c, null)).toList());

@@ -1,9 +1,11 @@
 package com.kuky.backend.lessons.dto;
 
+import java.util.List;
 import java.util.UUID;
 
 /**
- * {@code buttonId} answers an ACTIVITY, {@code answer} (typed text) a FILL_ANSWER block, {@code choice} (true/false) a TRUE_FALSE block. Deliberately
+ * {@code buttonId} answers an ACTIVITY, {@code answer} (typed text) a FILL_ANSWER block, {@code choice} (true/false) a TRUE_FALSE block, {@code placements} (chip id or null per blank, in blank order) a DRAG_DROP block. Deliberately
  * no bean-validation: a bad answer must answer 422 (service), not 400.
  */
-public record CheckAnswerRequest(UUID buttonId, String answer, Boolean choice) {}
+public record CheckAnswerRequest(UUID buttonId, String answer, Boolean choice,
+                                List<String> placements) {}
