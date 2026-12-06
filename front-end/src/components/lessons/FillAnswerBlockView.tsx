@@ -10,6 +10,7 @@ import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { GroupBlockFrame } from "./GroupBlockView";
 import { useFillAnswer } from "./FillAnswerContext";
+import { useReportActivityDone } from "./PageCompletionContext";
 
 interface Props {
   activityId: string;
@@ -33,6 +34,7 @@ export function FillAnswerBlockView({
 }: Props) {
   const { t } = useTranslation();
   const fill = useFillAnswer(activityId);
+  useReportActivityDone(activityId, fill?.done ?? false);
 
   // The latest actions (they close over the block's content) are what the provider calls.
   useEffect(() => {

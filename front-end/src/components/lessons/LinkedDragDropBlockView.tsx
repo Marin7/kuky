@@ -7,6 +7,7 @@ import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { GroupBlockFrame } from "./GroupBlockView";
 import { useLinkedActivity } from "./LinkedDragDropContext";
+import { useReportActivityDone } from "./PageCompletionContext";
 
 /**
  * A linked drag-and-drop activity (spec 075): its instruction, **Comprobar** and the feedback with the
@@ -29,6 +30,7 @@ export function LinkedDragDropBlockView({
     linkedDragDropChecker(activityId, content),
   );
   const status = activity?.status ?? { kind: "idle" as const };
+  useReportActivityDone(activityId, status.kind === "correct");
   const failed = activity?.failed ?? false;
   const complete = activity?.complete ?? false;
   const locked = activity?.locked ?? false;

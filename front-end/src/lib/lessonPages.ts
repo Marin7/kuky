@@ -29,6 +29,8 @@ export interface LessonView {
     unitTitle: string;
     courseId: string;
     courseName: string;
+    /** Next lesson of the unit that has pages; null → "Continuar" leads to the unit page (spec 078). */
+    nextLessonId: string | null;
   };
   pages: LessonPage[];
 }

@@ -1,0 +1,243 @@
+package com.kuky.backend.progress;
+
+import com.jayway.jsonpath.JsonPath;
+import com.kuky.backend.AbstractIntegrationTest;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.http.MediaType;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
+import org.springframework.security.core.authority.SimpleGrantedAuthority;
+import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.request.RequestPostProcessor;
+import org.springframework.test.web.servlet.setup.MockMvcBuilders;
+import org.springframework.web.context.WebApplicationContext;
+
+import java.util.List;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.authentication;
+import static org.springframework.security.test.web.servlet.setup.SecurityMockMvcConfigurers.springSecurity;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
+/** Spec 078: per-account page completions and live course/unit/lesson progress. */
+class ProgressIntegrationTest extends AbstractIntegrationTest {
+
+    private static final String COURSE = "a2";
+
+    @Autowired private WebApplicationContext context;
+    @Autowired private JdbcTemplate jdbc;
+
+    private MockMvc mvc;
+    private RequestPostProcessor admin;
+    private RequestPostProcessor learnerA;
+    private RequestPostProcessor learnerB;
+
+    @BeforeEach
+    void setUp() {
+        mvc = MockMvcBuilders.webAppContextSetup(context).apply(springSecurity()).build();
+        admin = as("progress-admin@kuky.es", "ROLE_ADMIN");
+        learnerA = as("progress-a@kuky.es", "ROLE_USER");
+        learnerB = as("progress-b@kuky.es", "ROLE_STUDENT");
+        clean();
+        for (String email : List.of("progress-a@kuky.es", "progress-b@kuky.es")) {
+            jdbc.update("INSERT INTO users (id, email, password_hash, status, role, gdpr_consent) "
+                    + "VALUES (gen_random_uuid(), ?, 'hash', 'ACTIVE', 'USER', true)", email);
+        }
+    }
+
+    @AfterEach
+    void cleanUp() {
+        clean();
+    }
+
+    private void clean() {
+        jdbc.update("DELETE FROM lessons"); // cascades to pages, blocks and completions
+        jdbc.update("DELETE FROM units");
+        jdbc.update("DELETE FROM users WHERE email LIKE 'progress-%@kuky.es'");
+    }
+
+    private static RequestPostProcessor as(String email, String role) {
+        return authentication(new UsernamePasswordAuthenticationToken(
+                email, null, List.of(new SimpleGrantedAuthority(role))));
+    }
+
+    private static String body(String title) {
+        return "{\"title\":\"" + title + "\",\"description\":\"Descripción\"}";
+    }
+
+    private String create(String url, String json) throws Exception {
+        String res = mvc.perform(post(url).with(admin).contentType(MediaType.APPLICATION_JSON).content(json))
+                .andExpect(status().isCreated()).andReturn().getResponse().getContentAsString();
+        return JsonPath.read(res, "$.id");
+    }
+
+    private String unit(String title) throws Exception {
+        return create("/api/v1/admin/courses/" + COURSE + "/units", body(title));
+    }
+
+    private String lesson(String unit, String title) throws Exception {
+        return create("/api/v1/admin/units/" + unit + "/lessons", body(title));
+    }
+
+    private String page(String lesson, String title) throws Exception {
+        return create("/api/v1/admin/lessons/" + lesson + "/pages", body(title));
+    }
+
+    private String complete(RequestPostProcessor who, String page) throws Exception {
+        return mvc.perform(put("/api/v1/me/progress/pages/" + page).with(who))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.pageId").value(page))
+                .andReturn().getResponse().getContentAsString();
+    }
+
+    private int completions() {
+        Integer n = jdbc.queryForObject("SELECT count(*) FROM lesson_page_completions", Integer.class);
+        return n == null ? 0 : n;
+    }
+
+    @Test
+    void completingIsIdempotentAndKeepsTheFirstMoment() throws Exception {
+        String l = lesson(unit("U"), "L");
+        String p = page(l, "P1");
+        String first = JsonPath.read(complete(learnerA, p), "$.completedAt");
+        String again = JsonPath.read(complete(learnerA, p), "$.completedAt");
+        assertEquals(first, again);
+        assertEquals(1, completions());
+        mvc.perform(get("/api/v1/me/progress/lessons/" + l).with(learnerA))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.completedPageIds.length()").value(1))
+                .andExpect(jsonPath("$.completedPageIds[0]").value(p));
+    }
+
+    @Test
+    void unknownOrMalformedIdsAre404AndSignedOutIs401() throws Exception {
+        mvc.perform(put("/api/v1/me/progress/pages/00000000-0000-0000-0000-000000000001").with(learnerA))
+                .andExpect(status().isNotFound()).andExpect(jsonPath("$.error").value("LESSON_PAGE_NOT_FOUND"));
+        mvc.perform(put("/api/v1/me/progress/pages/not-a-uuid").with(learnerA))
+                .andExpect(status().isNotFound()).andExpect(jsonPath("$.error").value("LESSON_PAGE_NOT_FOUND"));
+        mvc.perform(get("/api/v1/me/progress/courses/zz").with(learnerA))
+                .andExpect(status().isNotFound()).andExpect(jsonPath("$.error").value("COURSE_NOT_FOUND"));
+        mvc.perform(get("/api/v1/me/progress/units/nope").with(learnerA))
+                .andExpect(status().isNotFound()).andExpect(jsonPath("$.error").value("UNIT_NOT_FOUND"));
+        mvc.perform(get("/api/v1/me/progress/lessons/nope").with(learnerA))
+                .andExpect(status().isNotFound()).andExpect(jsonPath("$.error").value("LESSON_NOT_FOUND"));
+        mvc.perform(get("/api/v1/me/progress/courses/" + COURSE))
+                .andExpect(status().isUnauthorized()).andExpect(jsonPath("$.error").value("UNAUTHENTICATED"));
+        mvc.perform(put("/api/v1/me/progress/pages/00000000-0000-0000-0000-000000000001"))
+                .andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    void eachAccountSeesOnlyItsOwnProgress() throws Exception {
+        String l = lesson(unit("U"), "L");
+        String p1 = page(l, "P1");
+        page(l, "P2");
+        complete(learnerA, p1);
+        mvc.perform(get("/api/v1/me/progress/lessons/" + l).with(learnerB))
+                .andExpect(jsonPath("$.completedPageIds.length()").value(0));
+        mvc.perform(get("/api/v1/me/progress/courses/" + COURSE).with(learnerB))
+                .andExpect(jsonPath("$.completedPages").value(0))
+                .andExpect(jsonPath("$.totalPages").value(2));
+        mvc.perform(get("/api/v1/me/progress/courses/" + COURSE).with(learnerA))
+                .andExpect(jsonPath("$.completedPages").value(1));
+    }
+
+    @Test
+    void countsFollowTheCurrentContent() throws Exception {
+        String u1 = unit("U1");
+        String u2 = unit("U2");
+        String uEmpty = unit("Vacía");
+        String l1 = lesson(u1, "L1");
+        String lEmpty = lesson(u1, "Sin páginas");
+        String p1 = page(l1, "P1");
+        String p2 = page(l1, "P2");
+        String l2 = lesson(u2, "L2");
+        page(l2, "P3");
+        complete(learnerA, p1);
+        complete(learnerA, p2);
+
+        mvc.perform(get("/api/v1/me/progress/courses/" + COURSE).with(learnerA))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.courseId").value(COURSE))
+                .andExpect(jsonPath("$.completedPages").value(2))
+                .andExpect(jsonPath("$.totalPages").value(3))
+                .andExpect(jsonPath("$.units.length()").value(3))
+                .andExpect(jsonPath("$.units[0].unitId").value(u1))
+                .andExpect(jsonPath("$.units[0].completedPages").value(2))
+                .andExpect(jsonPath("$.units[0].totalPages").value(2))
+                .andExpect(jsonPath("$.units[1].unitId").value(u2))
+                .andExpect(jsonPath("$.units[1].totalPages").value(1))
+                .andExpect(jsonPath("$.units[2].unitId").value(uEmpty))
+                .andExpect(jsonPath("$.units[2].totalPages").value(0));
+
+        mvc.perform(get("/api/v1/me/progress/units/" + u1).with(learnerA))
+                .andExpect(jsonPath("$.completedPages").value(2))
+                .andExpect(jsonPath("$.lessons.length()").value(2))
+                .andExpect(jsonPath("$.lessons[0].lessonId").value(l1))
+                .andExpect(jsonPath("$.lessons[1].lessonId").value(lEmpty))
+                .andExpect(jsonPath("$.lessons[1].totalPages").value(0));
+
+        // A new page raises the total; deleting it lowers it again.
+        String extra = page(l1, "P-extra");
+        mvc.perform(get("/api/v1/me/progress/units/" + u1).with(learnerA))
+                .andExpect(jsonPath("$.totalPages").value(3));
+        mvc.perform(delete("/api/v1/admin/lesson-pages/" + extra).with(admin)).andExpect(status().isNoContent());
+        mvc.perform(get("/api/v1/me/progress/units/" + u1).with(learnerA))
+                .andExpect(jsonPath("$.totalPages").value(2));
+
+        // Moving a lesson moves its completions with it.
+        mvc.perform(put("/api/v1/admin/lessons/" + l1 + "/unit").with(admin)
+                        .contentType(MediaType.APPLICATION_JSON).content("{\"unitId\":\"" + u2 + "\"}"))
+                .andExpect(status().isOk());
+        mvc.perform(get("/api/v1/me/progress/courses/" + COURSE).with(learnerA))
+                .andExpect(jsonPath("$.units[0].totalPages").value(0))
+                .andExpect(jsonPath("$.units[1].completedPages").value(2))
+                .andExpect(jsonPath("$.units[1].totalPages").value(3));
+    }
+
+    @Test
+    void deletingContentOrTheAccountRemovesCompletions() throws Exception {
+        String u = unit("U");
+        String l1 = lesson(u, "L1");
+        String p1 = page(l1, "P1");
+        String p2 = page(l1, "P2");
+        String l2 = lesson(u, "L2");
+        String p3 = page(l2, "P3");
+        complete(learnerA, p1);
+        complete(learnerA, p2);
+        complete(learnerA, p3);
+        complete(learnerB, p3);
+        assertEquals(4, completions());
+
+        mvc.perform(delete("/api/v1/admin/lesson-pages/" + p1).with(admin)).andExpect(status().isNoContent());
+        assertEquals(3, completions());
+        mvc.perform(delete("/api/v1/admin/lessons/" + l1).with(admin)).andExpect(status().isNoContent());
+        assertEquals(2, completions());
+        jdbc.update("DELETE FROM users WHERE email = 'progress-b@kuky.es'");
+        assertEquals(1, completions());
+    }
+
+    @Test
+    void lessonViewNamesTheNextLessonWithPages() throws Exception {
+        String u = unit("U");
+        String l1 = lesson(u, "L1");
+        page(l1, "P1");
+        lesson(u, "Vacía");
+        String l3 = lesson(u, "L3");
+        page(l3, "P1");
+
+        mvc.perform(get("/api/v1/lessons/" + l1))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.lesson.nextLessonId").value(l3));
+        mvc.perform(get("/api/v1/lessons/" + l3))
+                .andExpect(jsonPath("$.lesson.nextLessonId").value(org.hamcrest.Matchers.nullValue()));
+    }
+}

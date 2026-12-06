@@ -7,6 +7,7 @@ import type {
 import { Button } from "@/components/ui/button";
 import { GroupBlockFrame } from "./GroupBlockView";
 import { useMultiBlank } from "./MultiBlankContext";
+import { useReportActivityDone } from "./PageCompletionContext";
 
 interface Props {
   activityId: string;
@@ -24,6 +25,7 @@ interface Props {
 export function MultiBlankBlockView({ activityId, content, check }: Props) {
   const { t } = useTranslation();
   const blank = useMultiBlank(activityId);
+  useReportActivityDone(activityId, blank?.status.kind === "correct");
   const blankIds =
     content.blankIds ?? content.blanks?.map((b) => b.inputId) ?? [];
 

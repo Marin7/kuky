@@ -162,7 +162,8 @@ public class LessonPageService {
         }
         return new LessonViewResponse(
                 new LessonViewResponse.LessonInfo(lesson.id(), lesson.title(), lesson.description(), lesson.kind(),
-                        unit.id(), unit.title(), course.id(), course.name()),
+                        unit.id(), unit.title(), course.id(), course.name(),
+                        lessons.findNextNonEmptyLessonId(unit.id(), lesson.displayOrder()).orElse(null)),
                 pages.findByLesson(lessonId).stream()
                         .map(p -> new LessonPageResponse(p.id(), p.title(), p.description(),
                                 blocksByPage.getOrDefault(p.id(), List.of())))

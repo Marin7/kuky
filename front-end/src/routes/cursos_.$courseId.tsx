@@ -3,7 +3,10 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { useTranslation } from "react-i18next";
 import { seo } from "@/lib/seo";
 import { getCourse, type ApiError, type CourseDetail } from "@/lib/courses";
+import { getCourseProgress, type CourseProgress } from "@/lib/progress";
+import { useSignedIn } from "@/lib/useSignedIn";
 import { CourseIcon } from "@/components/courses/CourseIcon";
+import { ProgressBar } from "@/components/progress/ProgressBar";
 
 export const Route = createFileRoute("/cursos_/$courseId")({
   head: () => ({
@@ -35,6 +38,27 @@ function CursoPage() {
       );
   }, [courseId]);
 
+  // Spec 078: signed-in learners see their progress; signed-out visitors see the page as before.
+  const signedIn = useSignedIn();
+  const [progress, setProgress] = useState<CourseProgress | null>(null);
+  useEffect(() => {
+    setProgress(null);
+    if (signedIn !== "signedIn") return;
+    let alive = true;
+    getCourseProgress(courseId)
+      .then((p) => {
+        if (alive) setProgress(p);
+      })
+      .catch(() => {
+        // No progress shown; the course page itself still works.
+      });
+    return () => {
+      alive = false;
+    };
+  }, [courseId, signedIn]);
+  const unitProgress = (unitId: string) =>
+    progress?.units.find((u) => u.unitId === unitId);
+
   return (
     <div className="mx-auto max-w-3xl px-6 py-16">
       <Link
@@ -65,6 +89,20 @@ function CursoPage() {
               {course.name}
             </h1>
           </div>
+          {progress && progress.totalPages > 0 && (
+            <section
+              aria-label={t("progress.courseTitle")}
+              className="mt-8 rounded-lg border bg-card p-4"
+            >
+              <h2 className="mb-3 text-sm font-semibold">
+                {t("progress.courseTitle")}
+              </h2>
+              <ProgressBar
+                completed={progress.completedPages}
+                total={progress.totalPages}
+              />
+            </section>
+          )}
           <h2 className="mt-12 font-display text-2xl font-semibold">
             {t("courses.unitsTitle")}
           </h2>
@@ -93,6 +131,7 @@ function CursoPage() {
                         {unit.description}
                       </p>
                     </div>
+                    <UnitCardProgress progress={unitProgress(unit.id)} />
                   </Link>
                 </li>
               ))}
@@ -101,5 +140,23 @@ function CursoPage() {
         </>
       )}
     </div>
+  );
+}
+
+/** A unit card's progress line: bar + count, or "no content yet"; nothing when signed out. */
+function UnitCardProgress({
+  progress,
+}: {
+  progress?: { completedPages: number; totalPages: number };
+}) {
+  if (!progress) return null;
+  return (
+    <ProgressBar
+      className="mt-auto pt-2"
+      size="sm"
+      showNoContent
+      completed={progress.completedPages}
+      total={progress.totalPages}
+    />
   );
 }

@@ -8,6 +8,7 @@ import { cn } from "@/lib/utils";
 import { ButtonBlockView } from "./ButtonBlockView";
 import { useActivity } from "./ActivityContext";
 import { GroupBlockFrame } from "./GroupBlockView";
+import { useReportActivityDone } from "./PageCompletionContext";
 
 interface Props {
   activityId: string;
@@ -30,6 +31,7 @@ export function ActivityBlockView({ activityId, content, answers }: Props) {
   const promptId = useId();
   const activity = useActivity(activityId);
   const status = activity?.status ?? { kind: "idle" as const };
+  useReportActivityDone(activityId, status.kind === "correct");
   const failed = activity?.failed ?? false;
 
   const message = failed

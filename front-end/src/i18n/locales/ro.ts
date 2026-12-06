@@ -1280,6 +1280,13 @@ export const roDict = {
     lessonsTitle: "Lecții",
     lessonsEmpty: "Lecțiile acestei unități vor fi disponibile în curând.",
   },
+  progress: {
+    pages: "{{completed}} din {{total}} pagini",
+    completed: "Finalizat",
+    noContent: "Încă fără conținut",
+    courseTitle: "Progresul tău",
+    label: "Progres: {{completed}} din {{total}} pagini",
+  },
   lessonView: {
     theoryBadge: "Teorie",
     notFound: "Nu am găsit această lecție.",
@@ -1289,6 +1296,16 @@ export const roDict = {
     prev: "Înapoi",
     next: "Înainte",
     pagesNav: "Paginile lecției",
+    continue: "Continuă",
+    continueBlocked:
+      "Finalizează activitățile de pe această pagină pentru a continua.",
+    completed: "Finalizată",
+    signInToSave: "Autentifică-te pentru a-ți salva progresul.",
+    signInLink: "Autentificare",
+    saveFailed: "Progresul nu a putut fi salvat. Încearcă din nou.",
+    sessionExpired:
+      "Sesiunea a expirat. Autentifică-te din nou pentru a-ți salva progresul.",
+    pageCompleted: "Pagina {{n}} finalizată",
   },
   lessonImages: {
     title: "Biblioteca de imagini",

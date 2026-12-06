@@ -1237,6 +1237,13 @@ export const enDict = {
     lessonsTitle: "Lessons",
     lessonsEmpty: "This unit's lessons will be available soon.",
   },
+  progress: {
+    pages: "{{completed}} of {{total}} pages",
+    completed: "Completed",
+    noContent: "No content yet",
+    courseTitle: "Your progress",
+    label: "Progress: {{completed}} of {{total}} pages",
+  },
   lessonView: {
     theoryBadge: "Theory",
     notFound: "We could not find this lesson.",
@@ -1246,6 +1253,15 @@ export const enDict = {
     prev: "Previous",
     next: "Next",
     pagesNav: "Lesson pages",
+    continue: "Continue",
+    continueBlocked: "Complete the activities on this page to continue.",
+    completed: "Completed",
+    signInToSave: "Sign in to save your progress.",
+    signInLink: "Sign in",
+    saveFailed: "Your progress could not be saved. Please try again.",
+    sessionExpired:
+      "Your session has expired. Sign in again to save your progress.",
+    pageCompleted: "Page {{n}} completed",
   },
   lessonImages: {
     title: "Image library",

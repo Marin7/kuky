@@ -49,6 +49,19 @@ public class LessonRepository {
                 .stream().findFirst();
     }
 
+    /**
+     * The first lesson after position {@code displayOrder} in the unit that has at least one page —
+     * where "Continuar" leads after a lesson's last page (spec 078). Empty lessons are skipped.
+     */
+    public Optional<UUID> findNextNonEmptyLessonId(UUID unitId, int displayOrder) {
+        return jdbc.query(
+                "SELECT l.id FROM lessons l WHERE l.unit_id = :u AND l.display_order > :o "
+                        + "AND EXISTS (SELECT 1 FROM lesson_pages p WHERE p.lesson_id = l.id) "
+                        + "ORDER BY l.display_order LIMIT 1",
+                Map.of("u", unitId, "o", displayOrder),
+                (rs, n) -> rs.getObject("id", UUID.class)).stream().findFirst();
+    }
+
     /** Row lock serialising page mutations of one lesson (limit and positions stay consistent). */
     public void lockLesson(UUID lessonId) {
         jdbc.query("SELECT id FROM lessons WHERE id = :id FOR UPDATE", Map.of("id", lessonId),

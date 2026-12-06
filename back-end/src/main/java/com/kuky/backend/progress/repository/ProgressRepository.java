@@ -1,0 +1,82 @@
+package com.kuky.backend.progress.repository;
+
+import org.springframework.jdbc.core.namedparam.MapSqlParameterSource;
+import org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate;
+import org.springframework.stereotype.Repository;
+
+import java.time.Instant;
+import java.time.OffsetDateTime;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+import java.util.UUID;
+
+/**
+ * Page completions (spec 078). Rows are only ever inserted (idempotently) or removed by the FK
+ * cascades; every count is computed live over the current lesson_pages → lessons → units chain,
+ * so added, deleted and moved content is always reflected.
+ */
+@Repository
+public class ProgressRepository {
+
+    /** Page/total counts of one unit or lesson. */
+    public record Count(UUID id, int completed, int total) {}
+
+    private final NamedParameterJdbcTemplate jdbc;
+
+    public ProgressRepository(NamedParameterJdbcTemplate jdbc) {
+        this.jdbc = jdbc;
+    }
+
+    public Optional<UUID> findUserId(String email) {
+        return jdbc.query("SELECT id FROM users WHERE lower(email) = lower(:email)",
+                Map.of("email", email), (rs, n) -> rs.getObject("id", UUID.class)).stream().findFirst();
+    }
+
+    /** Records the completion if it is new and returns the first completion moment either way. */
+    public Instant markCompleted(UUID userId, UUID pageId) {
+        MapSqlParameterSource p = new MapSqlParameterSource().addValue("u", userId).addValue("p", pageId);
+        jdbc.update("INSERT INTO lesson_page_completions (user_id, lesson_page_id) VALUES (:u, :p) "
+                + "ON CONFLICT (user_id, lesson_page_id) DO NOTHING", p);
+        return jdbc.queryForObject("SELECT completed_at FROM lesson_page_completions "
+                        + "WHERE user_id = :u AND lesson_page_id = :p", p,
+                (rs, n) -> rs.getObject("completed_at", OffsetDateTime.class).toInstant());
+    }
+
+    /** Every unit of the course, in order, with its page total and this user's completed pages. */
+    public List<Count> countByUnit(UUID userId, String courseId) {
+        return jdbc.query(
+                "SELECT un.id, count(p.id) AS total, count(c.lesson_page_id) AS completed "
+                        + "FROM units un "
+                        + "LEFT JOIN lessons l ON l.unit_id = un.id "
+                        + "LEFT JOIN lesson_pages p ON p.lesson_id = l.id "
+                        + "LEFT JOIN lesson_page_completions c ON c.lesson_page_id = p.id AND c.user_id = :u "
+                        + "WHERE un.course_id = :course "
+                        + "GROUP BY un.id, un.display_order ORDER BY un.display_order",
+                new MapSqlParameterSource().addValue("u", userId).addValue("course", courseId),
+                (rs, n) -> new Count(rs.getObject("id", UUID.class), rs.getInt("completed"), rs.getInt("total")));
+    }
+
+    /** Every lesson of the unit, in order, with its page total and this user's completed pages. */
+    public List<Count> countByLesson(UUID userId, UUID unitId) {
+        return jdbc.query(
+                "SELECT l.id, count(p.id) AS total, count(c.lesson_page_id) AS completed "
+                        + "FROM lessons l "
+                        + "LEFT JOIN lesson_pages p ON p.lesson_id = l.id "
+                        + "LEFT JOIN lesson_page_completions c ON c.lesson_page_id = p.id AND c.user_id = :u "
+                        + "WHERE l.unit_id = :unit "
+                        + "GROUP BY l.id, l.display_order ORDER BY l.display_order",
+                new MapSqlParameterSource().addValue("u", userId).addValue("unit", unitId),
+                (rs, n) -> new Count(rs.getObject("id", UUID.class), rs.getInt("completed"), rs.getInt("total")));
+    }
+
+    /** The lesson's pages this user has completed, in page order. */
+    public List<UUID> completedPageIds(UUID userId, UUID lessonId) {
+        return jdbc.query(
+                "SELECT p.id FROM lesson_pages p "
+                        + "JOIN lesson_page_completions c ON c.lesson_page_id = p.id AND c.user_id = :u "
+                        + "WHERE p.lesson_id = :l ORDER BY p.display_order",
+                new MapSqlParameterSource().addValue("u", userId).addValue("l", lessonId),
+                (rs, n) -> rs.getObject("id", UUID.class));
+    }
+}

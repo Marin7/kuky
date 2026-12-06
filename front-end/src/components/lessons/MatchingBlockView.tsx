@@ -8,6 +8,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { GroupBlockFrame } from "./GroupBlockView";
 import { useMatching } from "./MatchingContext";
+import { useReportActivityDone } from "./PageCompletionContext";
 
 interface Props {
   activityId: string;
@@ -31,6 +32,11 @@ export function MatchingBlockView({
 }: Props) {
   const { t } = useTranslation();
   const matching = useMatching(activityId);
+  const matchingKind = matching?.state.status.kind;
+  useReportActivityDone(
+    activityId,
+    matchingKind === "correct" || matchingKind === "revealed",
+  );
   const leftIds = content.leftIds ?? [];
   const rightIds = content.rightIds ?? [];
   // The latest check (it closes over the block's content) is what the provider calls.

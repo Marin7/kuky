@@ -4,6 +4,9 @@ import { useTranslation } from "react-i18next";
 import { seo } from "@/lib/seo";
 import { LessonKindBadge } from "@/components/lessons/LessonKindBadge";
 import { getUnitLessons, type ApiError, type UnitLessons } from "@/lib/lessons";
+import { getUnitProgress, type UnitProgress } from "@/lib/progress";
+import { useSignedIn } from "@/lib/useSignedIn";
+import { ProgressBar } from "@/components/progress/ProgressBar";
 
 export const Route = createFileRoute("/unidades/$unitId")({
   head: () => ({
@@ -34,6 +37,25 @@ function UnidadPage() {
         setState(e?.error === "UNIT_NOT_FOUND" ? "notFound" : "error"),
       );
   }, [unitId]);
+
+  // Spec 078: signed-in learners see each lesson's progress; signed-out visitors see no change.
+  const signedIn = useSignedIn();
+  const [progress, setProgress] = useState<UnitProgress | null>(null);
+  useEffect(() => {
+    setProgress(null);
+    if (signedIn !== "signedIn") return;
+    let alive = true;
+    getUnitProgress(unitId)
+      .then((p) => {
+        if (alive) setProgress(p);
+      })
+      .catch(() => {
+        // No progress shown; the unit page itself still works.
+      });
+    return () => {
+      alive = false;
+    };
+  }, [unitId, signedIn]);
 
   return (
     <div className="mx-auto max-w-3xl px-6 py-16">
@@ -102,6 +124,11 @@ function UnidadPage() {
                         {lesson.description}
                       </p>
                     </div>
+                    <LessonCardProgress
+                      progress={progress?.lessons.find(
+                        (l) => l.lessonId === lesson.id,
+                      )}
+                    />
                   </Link>
                 </li>
               ))}
@@ -110,5 +137,23 @@ function UnidadPage() {
         </>
       )}
     </div>
+  );
+}
+
+/** A lesson card's progress line: bar + count, or "no content yet"; nothing when signed out. */
+function LessonCardProgress({
+  progress,
+}: {
+  progress?: { completedPages: number; totalPages: number };
+}) {
+  if (!progress) return null;
+  return (
+    <ProgressBar
+      className="mt-auto pt-2"
+      size="sm"
+      showNoContent
+      completed={progress.completedPages}
+      total={progress.totalPages}
+    />
   );
 }

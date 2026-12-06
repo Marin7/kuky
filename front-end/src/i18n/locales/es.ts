@@ -1285,6 +1285,13 @@ export const esDict = {
     lessonsTitle: "Lecciones",
     lessonsEmpty: "Las lecciones de esta unidad estarán disponibles pronto.",
   },
+  progress: {
+    pages: "{{completed}} de {{total}} páginas",
+    completed: "Completado",
+    noContent: "Sin contenido todavía",
+    courseTitle: "Tu progreso",
+    label: "Progreso: {{completed}} de {{total}} páginas",
+  },
   lessonView: {
     theoryBadge: "Teoría",
     notFound: "No hemos encontrado esta lección.",
@@ -1294,6 +1301,15 @@ export const esDict = {
     prev: "Anterior",
     next: "Siguiente",
     pagesNav: "Páginas de la lección",
+    continue: "Continuar",
+    continueBlocked: "Completa las actividades de esta página para continuar.",
+    completed: "Completada",
+    signInToSave: "Inicia sesión para guardar tu progreso.",
+    signInLink: "Iniciar sesión",
+    saveFailed: "No se pudo guardar tu progreso. Inténtalo de nuevo.",
+    sessionExpired:
+      "Tu sesión ha caducado. Inicia sesión de nuevo para guardar tu progreso.",
+    pageCompleted: "Página {{n}} completada",
   },
   lessonImages: {
     title: "Biblioteca de imágenes",
