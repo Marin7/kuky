@@ -1437,13 +1437,21 @@ export const roDict = {
     activityCorrectTag: "Corect",
     activityAddAnswer: "Adaugă răspuns",
     activityFull: "O activitate nu poate avea mai mult de {{max}} răspunsuri.",
+    activityLinkedTitle: "Răspunsuri legate ({{count}}/{{max}})",
+    activityNoLinked:
+      "Încă nu sunt butoane legate. Alege cel puțin 2 dintre butoanele de mai jos.",
+    activityAvailableTitle: "Butoane disponibile în pagină",
+    activityNoAvailable:
+      "Nu mai sunt butoane nelegate. Creează butoane cu „Adaugă buton” și revino.",
+    activityUnlink: "Dezleagă",
+    activityLinkedBadge: "Răspuns al unei activități",
     activityCorrect: "Corect!",
     activityIncorrect: "Greșit, încearcă din nou.",
     activityChecking: "Se verifică…",
     activityCheckFailed: "Nu s-a putut verifica răspunsul. Încearcă din nou.",
     deleteActivityTitle: "Ștergi această activitate?",
     deleteActivityBody:
-      "Activitatea și cele {{count}} răspunsuri ale ei vor fi șterse. Acțiunea nu poate fi anulată.",
+      "Activitatea va fi ștearsă. Butoanele ei rămân ca butoane obișnuite. Acțiunea nu poate fi anulată.",
     buttonLabelLabel: "Textul butonului",
     buttonColorLabel: "Culoare",
     buttonSizeLabel: "Mărime",

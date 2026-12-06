@@ -5,15 +5,25 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.node.ObjectNode;
 import com.kuky.backend.lessons.model.PageBlock;
 
+import com.kuky.backend.lessons.exception.ActivityFullException;
+
+import java.util.ArrayList;
+import java.util.Collection;
+import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 
 /**
- * Whitelist normalizer for ACTIVITY block content: {@code {prompt, explanation, correctButtonId}}
- * ({@code prompt} is optional: the question may live in text blocks above).
- * An activity is a container whose children are its answer buttons; {@code correctButtonId} names
- * the child that is right (or null while the teacher has not chosen). Pure (no Spring); that the
- * id really is a child is checked by the service, which knows the children.
+ * Whitelist normalizer for ACTIVITY block content:
+ * {@code {prompt, explanation, answerIds, correctButtonId}} ({@code prompt} is optional: the
+ * question may live in text blocks above).
+ * An activity owns no blocks: {@code answerIds} links up to {@link #MAX_ANSWERS} existing BUTTON
+ * blocks of the same page (spec 074), in answer order; {@code correctButtonId} names the linked
+ * button that is right (or null while the teacher has not chosen). Pure (no Spring); that the ids
+ * are really buttons of this page, unlinked elsewhere, is checked by the service.
  *
  * <p>The limits are mirrored in {@code front-end/src/lib/pageBlocks.ts} ({@code ACTIVITY_*}) —
  * keep them identical.
@@ -48,6 +58,31 @@ public final class ActivityContent {
             throw new IllegalArgumentException(
                     "La explicación no puede superar los " + MAX_EXPLANATION_LENGTH + " caracteres.");
         }
+        List<String> answerIds = new ArrayList<>();
+        JsonNode rawAnswers = content.get("answerIds");
+        if (rawAnswers != null && !rawAnswers.isNull()) {
+            if (!rawAnswers.isArray()) {
+                throw new IllegalArgumentException("Las respuestas de la actividad no son válidas.");
+            }
+            for (JsonNode a : rawAnswers) {
+                String id;
+                try {
+                    id = a.isTextual() ? UUID.fromString(a.asText()).toString() : null;
+                } catch (IllegalArgumentException e) {
+                    id = null;
+                }
+                if (id == null) {
+                    throw new IllegalArgumentException("Las respuestas de la actividad no son válidas.");
+                }
+                if (answerIds.contains(id)) {
+                    throw new IllegalArgumentException("Un botón no puede repetirse como respuesta.");
+                }
+                answerIds.add(id);
+            }
+            if (answerIds.size() > MAX_ANSWERS) {
+                throw new ActivityFullException();
+            }
+        }
         JsonNode rawCorrect = content.get("correctButtonId");
         String correct = null;
         if (rawCorrect != null && !rawCorrect.isNull()) {
@@ -63,6 +98,8 @@ public final class ActivityContent {
         ObjectNode node = MAPPER.createObjectNode();
         node.put("prompt", prompt);
         node.put("explanation", explanation);
+        var ids = node.putArray("answerIds");
+        answerIds.forEach(ids::add);
         if (correct == null) {
             node.putNull("correctButtonId");
         } else {
@@ -82,14 +119,52 @@ public final class ActivityContent {
         return stored.path("explanation").asText("");
     }
 
+    /** The stored linked answer button ids, in order (empty when absent). */
+    public static List<UUID> answerIds(JsonNode stored) {
+        List<UUID> out = new ArrayList<>();
+        JsonNode arr = stored == null ? null : stored.get("answerIds");
+        if (arr != null && arr.isArray()) {
+            for (JsonNode a : arr) {
+                if (a.isTextual()) {
+                    out.add(UUID.fromString(a.asText()));
+                }
+            }
+        }
+        return out;
+    }
+
+    /** The linked answers that still exist as BUTTON blocks of {@code pageBlocks}, in answer order. */
+    public static List<UUID> existingAnswers(JsonNode stored, Collection<PageBlock> pageBlocks) {
+        Set<UUID> buttons = new HashSet<>();
+        for (PageBlock b : pageBlocks) {
+            if ("BUTTON".equals(b.type())) {
+                buttons.add(b.id());
+            }
+        }
+        return answerIds(stored).stream().filter(buttons::contains).toList();
+    }
+
     /**
-     * Whether visitors can play it: at least {@link #MIN_ANSWERS} answer buttons and a correct one
-     * among them. Anything less stays hidden from the public lesson.
+     * Whether visitors can play it: at least {@link #MIN_ANSWERS} linked answers (that still exist)
+     * and a correct one among them. Anything less stays hidden from the public lesson.
      */
-    public static boolean isPlayable(JsonNode stored, List<PageBlock> answers) {
+    public static boolean isPlayable(JsonNode stored, List<UUID> existingAnswers) {
         UUID correct = correctButtonId(stored);
-        return answers.size() >= MIN_ANSWERS && correct != null
-                && answers.stream().anyMatch(a -> a.id().equals(correct));
+        return existingAnswers.size() >= MIN_ANSWERS && correct != null
+                && existingAnswers.contains(correct);
+    }
+
+    /** Button id → activity id for every linked button of the given page blocks (all activities). */
+    public static Map<UUID, UUID> linkMap(Collection<PageBlock> pageBlocks) {
+        Map<UUID, UUID> map = new HashMap<>();
+        for (PageBlock b : pageBlocks) {
+            if ("ACTIVITY".equals(b.type())) {
+                for (UUID id : existingAnswers(b.content(), pageBlocks)) {
+                    map.putIfAbsent(id, b.id());
+                }
+            }
+        }
+        return map;
     }
 
     private static String text(JsonNode content, String field) {

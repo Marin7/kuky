@@ -37,7 +37,7 @@ import {
 import type { ApiError } from "@/lib/lessons";
 import {
   ACTIVITY_MAX_ANSWERS,
-  DEFAULT_BUTTON,
+  ACTIVITY_MIN_ANSWERS,
   PAGE_BLOCK_MAX,
   createButtonBlock,
   createGroupBlock,
@@ -72,6 +72,7 @@ import {
   updateImageBlock,
   type ButtonBlockContent,
   type AdminActivityBlock,
+  type ActivityContent,
   type AdminButtonBlock,
   type TextInputBlockContent,
   type AdminGroupBlock,
@@ -124,6 +125,8 @@ import {
   type DropTarget,
 } from "./BlockDropZone";
 import { ButtonBlockEditor } from "./ButtonBlockEditor";
+import { ActivityProvider } from "@/components/lessons/ActivityContext";
+import type { PageButtonOption } from "./ActivityAnswersPicker";
 import { GroupBlockCard } from "./GroupBlockCard";
 import { TextInputBlockEditor } from "./TextInputBlockEditor";
 import { ActivityBlockCard } from "./ActivityBlockCard";
@@ -237,11 +240,17 @@ export function PageContentEditor({ pageId, onDirtyChange }: Props) {
 
   /** Every block of the page counts toward the limit: groups and their children. */
   const totalBlocks = blocks.reduce(
-    (n, b) =>
-      n +
-      1 +
-      (b.type === "GROUP" || b.type === "ACTIVITY" ? b.children.length : 0),
+    (n, b) => n + 1 + (b.type === "GROUP" ? b.children.length : 0),
     0,
+  );
+
+  /** Every button of the page (top level and inside groups): the pool an activity links from. */
+  const pageButtons: PageButtonOption[] = blocks.flatMap((b) =>
+    (b.type === "GROUP" ? b.children : [b]).flatMap((c) =>
+      c.type === "BUTTON"
+        ? [{ id: c.id, label: c.content.label, activityId: c.activityId }]
+        : [],
+    ),
   );
   const atLimit = totalBlocks >= PAGE_BLOCK_MAX;
 
@@ -370,21 +379,6 @@ export function PageContentEditor({ pageId, onDirtyChange }: Props) {
   /** Appends a draft drag-and-drop activity (no chips yet) and opens it for editing. */
   const addDragDrop = () => addBlock(() => createDragDropBlock(pageId), true);
 
-  /** Appends a default button inside the activity (its answers) and opens it for editing. */
-  const addAnswer = (activity: AdminActivityBlock) =>
-    addBlock(
-      () =>
-        createButtonBlock(
-          pageId,
-          {
-            ...DEFAULT_BUTTON,
-            label: `Respuesta ${activity.children.length + 1}`,
-          },
-          activity.id,
-        ),
-      true,
-    );
-
   const addGroup = () => addBlock(() => createGroupBlock(pageId), false);
 
   const saveButton = async (value: ButtonBlockContent) => {
@@ -417,20 +411,14 @@ export function PageContentEditor({ pageId, onDirtyChange }: Props) {
     }
   };
 
-  const saveActivityDetails = async (value: {
-    prompt: string;
-    explanation: string;
-  }) => {
+  const saveActivityDetails = async (value: ActivityContent) => {
     const activity =
       editing && editing !== NEW ? findBlock(editing) : undefined;
     if (!activity || activity.type !== "ACTIVITY") return;
     setSaving(true);
     setSaveError(null);
     try {
-      await updateActivityBlock(activity.id, {
-        ...value,
-        correctButtonId: activity.content.correctButtonId,
-      });
+      await updateActivityBlock(activity.id, value);
       await load();
       stopEditing();
     } catch (e) {
@@ -485,24 +473,6 @@ export function PageContentEditor({ pageId, onDirtyChange }: Props) {
     }
   };
 
-  /** Marks one of the activity's answers as the correct one. */
-  const markCorrect = async (
-    activity: AdminActivityBlock,
-    buttonId: string,
-  ) => {
-    setActionError(null);
-    try {
-      await updateActivityBlock(activity.id, {
-        prompt: activity.content.prompt,
-        explanation: activity.content.explanation,
-        correctButtonId: buttonId,
-      });
-    } catch (e) {
-      setActionError(errorMessage(e, t("pageBlocks.actionError")));
-    }
-    await load();
-  };
-
   const saveImage = async (
     value: { alt: string; caption: string },
     imageId?: string,
@@ -534,8 +504,8 @@ export function PageContentEditor({ pageId, onDirtyChange }: Props) {
     return {
       rows: rows.map((row) => row.map((b) => b.id)),
       groups,
-      // Activities are containers of their own: nothing can be dropped into one, and one can
-      // never go into a group. A fill-in activity is top level only, too.
+      // Activities hold nothing (their answers are linked buttons) and never go into a group; the
+      // other activity types are top level only, too.
       noGroup: blocks
         .filter(
           (b) =>
@@ -548,30 +518,13 @@ export function PageContentEditor({ pageId, onDirtyChange }: Props) {
     };
   }, [blocks, rows]);
 
-  /** Every activity's answers as rows (one answer per row), optionally with one reordered. */
-  const activityLayouts = (override?: {
-    id: string;
-    ids: string[];
-  }): Record<string, Layout> => {
-    const groups: Record<string, Layout> = {};
-    for (const b of blocks) {
-      if (b.type === "ACTIVITY") {
-        const ids =
-          override && override.id === b.id
-            ? override.ids
-            : b.children.map((c) => c.id);
-        groups[b.id] = ids.map((id) => [id]);
-      }
-    }
-    return groups;
-  };
   const layout: Layout = arrangement.rows;
 
   /** Finds any block of the page, children included. */
   const findBlock = (id: string): AdminPageBlock | undefined => {
     for (const b of blocks) {
       if (b.id === id) return b;
-      if (b.type === "GROUP" || b.type === "ACTIVITY") {
+      if (b.type === "GROUP") {
         const child = b.children.find((c) => c.id === id);
         if (child) return child;
       }
@@ -604,37 +557,7 @@ export function PageContentEditor({ pageId, onDirtyChange }: Props) {
     setLayoutSaving(true);
     onDirtyChange(true);
     try {
-      setBlocks(
-        await saveLayout(pageId, next.rows, {
-          ...next.groups,
-          ...activityLayouts(),
-        }),
-      );
-    } catch (e) {
-      setActionError(errorMessage(e, t("pageBlocks.layoutError")));
-      await load();
-    } finally {
-      setLayoutSaving(false);
-      onDirtyChange(false);
-    }
-  };
-
-  /** Saves a new order of an activity's answers. */
-  const reorderAnswers = async (
-    activity: AdminActivityBlock,
-    ids: string[],
-  ) => {
-    if (layoutSaving) return;
-    setActionError(null);
-    setLayoutSaving(true);
-    onDirtyChange(true);
-    try {
-      setBlocks(
-        await saveLayout(pageId, arrangement.rows, {
-          ...arrangement.groups,
-          ...activityLayouts({ id: activity.id, ids }),
-        }),
-      );
+      setBlocks(await saveLayout(pageId, next.rows, next.groups));
     } catch (e) {
       setActionError(errorMessage(e, t("pageBlocks.layoutError")));
       await load();
@@ -708,9 +631,39 @@ export function PageContentEditor({ pageId, onDirtyChange }: Props) {
   const busy = editing !== null;
   const locked = busy || layoutSaving;
 
+  /** Any block of the page by id (children of groups included). */
+  const blockById = findBlock;
+
+  /** The activity a linked button belongs to, as a short name for the badge. */
+  const activityName = (activityId: string): string => {
+    const a = blocks.find((b) => b.id === activityId);
+    if (!a || a.type !== "ACTIVITY") return "";
+    return a.content.prompt
+      ? a.content.prompt.length > 40
+        ? `${a.content.prompt.slice(0, 40)}…`
+        : a.content.prompt
+      : t("pageBlocks.block", { n: a.position });
+  };
+
   /** The editor of a leaf block being edited, or its normal view. */
   const renderLeafBody = (block: AdminLeafBlock) => {
-    if (editing !== block.id) return <BlockView block={block} />;
+    if (editing !== block.id) {
+      return (
+        <>
+          {block.type === "BUTTON" && block.activityId && (
+            <p className="mb-2 flex flex-wrap items-center gap-1 text-xs">
+              <span className="rounded bg-blue-100 px-1.5 py-0.5 font-semibold text-blue-800 dark:bg-blue-950 dark:text-blue-200">
+                {t("pageBlocks.activityLinkedBadge")}
+              </span>
+              <span className="text-muted-foreground">
+                {activityName(block.activityId)}
+              </span>
+            </p>
+          )}
+          <BlockView block={block} />
+        </>
+      );
+    }
     const common = {
       saving,
       error: saveError,
@@ -1013,89 +966,27 @@ export function PageContentEditor({ pageId, onDirtyChange }: Props) {
     );
   };
 
-  /** One answer button of an activity: compact card with correct radio, order and edit/delete. */
-  const renderAnswer = (
-    activity: AdminActivityBlock,
-    answer: AdminButtonBlock,
-    index: number,
-  ) => {
-    const ids = activity.children.map((c) => c.id);
-    const swap = (a: number, b: number) => {
-      const next = [...ids];
-      [next[a], next[b]] = [next[b], next[a]];
-      return next;
-    };
-    return (
-      <div key={answer.id} className="min-w-0 rounded-md border bg-card p-3">
-        <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
-          <label className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-            <input
-              type="radio"
-              name={`correct-${activity.id}`}
-              checked={activity.content.correctButtonId === answer.id}
-              disabled={locked}
-              onChange={() => void markCorrect(activity, answer.id)}
-              className="h-4 w-4 accent-primary"
-            />
-            {t("pageBlocks.activityAnswer", { n: index + 1 })}
-            {activity.content.correctButtonId === answer.id && (
-              <span className="rounded bg-green-100 px-1.5 py-0.5 text-green-800 dark:bg-green-950 dark:text-green-200">
-                {t("pageBlocks.activityCorrectTag")}
-              </span>
-            )}
-          </label>
-          {editing !== answer.id && (
-            <div className="flex min-w-0 flex-wrap justify-end gap-1">
-              {index > 0 && (
-                <MoveButton
-                  label={t("pageBlocks.moveUp")}
-                  disabled={locked}
-                  onClick={() =>
-                    void reorderAnswers(activity, swap(index, index - 1))
-                  }
-                >
-                  <ArrowUp className="h-4 w-4" />
-                </MoveButton>
-              )}
-              {index < ids.length - 1 && (
-                <MoveButton
-                  label={t("pageBlocks.moveDown")}
-                  disabled={locked}
-                  onClick={() =>
-                    void reorderAnswers(activity, swap(index, index + 1))
-                  }
-                >
-                  <ArrowDown className="h-4 w-4" />
-                </MoveButton>
-              )}
-              {renderActions(answer)}
-            </div>
-          )}
-        </div>
-        {renderLeafBody(answer)}
-      </div>
-    );
-  };
-
   const renderActivity = (activity: AdminActivityBlock) => {
-    const full = activity.children.length >= ACTIVITY_MAX_ANSWERS;
-    const hasCorrect = activity.children.some(
+    const linked = activity.content.answerIds.flatMap((id) => {
+      const b = blockById(id);
+      return b && b.type === "BUTTON" ? [b] : [];
+    });
+    const hasCorrect = linked.some(
       (c) => c.id === activity.content.correctButtonId,
     );
-    const complete = activity.children.length >= 2 && hasCorrect;
+    const complete = linked.length >= ACTIVITY_MIN_ANSWERS && hasCorrect;
     return (
       <ActivityBlockCard
         prompt={activity.content.prompt}
         explanation={activity.content.explanation}
-        answerCount={activity.children.length}
+        answerCount={linked.length}
         hasCorrect={hasCorrect}
         details={
           editing === activity.id ? (
             <ActivityDetailsEditor
-              initial={{
-                prompt: activity.content.prompt,
-                explanation: activity.content.explanation,
-              }}
+              activityId={activity.id}
+              initial={activity.content}
+              buttons={pageButtons}
               saving={saving}
               error={saveError}
               onSave={saveActivityDetails}
@@ -1104,41 +995,39 @@ export function PageContentEditor({ pageId, onDirtyChange }: Props) {
             />
           ) : undefined
         }
-        addBar={
-          <div className="space-y-1">
-            <Button
-              size="sm"
-              variant="outline"
-              disabled={locked || full || atLimit}
-              onClick={() => void addAnswer(activity)}
-            >
-              <Plus className="mr-1 h-3 w-3" />
-              {t("pageBlocks.activityAddAnswer")}
-            </Button>
-            {full && (
-              <p className="text-xs text-muted-foreground">
-                {t("pageBlocks.activityFull", { max: ACTIVITY_MAX_ANSWERS })}
-              </p>
-            )}
-          </div>
-        }
         preview={
           complete ? (
-            <ActivityBlockView
-              key={JSON.stringify(activity)}
-              content={activity.content}
-              answers={activity.children.map((c) => ({
-                id: c.id,
-                content: c.content,
-              }))}
-              check={activityChecker(activity.id, activity.content)}
-            />
+            <ActivityProvider
+              key={JSON.stringify(activity.content)}
+              check={(id, buttonId) =>
+                activityChecker(id, activity.content)(buttonId)
+              }
+            >
+              <ActivityBlockView
+                activityId={activity.id}
+                content={activity.content}
+                answers={linked.map((c) => ({ id: c.id, content: c.content }))}
+              />
+            </ActivityProvider>
           ) : undefined
         }
       >
-        {activity.children.map((answer, i) =>
-          renderAnswer(activity, answer, i),
-        )}
+        {linked.map((b, i) => (
+          <p
+            key={b.id}
+            className="flex items-center gap-2 rounded-md border bg-card px-3 py-2 text-sm"
+          >
+            <span className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+              {t("pageBlocks.activityAnswer", { n: i + 1 })}
+            </span>
+            <span className="truncate">{b.content.label}</span>
+            {activity.content.correctButtonId === b.id && (
+              <span className="rounded bg-green-100 px-1.5 py-0.5 text-xs font-semibold text-green-800 dark:bg-green-950 dark:text-green-200">
+                {t("pageBlocks.activityCorrectTag")}
+              </span>
+            )}
+          </p>
+        ))}
       </ActivityBlockCard>
     );
   };
@@ -1463,9 +1352,7 @@ export function PageContentEditor({ pageId, onDirtyChange }: Props) {
                     count: toDelete.children.length,
                   })
                 : toDelete?.type === "ACTIVITY"
-                  ? t("pageBlocks.deleteActivityBody", {
-                      count: toDelete.children.length,
-                    })
+                  ? t("pageBlocks.deleteActivityBody")
                   : toDelete?.type === "DRAG_DROP"
                     ? t("pageBlocks.deleteDragDropBody")
                     : t("pageBlocks.deleteBody")}

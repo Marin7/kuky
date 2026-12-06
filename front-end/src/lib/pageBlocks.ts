@@ -85,6 +85,11 @@ export interface ButtonBlock {
   type: "BUTTON";
   row: number;
   content: ButtonBlockContent;
+  /**
+   * Set when the button is an answer of an activity (spec 074). On the public page only for a
+   * playable activity, and it never says which answer is the correct one.
+   */
+  activityId?: string;
 }
 
 // Text input blocks. The label limit mirrors the server's TextInputContent.java — keep identical.
@@ -105,12 +110,14 @@ export interface TextInputBlock {
   content: TextInputBlockContent;
 }
 
-// Activity blocks (spec 069): a top-level container whose BUTTON children are its answers; the
-// teacher marks one as correct. The limits mirror the server's ActivityContent.java — keep
-// identical. The public lesson JSON carries only `prompt` and the answer buttons; `explanation`
-// and `correctButtonId` exist only in admin responses (the server checks answers, see
-// checkActivityAnswer), and an activity with fewer than ACTIVITY_MIN_ANSWERS answers or no correct
-// one is not delivered to visitors at all.
+// Activity blocks (spec 069, reworked by 074): a top-level block that LINKS up to
+// ACTIVITY_MAX_ANSWERS existing BUTTON blocks of the page as its answers (`answerIds`, in answer
+// order); the teacher marks one as correct. The buttons stay ordinary blocks anywhere in the page
+// layout. The limits mirror the server's ActivityContent.java — keep identical. The public lesson
+// JSON carries only `prompt` on the activity and an `activityId` on each answer button;
+// `answerIds`, `explanation` and `correctButtonId` exist only in admin responses (the server
+// checks answers, see checkActivityAnswer), and an activity with fewer than ACTIVITY_MIN_ANSWERS
+// answers or no correct one is not delivered to visitors at all.
 export const ACTIVITY_PROMPT_MAX_LENGTH = 300;
 export const ACTIVITY_EXPLANATION_MAX_LENGTH = 300;
 export const ACTIVITY_MIN_ANSWERS = 2;
@@ -120,18 +127,22 @@ export interface ActivityPublicContent {
   prompt: string;
   /** Admin only — never present in public lesson data. */
   explanation?: string;
+  /** Admin only — the linked answer buttons, in order; never present in public lesson data. */
+  answerIds?: string[];
   /** Admin only (null while none is marked) — never present in public lesson data. */
   correctButtonId?: string | null;
 }
 
 export interface ActivityContent extends ActivityPublicContent {
   explanation: string;
+  answerIds: string[];
   correctButtonId: string | null;
 }
 
 export const DEFAULT_ACTIVITY: ActivityContent = {
   prompt: "",
   explanation: "",
+  answerIds: [],
   correctButtonId: null,
 };
 
@@ -140,7 +151,6 @@ export interface ActivityBlock {
   type: "ACTIVITY";
   row: number;
   content: ActivityPublicContent;
-  children: ButtonBlock[];
 }
 
 /** A block that can sit at the top level of a page or inside a group. */
@@ -342,8 +352,8 @@ export type AdminLeafBlock =
   | AdminTextInputBlock;
 export type AdminGroupBlock = Omit<GroupBlock, "children"> &
   AdminBlockFields & { children: AdminLeafBlock[] };
-export type AdminActivityBlock = Omit<ActivityBlock, "content" | "children"> &
-  AdminBlockFields & { content: ActivityContent; children: AdminButtonBlock[] };
+export type AdminActivityBlock = Omit<ActivityBlock, "content"> &
+  AdminBlockFields & { content: ActivityContent };
 export type AdminFillAnswerBlock = Omit<FillAnswerBlock, "content"> &
   AdminBlockFields & { content: FillAnswerContent };
 export type AdminTrueFalseBlock = Omit<TrueFalseBlock, "content"> &
@@ -475,7 +485,7 @@ export const updateTextInputBlock = (
     body: JSON.stringify({ content }),
   });
 
-/** Appends an activity (no answers yet); the answers are buttons created inside it. */
+/** Appends an activity (no answers yet); the teacher then links existing buttons as its answers. */
 export const createActivityBlock = (
   pageId: string,
   content: ActivityContent = DEFAULT_ACTIVITY,

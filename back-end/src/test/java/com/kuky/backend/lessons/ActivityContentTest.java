@@ -20,6 +20,7 @@ class ActivityContentTest {
 
     private static final ObjectMapper M = new ObjectMapper();
     private static final String ID = "11111111-1111-4111-8111-111111111111";
+    private static final String ID2 = "22222222-2222-4222-8222-222222222222";
 
     private static JsonNode json(String s) throws Exception {
         return M.readTree(s);
@@ -31,13 +32,13 @@ class ActivityContentTest {
 
     private static PageBlock button(UUID id) throws Exception {
         return new PageBlock(id, UUID.randomUUID(), "BUTTON", json("{}"), 0, Instant.now(),
-                Instant.now(), null, null, 0, UUID.randomUUID());
+                Instant.now(), null, null, 0, null);
     }
 
     @Test
     void validContentRoundTrips() throws Exception {
         JsonNode in = json("{\"prompt\":\"¿Cómo se dice dog?\",\"explanation\":\"perro = dog\","
-                + "\"correctButtonId\":\"" + ID + "\"}");
+                + "\"answerIds\":[\"" + ID + "\",\"" + ID2 + "\"],\"correctButtonId\":\"" + ID + "\"}");
         assertEquals(in, ActivityContent.normalize(in));
     }
 
@@ -45,6 +46,7 @@ class ActivityContentTest {
     void missingExplanationAndCorrectButtonBecomeEmptyAndNull() throws Exception {
         JsonNode out = ActivityContent.normalize(json("{\"prompt\":\"P\"}"));
         assertEquals("", out.get("explanation").asText());
+        assertEquals(0, out.get("answerIds").size());
         assertTrue(out.get("correctButtonId").isNull());
         assertNull(ActivityContent.correctButtonId(out));
     }
@@ -80,7 +82,7 @@ class ActivityContentTest {
     void extraKeysAreDropped_andMarkupKeptVerbatim() throws Exception {
         JsonNode out = ActivityContent.normalize(
                 json("{\"prompt\":\"<b>x</b>\",\"options\":[\"a\"],\"correctIndex\":1,\"x\":1}"));
-        assertEquals(json("{\"prompt\":\"<b>x</b>\",\"explanation\":\"\",\"correctButtonId\":null}"), out);
+        assertEquals(json("{\"prompt\":\"<b>x</b>\",\"explanation\":\"\",\"answerIds\":[],\"correctButtonId\":null}"), out);
     }
 
     @Test
@@ -89,15 +91,38 @@ class ActivityContentTest {
     }
 
     @Test
-    void isPlayableNeedsTwoAnswersAndAChosenCorrectOne() throws Exception {
+    void answerIdsAreValidated() throws Exception {
+        rejects("{\"answerIds\":\"x\"}");
+        rejects("{\"answerIds\":[3]}");
+        rejects("{\"answerIds\":[\"nope\"]}");
+        rejects("{\"answerIds\":[\"" + ID + "\",\"" + ID + "\"]}");
+        assertEquals(0, ActivityContent.normalize(json("{\"answerIds\":null}")).get("answerIds").size());
+        String five = "[\"" + UUID.randomUUID() + "\",\"" + UUID.randomUUID() + "\",\"" + UUID.randomUUID()
+                + "\",\"" + UUID.randomUUID() + "\",\"" + UUID.randomUUID() + "\"]";
+        assertThrows(com.kuky.backend.lessons.exception.ActivityFullException.class,
+                () -> ActivityContent.normalize(json("{\"answerIds\":" + five + "}")));
+    }
+
+    @Test
+    void isPlayableNeedsTwoLinkedAnswersAndAChosenCorrectOne() throws Exception {
         UUID a = UUID.randomUUID();
         UUID b = UUID.randomUUID();
         JsonNode correctA = json("{\"prompt\":\"P\",\"correctButtonId\":\"" + a + "\"}");
         JsonNode none = json("{\"prompt\":\"P\",\"correctButtonId\":null}");
         JsonNode stranger = json("{\"prompt\":\"P\",\"correctButtonId\":\"" + ID + "\"}");
-        assertTrue(ActivityContent.isPlayable(correctA, List.of(button(a), button(b))));
-        assertFalse(ActivityContent.isPlayable(correctA, List.of(button(a))));
-        assertFalse(ActivityContent.isPlayable(none, List.of(button(a), button(b))));
-        assertFalse(ActivityContent.isPlayable(stranger, List.of(button(a), button(b))));
+        assertTrue(ActivityContent.isPlayable(correctA, List.of(a, b)));
+        assertFalse(ActivityContent.isPlayable(correctA, List.of(a)));
+        assertFalse(ActivityContent.isPlayable(none, List.of(a, b)));
+        assertFalse(ActivityContent.isPlayable(stranger, List.of(a, b)));
+    }
+
+    @Test
+    void existingAnswersKeepOrder_andDropMissingOrNonButtons() throws Exception {
+        UUID a = UUID.randomUUID();
+        UUID b = UUID.randomUUID();
+        UUID gone = UUID.randomUUID();
+        JsonNode stored = json("{\"answerIds\":[\"" + b + "\",\"" + gone + "\",\"" + a + "\"]}");
+        assertEquals(List.of(b, a), ActivityContent.existingAnswers(stored, List.of(button(a), button(b))));
+        assertEquals(List.of(UUID.fromString(ID)), ActivityContent.answerIds(json("{\"answerIds\":[\"" + ID + "\"]}")));
     }
 }

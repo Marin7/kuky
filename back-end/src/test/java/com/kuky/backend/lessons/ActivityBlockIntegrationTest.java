@@ -6,6 +6,7 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.core.io.ClassPathResource;
 import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
@@ -15,7 +16,9 @@ import org.springframework.test.web.servlet.request.RequestPostProcessor;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 import org.springframework.web.context.WebApplicationContext;
 
+import java.nio.charset.StandardCharsets;
 import java.util.List;
+import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -28,6 +31,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+/** Spec 074: activities link existing BUTTON blocks as their answers (replaces the 069 container model). */
 class ActivityBlockIntegrationTest extends AbstractIntegrationTest {
 
     @Autowired private WebApplicationContext context;
@@ -61,13 +65,15 @@ class ActivityBlockIntegrationTest extends AbstractIntegrationTest {
         return "{\"title\":\"" + title + "\",\"description\":\"" + description + "\"}";
     }
 
-    private static String activityContent(String prompt, String explanation, String correct) {
-        return "{\"prompt\":\"" + prompt + "\",\"explanation\":\"" + explanation + "\",\"correctButtonId\":"
-                + (correct == null ? "null" : "\"" + correct + "\"") + "}";
+    private static String activityContent(String prompt, String explanation, String correct, String... answers) {
+        String ids = answers.length == 0 ? "" : "\"" + String.join("\",\"", answers) + "\"";
+        return "{\"prompt\":\"" + prompt + "\",\"explanation\":\"" + explanation + "\",\"answerIds\":[" + ids
+                + "],\"correctButtonId\":" + (correct == null ? "null" : "\"" + correct + "\"") + "}";
     }
 
-    private static String activityBody() {
-        return "{\"type\":\"ACTIVITY\",\"content\":" + activityContent("¿Cómo se dice dog?", "perro = dog", null) + "}";
+    private static String activityBody(String correct, String... answers) {
+        return "{\"type\":\"ACTIVITY\",\"content\":"
+                + activityContent("¿Cómo se dice dog?", "perro = dog", correct, answers) + "}";
     }
 
     private static String buttonBody(String label, String parent) {
@@ -101,26 +107,29 @@ class ActivityBlockIntegrationTest extends AbstractIntegrationTest {
         return "/api/v1/admin/lesson-pages/" + page + "/blocks";
     }
 
+    private String button(String page, String label) throws Exception {
+        return id(create(blocksUrl(page), buttonBody(label, null)));
+    }
+
     private int blockRows(String page) {
         Integer n = jdbc.queryForObject(
                 "SELECT count(*) FROM lesson_page_blocks WHERE lesson_page_id = ?::uuid", Integer.class, page);
         return n == null ? 0 : n;
     }
 
-    private void setCorrect(String activity, String correct) throws Exception {
+    private void putActivity(String activity, String correct, String... answers) throws Exception {
         mvc.perform(put("/api/v1/admin/lesson-page-blocks/" + activity).with(admin)
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"content\":" + activityContent("¿Cómo se dice dog?", "perro = dog", correct) + "}"))
+                        .content("{\"content\":" + activityContent("¿Cómo se dice dog?", "perro = dog", correct, answers) + "}"))
                 .andExpect(status().isOk());
     }
 
-    /** A playable activity with answers perro (correct), gato, pájaro; returns {activity, perro, gato, pajaro}. */
+    /** Three buttons plus a playable activity linking them (perro correct); {activity, perro, gato, pajaro}. */
     private String[] playable(String page) throws Exception {
-        String act = id(create(blocksUrl(page), activityBody()));
-        String perro = id(create(blocksUrl(page), buttonBody("perro", act)));
-        String gato = id(create(blocksUrl(page), buttonBody("gato", act)));
-        String pajaro = id(create(blocksUrl(page), buttonBody("pájaro", act)));
-        setCorrect(act, perro);
+        String perro = button(page, "perro");
+        String gato = button(page, "gato");
+        String pajaro = button(page, "pájaro");
+        String act = id(create(blocksUrl(page), activityBody(perro, perro, gato, pajaro)));
         return new String[] {act, perro, gato, pajaro};
     }
 
@@ -130,122 +139,184 @@ class ActivityBlockIntegrationTest extends AbstractIntegrationTest {
                 .andReturn().getResponse().getContentAsString();
     }
 
-    // ---- US1: teacher authoring ----------------------------------------------------------
+    private void refuses(String page, String json, int expected) throws Exception {
+        mvc.perform(post(blocksUrl(page)).with(admin).contentType(MediaType.APPLICATION_JSON).content(json))
+                .andExpect(status().is(expected));
+    }
+
+    // ---- US1: linking --------------------------------------------------------------------
 
     @Test
-    void create_activity_startsEmptyWithNoCorrectAnswer() throws Exception {
+    void create_activity_startsWithNoAnswers() throws Exception {
         String page = firstPage()[1];
         create(blocksUrl(page), textBody("antes"));
         mvc.perform(post(blocksUrl(page)).with(admin).contentType(MediaType.APPLICATION_JSON)
-                        .content(activityBody()))
+                        .content(activityBody(null)))
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.type").value("ACTIVITY"))
                 .andExpect(jsonPath("$.row").value(2))
-                .andExpect(jsonPath("$.content.prompt").value("¿Cómo se dice dog?"))
-                .andExpect(jsonPath("$.content.explanation").value("perro = dog"))
+                .andExpect(jsonPath("$.content.answerIds.length()").value(0))
                 .andExpect(jsonPath("$.content.correctButtonId").doesNotExist())
-                .andExpect(jsonPath("$.children.length()").value(0));
+                .andExpect(jsonPath("$.children").doesNotExist());
     }
 
     @Test
-    void create_activityWithACorrectAnswerAlready_isRefused() throws Exception {
+    void linkingExistingButtons_keepsThemInTheLayout_andMarksThemInTheAdminView() throws Exception {
         String page = firstPage()[1];
-        mvc.perform(post(blocksUrl(page)).with(admin).contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"type\":\"ACTIVITY\",\"content\":"
-                                + activityContent("P", "", java.util.UUID.randomUUID().toString()) + "}"))
-                .andExpect(status().isUnprocessableEntity());
-    }
-
-    @Test
-    void buttonsInsideAnActivity_areItsAnswers_upToFour() throws Exception {
-        String page = firstPage()[1];
-        String act = id(create(blocksUrl(page), activityBody()));
-        for (int i = 0; i < 4; i++) {
-            create(blocksUrl(page), buttonBody("r" + i, act));
-        }
-        mvc.perform(post(blocksUrl(page)).with(admin).contentType(MediaType.APPLICATION_JSON)
-                        .content(buttonBody("r5", act)))
-                .andExpect(status().isConflict())
-                .andExpect(jsonPath("$.error").value("ACTIVITY_FULL"));
+        String[] a = playable(page);
         mvc.perform(get(blocksUrl(page)).with(admin))
-                .andExpect(jsonPath("$[0].children.length()").value(4))
-                .andExpect(jsonPath("$[0].children[0].type").value("BUTTON"));
+                .andExpect(jsonPath("$.length()").value(4))
+                .andExpect(jsonPath("$[0].type").value("BUTTON"))
+                .andExpect(jsonPath("$[0].activityId").value(a[0]))
+                .andExpect(jsonPath("$[2].activityId").value(a[0]))
+                .andExpect(jsonPath("$[3].type").value("ACTIVITY"))
+                .andExpect(jsonPath("$[3].content.answerIds.length()").value(3))
+                .andExpect(jsonPath("$[3].content.correctButtonId").value(a[1]));
     }
 
     @Test
-    void anActivityTakesOnlyButtons_andNeverNests() throws Exception {
+    void aButtonInsideAGroup_canBeLinked() throws Exception {
         String page = firstPage()[1];
-        String act = id(create(blocksUrl(page), activityBody()));
         String group = id(create(blocksUrl(page), "{\"type\":\"GROUP\",\"content\":{}}"));
-        for (String json : new String[] {
-                "{\"type\":\"TEXT\",\"parentId\":\"" + act + "\",\"content\":{}}",
-                "{\"type\":\"TEXT_INPUT\",\"parentId\":\"" + act + "\",\"content\":{\"label\":\"x\"}}",
-                "{\"type\":\"ACTIVITY\",\"parentId\":\"" + act + "\",\"content\":" + activityContent("P", "", null) + "}",
-                "{\"type\":\"ACTIVITY\",\"parentId\":\"" + group + "\",\"content\":" + activityContent("P", "", null) + "}"}) {
-            mvc.perform(post(blocksUrl(page)).with(admin).contentType(MediaType.APPLICATION_JSON).content(json))
+        String inGroup = id(create(blocksUrl(page), buttonBody("en grupo", group)));
+        String other = button(page, "otro");
+        String act = id(create(blocksUrl(page), activityBody(inGroup, inGroup, other)));
+        mvc.perform(get(blocksUrl(page)).with(admin))
+                .andExpect(jsonPath("$[0].children[0].activityId").value(act));
+    }
+
+    @Test
+    void buttonsCannotBeCreatedInsideAnActivity() throws Exception {
+        String page = firstPage()[1];
+        String act = id(create(blocksUrl(page), activityBody(null)));
+        refuses(page, buttonBody("x", act), 422);
+        refuses(page, "{\"type\":\"TEXT\",\"parentId\":\"" + act + "\",\"content\":{}}", 422);
+    }
+
+    @Test
+    void anActivityNeverNests() throws Exception {
+        String page = firstPage()[1];
+        String group = id(create(blocksUrl(page), "{\"type\":\"GROUP\",\"content\":{}}"));
+        refuses(page, "{\"type\":\"ACTIVITY\",\"parentId\":\"" + group + "\",\"content\":"
+                + activityContent("P", "", null) + "}", 422);
+    }
+
+    @Test
+    void invalidLinks_areRefused() throws Exception {
+        String[] ids = firstPage();
+        String page = ids[1];
+        String b1 = button(page, "uno");
+        String b2 = button(page, "dos");
+        String text = id(create(blocksUrl(page), textBody("hola")));
+        String linked = id(create(blocksUrl(page), activityBody(b1, b1, b2)));
+        String other = id(create(blocksUrl(page), activityBody(null)));
+        // another page of the lesson
+        String page2 = id(create("/api/v1/admin/lessons/" + ids[0] + "/pages", body("Otra", "")));
+        String foreign = button(page2, "ajeno");
+        for (String bad : new String[] {
+                activityBody(null, text),                       // not a button
+                activityBody(null, UUID.randomUUID().toString()), // unknown
+                activityBody(null, foreign),                    // other page
+                activityBody(null, b1),                         // already linked elsewhere
+                activityBody(null, b2, b2),                     // duplicate
+                activityBody(b1, b2)}) {                        // correct not linked
+            refuses(page, bad, 422);
+            mvc.perform(put("/api/v1/admin/lesson-page-blocks/" + other).with(admin)
+                            .contentType(MediaType.APPLICATION_JSON)
+                            .content(bad.replace("{\"type\":\"ACTIVITY\",\"content\":", "{\"content\":")))
                     .andExpect(status().isUnprocessableEntity());
         }
+        // the first activity is untouched
+        mvc.perform(get(blocksUrl(page)).with(admin))
+                .andExpect(jsonPath("$[?(@.id=='" + linked + "')].content.answerIds.length()").value(2));
     }
 
     @Test
-    void correctButton_mustBeOneOfTheActivitysAnswers() throws Exception {
+    void aFifthAnswer_isActivityFull() throws Exception {
         String page = firstPage()[1];
-        String act = id(create(blocksUrl(page), activityBody()));
-        String outside = id(create(blocksUrl(page), buttonBody("suelto", null)));
-        mvc.perform(put("/api/v1/admin/lesson-page-blocks/" + act).with(admin)
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"content\":" + activityContent("P", "", outside) + "}"))
-                .andExpect(status().isUnprocessableEntity());
+        String[] five = new String[5];
+        for (int i = 0; i < 5; i++) {
+            five[i] = button(page, "r" + i);
+        }
+        mvc.perform(post(blocksUrl(page)).with(admin).contentType(MediaType.APPLICATION_JSON)
+                        .content(activityBody(null, five)))
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.error").value("ACTIVITY_FULL"));
     }
 
     @Test
-    void deletingTheCorrectAnswer_clearsIt() throws Exception {
+    void relinking_reordersAnswers_andFreesUnlinkedButtons() throws Exception {
+        String page = firstPage()[1];
+        String[] a = playable(page);
+        putActivity(a[0], a[1], a[3], a[1]); // reorder + unlink gato
+        mvc.perform(get(blocksUrl(page)).with(admin))
+                .andExpect(jsonPath("$[3].content.answerIds[0]").value(a[3]))
+                .andExpect(jsonPath("$[3].content.answerIds.length()").value(2))
+                .andExpect(jsonPath("$[1].activityId").doesNotExist());
+        // gato can now join another activity
+        create(blocksUrl(page), activityBody(null, a[2]));
+    }
+
+    // ---- US3: consistency ----------------------------------------------------------------
+
+    @Test
+    void deletingTheCorrectAnswerButton_unlinksIt_andClearsTheCorrectAnswer() throws Exception {
         String page = firstPage()[1];
         String[] a = playable(page);
         mvc.perform(delete("/api/v1/admin/lesson-page-blocks/" + a[1]).with(admin))
                 .andExpect(status().isNoContent());
         mvc.perform(get(blocksUrl(page)).with(admin))
-                .andExpect(jsonPath("$[0].content.correctButtonId").doesNotExist())
-                .andExpect(jsonPath("$[0].children.length()").value(2));
+                .andExpect(jsonPath("$[2].content.correctButtonId").doesNotExist())
+                .andExpect(jsonPath("$[2].content.answerIds.length()").value(2));
     }
 
     @Test
-    void movingTheCorrectAnswerOutOfTheActivity_clearsIt() throws Exception {
+    void deletingAGroup_unlinksItsLinkedButtons() throws Exception {
         String page = firstPage()[1];
-        String[] a = playable(page);
-        mvc.perform(put(blocksUrl(page) + "/layout").with(admin).contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"rows\":[[\"" + a[0] + "\"],[\"" + a[1] + "\"]],\"groups\":{\"" + a[0]
-                                + "\":[[\"" + a[2] + "\"],[\"" + a[3] + "\"]]}}"))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$[0].content.correctButtonId").doesNotExist())
-                .andExpect(jsonPath("$[0].children.length()").value(2))
-                .andExpect(jsonPath("$[1].type").value("BUTTON"));
+        String group = id(create(blocksUrl(page), "{\"type\":\"GROUP\",\"content\":{}}"));
+        String inGroup = id(create(blocksUrl(page), buttonBody("en grupo", group)));
+        String other = button(page, "otro");
+        String act = id(create(blocksUrl(page), activityBody(other, inGroup, other)));
+        mvc.perform(delete("/api/v1/admin/lesson-page-blocks/" + group).with(admin))
+                .andExpect(status().isNoContent());
+        mvc.perform(get(blocksUrl(page)).with(admin))
+                .andExpect(jsonPath("$[?(@.id=='" + act + "')].content.answerIds.length()").value(1))
+                .andExpect(jsonPath("$[?(@.id=='" + act + "')].content.correctButtonId").value(other));
     }
 
     @Test
-    void layout_reordersAnswers_andRefusesForeignBlocksInAnActivity() throws Exception {
-        String page = firstPage()[1];
-        String[] a = playable(page);
-        String text = id(create(blocksUrl(page), textBody("hola")));
-        mvc.perform(put(blocksUrl(page) + "/layout").with(admin).contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"rows\":[[\"" + a[0] + "\"],[\"" + text + "\"]],\"groups\":{\"" + a[0]
-                                + "\":[[\"" + a[3] + "\"],[\"" + a[2] + "\"],[\"" + a[1] + "\"]]}}"))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$[0].children[0].content.label").value("pájaro"))
-                .andExpect(jsonPath("$[0].content.correctButtonId").value(a[1]));
-        mvc.perform(put(blocksUrl(page) + "/layout").with(admin).contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"rows\":[[\"" + a[0] + "\"]],\"groups\":{\"" + a[0] + "\":[[\"" + a[1]
-                                + "\"],[\"" + a[2] + "\"],[\"" + a[3] + "\"],[\"" + text + "\"]]}}"))
-                .andExpect(status().isUnprocessableEntity());
-    }
-
-    @Test
-    void deletingTheActivity_deletesItsAnswers() throws Exception {
+    void deletingTheActivity_keepsItsButtons() throws Exception {
         String page = firstPage()[1];
         String[] a = playable(page);
         mvc.perform(delete("/api/v1/admin/lesson-page-blocks/" + a[0]).with(admin))
                 .andExpect(status().isNoContent());
-        assertEquals(0, blockRows(page));
+        assertEquals(3, blockRows(page));
+        mvc.perform(get(blocksUrl(page)).with(admin))
+                .andExpect(jsonPath("$[0].activityId").doesNotExist());
+    }
+
+    @Test
+    void layoutMoves_neverChangeTheLinks_andActivitiesHoldNothing() throws Exception {
+        String page = firstPage()[1];
+        String[] a = playable(page);
+        String group = id(create(blocksUrl(page), "{\"type\":\"GROUP\",\"content\":{}}"));
+        // move perro (correct) into the group, others stay
+        mvc.perform(put(blocksUrl(page) + "/layout").with(admin).contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"rows\":[[\"" + a[2] + "\",\"" + a[3] + "\"],[\"" + a[0] + "\"],[\"" + group
+                                + "\"]],\"groups\":{\"" + group + "\":[[\"" + a[1] + "\"]]}}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[2].content.correctButtonId").value(a[1]))
+                .andExpect(jsonPath("$[2].content.answerIds.length()").value(3))
+                .andExpect(jsonPath("$[3].children[0].activityId").value(a[0]));
+        // an activity entry in groups, or an activity inside a group, is refused
+        mvc.perform(put(blocksUrl(page) + "/layout").with(admin).contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"rows\":[[\"" + a[0] + "\"],[\"" + group + "\"],[\"" + a[2] + "\"],[\"" + a[3]
+                                + "\"]],\"groups\":{\"" + a[0] + "\":[[\"" + a[1] + "\"]]}}"))
+                .andExpect(status().isUnprocessableEntity());
+        mvc.perform(put(blocksUrl(page) + "/layout").with(admin).contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"rows\":[[\"" + group + "\"],[\"" + a[2] + "\"],[\"" + a[3] + "\"],[\"" + a[1]
+                                + "\"]],\"groups\":{\"" + group + "\":[[\"" + a[0] + "\"]]}}"))
+                .andExpect(status().isUnprocessableEntity());
     }
 
     @Test
@@ -257,63 +328,79 @@ class ActivityBlockIntegrationTest extends AbstractIntegrationTest {
     }
 
     @Test
+    void theBlockLimitCountsTheActivityAndEveryButton() throws Exception {
+        String page = firstPage()[1];
+        for (int i = 0; i < 99; i++) {
+            jdbc.update("INSERT INTO lesson_page_blocks (lesson_page_id, type, content, display_order, row_index) "
+                    + "VALUES (?::uuid, 'BUTTON', '{\"label\":\"b\",\"color\":\"primary\",\"size\":\"MEDIUM\"}', ?, ?)",
+                    page, i, i);
+        }
+        create(blocksUrl(page), activityBody(null));
+        refuses(page, buttonBody("uno más", null), 409);
+    }
+
+    @Test
     void nonTeachers_cannotManageActivities() throws Exception {
         String page = firstPage()[1];
         String[] a = playable(page);
         String one = "/api/v1/admin/lesson-page-blocks/" + a[0];
         String update = "{\"content\":" + activityContent("Otra", "", null) + "}";
         mvc.perform(post(blocksUrl(page)).with(student).contentType(MediaType.APPLICATION_JSON)
-                        .content(activityBody()))
+                        .content(activityBody(null)))
                 .andExpect(status().isForbidden());
         mvc.perform(put(one).with(student).contentType(MediaType.APPLICATION_JSON).content(update))
                 .andExpect(status().isForbidden());
         mvc.perform(delete(one).with(student)).andExpect(status().isForbidden());
-        mvc.perform(post(blocksUrl(page)).contentType(MediaType.APPLICATION_JSON).content(activityBody()))
+        mvc.perform(post(blocksUrl(page)).contentType(MediaType.APPLICATION_JSON).content(activityBody(null)))
                 .andExpect(status().isUnauthorized());
         mvc.perform(delete(one)).andExpect(status().isUnauthorized());
-        assertEquals(5, blockRows(page));
+        assertEquals(4, blockRows(page));
     }
 
     // ---- US2: public view + check --------------------------------------------------------
 
     @Test
-    void publicView_neverContainsTheAnswerOrExplanation() throws Exception {
+    void publicView_tagsAnswerButtons_andNeverContainsTheAnswerOrExplanation() throws Exception {
         String[] ids = firstPage();
-        create(blocksUrl(ids[1]), textBody("antes"));
-        String[] a = playable(ids[1]);
+        String group = id(create(blocksUrl(ids[1]), "{\"type\":\"GROUP\",\"content\":{}}"));
+        String inGroup = id(create(blocksUrl(ids[1]), buttonBody("perro", group)));
+        String loose = button(ids[1], "gato");
+        String free = button(ids[1], "suelto");
+        String act = id(create(blocksUrl(ids[1]), activityBody(inGroup, inGroup, loose)));
         String json = mvc.perform(get("/api/v1/lessons/" + ids[0]))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.pages[0].blocks[1].type").value("ACTIVITY"))
-                .andExpect(jsonPath("$.pages[0].blocks[1].content.prompt").value("¿Cómo se dice dog?"))
-                .andExpect(jsonPath("$.pages[0].blocks[1].children.length()").value(3))
-                .andExpect(jsonPath("$.pages[0].blocks[1].children[0].content.label").value("perro"))
+                .andExpect(jsonPath("$.pages[0].blocks.length()").value(4))
+                .andExpect(jsonPath("$.pages[0].blocks[0].children[0].activityId").value(act))
+                .andExpect(jsonPath("$.pages[0].blocks[1].activityId").value(act))
+                .andExpect(jsonPath("$.pages[0].blocks[2].id").value(free))
+                .andExpect(jsonPath("$.pages[0].blocks[2].activityId").doesNotExist())
+                .andExpect(jsonPath("$.pages[0].blocks[3].type").value("ACTIVITY"))
+                .andExpect(jsonPath("$.pages[0].blocks[3].content.prompt").value("¿Cómo se dice dog?"))
+                .andExpect(jsonPath("$.pages[0].blocks[3].children").doesNotExist())
                 .andReturn().getResponse().getContentAsString();
         assertFalse(json.contains("correctButtonId"), json);
+        assertFalse(json.contains("answerIds"), json);
         assertFalse(json.contains("explanation"), json);
         assertFalse(json.contains("perro = dog"), json);
-        assertFalse(json.contains(a[0] + "\",\"type\":\"BUTTON"), json);
     }
 
     @Test
-    void publicView_hidesAnActivityThatIsNotPlayableYet() throws Exception {
+    void publicView_hidesAnActivityThatIsNotPlayable_andLeavesItsButtonsInert() throws Exception {
         String[] ids = firstPage();
-        String act = id(create(blocksUrl(ids[1]), activityBody()));
-        create(blocksUrl(ids[1]), textBody("visible"));
-        // No answers yet, then one answer, then two answers but none marked correct.
-        mvc.perform(get("/api/v1/lessons/" + ids[0]))
-                .andExpect(jsonPath("$.pages[0].blocks.length()").value(1));
-        String first = id(create(blocksUrl(ids[1]), buttonBody("a", act)));
-        String second = id(create(blocksUrl(ids[1]), buttonBody("b", act)));
-        mvc.perform(get("/api/v1/lessons/" + ids[0]))
-                .andExpect(jsonPath("$.pages[0].blocks.length()").value(1));
-        setCorrect(act, first);
+        String one = button(ids[1], "a");
+        String two = button(ids[1], "b");
+        String act = id(create(blocksUrl(ids[1]), activityBody(null, one, two))); // no correct answer
         mvc.perform(get("/api/v1/lessons/" + ids[0]))
                 .andExpect(jsonPath("$.pages[0].blocks.length()").value(2))
-                .andExpect(jsonPath("$.pages[0].blocks[0].type").value("ACTIVITY"));
-        mvc.perform(delete("/api/v1/admin/lesson-page-blocks/" + second).with(admin))
-                .andExpect(status().isNoContent());
+                .andExpect(jsonPath("$.pages[0].blocks[0].activityId").doesNotExist());
+        putActivity(act, one, one, two);
         mvc.perform(get("/api/v1/lessons/" + ids[0]))
-                .andExpect(jsonPath("$.pages[0].blocks.length()").value(1));
+                .andExpect(jsonPath("$.pages[0].blocks.length()").value(3))
+                .andExpect(jsonPath("$.pages[0].blocks[0].activityId").value(act));
+        putActivity(act, one, one); // one answer only
+        mvc.perform(get("/api/v1/lessons/" + ids[0]))
+                .andExpect(jsonPath("$.pages[0].blocks.length()").value(2))
+                .andExpect(jsonPath("$.pages[0].blocks[0].activityId").doesNotExist());
     }
 
     @Test
@@ -335,14 +422,10 @@ class ActivityBlockIntegrationTest extends AbstractIntegrationTest {
     @Test
     void check_rightAnswerWithoutExplanation_omitsTheKey() throws Exception {
         String page = firstPage()[1];
+        String yes = button(page, "sí");
+        String no = button(page, "no");
         String act = id(create(blocksUrl(page), "{\"type\":\"ACTIVITY\",\"content\":"
-                + activityContent("P", "", null) + "}"));
-        String yes = id(create(blocksUrl(page), buttonBody("sí", act)));
-        create(blocksUrl(page), buttonBody("no", act));
-        mvc.perform(put("/api/v1/admin/lesson-page-blocks/" + act).with(admin)
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"content\":" + activityContent("P", "", yes) + "}"))
-                .andExpect(status().isOk());
+                + activityContent("P", "", yes, yes, no) + "}"));
         assertEquals("{\"correct\":true}", check(act, "{\"buttonId\":\"" + yes + "\"}"));
     }
 
@@ -350,9 +433,9 @@ class ActivityBlockIntegrationTest extends AbstractIntegrationTest {
     void check_invalidAnswer_is422() throws Exception {
         String page = firstPage()[1];
         String[] a = playable(page);
-        String outside = id(create(blocksUrl(page), buttonBody("suelto", null)));
+        String outside = button(page, "suelto");
         for (String bad : new String[] {"{}", "{\"buttonId\":null}",
-                "{\"buttonId\":\"" + java.util.UUID.randomUUID() + "\"}", "{\"buttonId\":\"" + outside + "\"}"}) {
+                "{\"buttonId\":\"" + UUID.randomUUID() + "\"}", "{\"buttonId\":\"" + outside + "\"}"}) {
             mvc.perform(post("/api/v1/lesson-page-blocks/" + a[0] + "/check")
                             .contentType(MediaType.APPLICATION_JSON).content(bad))
                     .andExpect(status().isUnprocessableEntity())
@@ -364,11 +447,11 @@ class ActivityBlockIntegrationTest extends AbstractIntegrationTest {
     void check_unknownNonActivityOrUnplayable_is404() throws Exception {
         String page = firstPage()[1];
         String text = id(create(blocksUrl(page), textBody("hola")));
-        String empty = id(create(blocksUrl(page), activityBody()));
-        for (String id : new String[] {text, empty, java.util.UUID.randomUUID().toString()}) {
+        String empty = id(create(blocksUrl(page), activityBody(null)));
+        for (String id : new String[] {text, empty, UUID.randomUUID().toString()}) {
             mvc.perform(post("/api/v1/lesson-page-blocks/" + id + "/check")
                             .contentType(MediaType.APPLICATION_JSON)
-                            .content("{\"buttonId\":\"" + java.util.UUID.randomUUID() + "\"}"))
+                            .content("{\"buttonId\":\"" + UUID.randomUUID() + "\"}"))
                     .andExpect(status().isNotFound())
                     .andExpect(jsonPath("$.error").value("LESSON_PAGE_BLOCK_NOT_FOUND"));
         }
@@ -389,8 +472,51 @@ class ActivityBlockIntegrationTest extends AbstractIntegrationTest {
     void check_usesTheLatestCorrectAnswerAfterAnEdit() throws Exception {
         String[] a = playable(firstPage()[1]);
         assertEquals(true, JsonPath.read(check(a[0], "{\"buttonId\":\"" + a[1] + "\"}"), "$.correct"));
-        setCorrect(a[0], a[3]);
+        putActivity(a[0], a[3], a[1], a[2], a[3]);
         assertEquals(false, JsonPath.read(check(a[0], "{\"buttonId\":\"" + a[1] + "\"}"), "$.correct"));
         assertEquals(true, JsonPath.read(check(a[0], "{\"buttonId\":\"" + a[3] + "\"}"), "$.correct"));
+    }
+
+    // ---- US4: migration of 069 container activities --------------------------------------
+
+    @Test
+    void migrationV51_turnsChildButtonsIntoLinkedTopLevelBlocks() throws Exception {
+        String page = firstPage()[1];
+        String text = id(create(blocksUrl(page), textBody("antes")));
+        String after = id(create(blocksUrl(page), textBody("después")));
+        // Old-format activity: row of its own at order 1 (between the two texts), children inside it.
+        UUID act = UUID.randomUUID();
+        UUID c1 = UUID.randomUUID();
+        UUID c2 = UUID.randomUUID();
+        jdbc.update("UPDATE lesson_page_blocks SET display_order = 2, row_index = 2 WHERE id = ?::uuid", after);
+        String btn = "'{\"label\":\"x\",\"color\":\"primary\",\"size\":\"MEDIUM\"}'::jsonb";
+        jdbc.update("INSERT INTO lesson_page_blocks (id, lesson_page_id, type, content, display_order, row_index) "
+                + "VALUES (?, ?::uuid, 'ACTIVITY', ?::jsonb, 1, 1)", act, page,
+                "{\"prompt\":\"P\",\"explanation\":\"\",\"correctButtonId\":\"" + c2 + "\"}");
+        jdbc.update("INSERT INTO lesson_page_blocks (id, lesson_page_id, type, content, display_order, row_index, parent_block_id) "
+                + "VALUES (?, ?::uuid, 'BUTTON', " + btn + ", 0, 0, ?)", c1, page, act);
+        jdbc.update("INSERT INTO lesson_page_blocks (id, lesson_page_id, type, content, display_order, row_index, parent_block_id) "
+                + "VALUES (?, ?::uuid, 'BUTTON', " + btn + ", 1, 1, ?)", c2, page, act);
+
+        String sql = new String(new ClassPathResource("db/migration/V51__linked_activity_answers.sql")
+                .getInputStream().readAllBytes(), StandardCharsets.UTF_8);
+        jdbc.execute(sql);
+
+        mvc.perform(get(blocksUrl(page)).with(admin))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.length()").value(5))
+                .andExpect(jsonPath("$[0].id").value(text))
+                .andExpect(jsonPath("$[1].id").value(act.toString()))
+                .andExpect(jsonPath("$[1].content.answerIds[0]").value(c1.toString()))
+                .andExpect(jsonPath("$[1].content.answerIds[1]").value(c2.toString()))
+                .andExpect(jsonPath("$[1].content.correctButtonId").value(c2.toString()))
+                .andExpect(jsonPath("$[2].id").value(c1.toString()))
+                .andExpect(jsonPath("$[2].row").value(3))
+                .andExpect(jsonPath("$[3].id").value(c2.toString()))
+                .andExpect(jsonPath("$[3].row").value(4))
+                .andExpect(jsonPath("$[2].activityId").value(act.toString()))
+                .andExpect(jsonPath("$[4].id").value(after))
+                .andExpect(jsonPath("$[4].row").value(5));
+        assertEquals(5, blockRows(page));
     }
 }

@@ -1441,6 +1441,14 @@ export const esDict = {
     activityCorrectTag: "Correcta",
     activityAddAnswer: "Añadir respuesta",
     activityFull: "Una actividad no puede tener más de {{max}} respuestas.",
+    activityLinkedTitle: "Respuestas vinculadas ({{count}}/{{max}})",
+    activityNoLinked:
+      "Todavía no hay botones vinculados. Elige al menos 2 de los botones de abajo.",
+    activityAvailableTitle: "Botones de la página disponibles",
+    activityNoAvailable:
+      "No hay más botones sin vincular. Crea botones con «Añadir botón» y vuelve aquí.",
+    activityUnlink: "Desvincular",
+    activityLinkedBadge: "Respuesta de una actividad",
     activityCorrect: "¡Correcto!",
     activityIncorrect: "Incorrecto, inténtalo de nuevo.",
     activityChecking: "Comprobando…",
@@ -1448,7 +1456,7 @@ export const esDict = {
       "No se pudo comprobar la respuesta. Inténtalo de nuevo.",
     deleteActivityTitle: "¿Eliminar esta actividad?",
     deleteActivityBody:
-      "Se eliminarán la actividad y sus {{count}} respuestas. Esta acción no se puede deshacer.",
+      "Se eliminará la actividad. Sus botones se conservan como botones normales. Esta acción no se puede deshacer.",
     buttonLabelLabel: "Texto del botón",
     buttonColorLabel: "Color",
     buttonSizeLabel: "Tamaño",

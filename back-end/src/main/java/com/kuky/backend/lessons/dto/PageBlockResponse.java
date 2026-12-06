@@ -11,7 +11,8 @@ import java.util.UUID;
  * 1-based row number: blocks with the same value sit side by side, left to right in array order.
  * Only top-level blocks are listed; a {@code GROUP} carries its {@code children} (in order; their
  * {@code row} is the 1-based row inside the group), every other block omits the field.
+ * {@code activityId} is set only on a BUTTON that is an answer of a playable activity (spec 074).
  */
 @JsonInclude(JsonInclude.Include.NON_NULL)
 public record PageBlockResponse(UUID id, String type, JsonNode content, int row,
-                                List<PageBlockResponse> children) {}
+                                List<PageBlockResponse> children, UUID activityId) {}

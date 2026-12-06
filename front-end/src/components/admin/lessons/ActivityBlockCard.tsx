@@ -11,17 +11,16 @@ interface Props {
   hasCorrect: boolean;
   /** The question/explanation editor, shown instead of the read-only summary while editing. */
   details?: ReactNode;
-  /** The answer rows (each already wrapped with its own toolbar). */
+  /** The linked answers (labels), read-only. */
   children: ReactNode;
-  /** The "add answer" button. */
-  addBar: ReactNode;
   /** A live, clickable preview, shown once the activity is complete. */
   preview?: ReactNode;
 }
 
 /**
- * The builder's view of an activity: a framed container with its question, its answer buttons
- * (children), what is still missing before students can see it, and a try-it preview.
+ * The builder's view of an activity: a framed block with its question, the buttons linked as its
+ * answers (spec 074; the buttons themselves live elsewhere on the page), what is still missing
+ * before students can see it, and a try-it preview.
  */
 export function ActivityBlockCard({
   prompt,
@@ -30,7 +29,6 @@ export function ActivityBlockCard({
   hasCorrect,
   details,
   children,
-  addBar,
   preview,
 }: Props) {
   const { t } = useTranslation();
@@ -79,7 +77,6 @@ export function ActivityBlockCard({
         </p>
       )}
       <div className="space-y-2">{children}</div>
-      {addBar}
       {preview && (
         <details className="rounded-md border bg-card px-3 py-2">
           <summary className="cursor-pointer text-sm font-medium">

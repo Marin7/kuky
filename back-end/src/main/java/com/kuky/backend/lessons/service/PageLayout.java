@@ -1,6 +1,5 @@
 package com.kuky.backend.lessons.service;
 
-import com.kuky.backend.lessons.exception.ActivityFullException;
 import com.kuky.backend.lessons.exception.GroupFullException;
 
 import java.util.HashSet;
@@ -13,9 +12,8 @@ import java.util.UUID;
  * Pure validation of a lesson page's arrangement: the page's top-level blocks as rows (top to
  * bottom), each row a left-to-right list of 1..{@link #MAX_PER_ROW} block ids, plus, per GROUP
  * block, that group's own rows of children (1..{@link #MAX_GROUP_PER_ROW} per row, at most
- * {@link #MAX_GROUP_CHILDREN} children in all, never a group). An ACTIVITY block likewise lists its
- * children, but only BUTTON blocks (its answers), one per row, at most
- * {@link ActivityContent#MAX_ANSWERS}. Every block of the page must appear
+ * {@link #MAX_GROUP_CHILDREN} children in all, never a group). An ACTIVITY block holds nothing (its answers are
+ * linked buttons, spec 074) and never has an entry. Every block of the page must appear
  * exactly once, in a row or in one group's rows. Mirrored by {@code MAX_PER_ROW},
  * {@code GROUP_MAX_PER_ROW} and {@code GROUP_MAX_CHILDREN} in
  * {@code front-end/src/lib/pageLayout.ts} — keep identical.
@@ -51,14 +49,13 @@ public final class PageLayout {
             for (Map.Entry<UUID, List<List<UUID>>> entry : groups.entrySet()) {
                 UUID groupId = entry.getKey();
                 String containerType = groupId == null ? null : typeById.get(groupId);
-                boolean activity = "ACTIVITY".equals(containerType);
                 if (groupId == null || !topLevel.contains(groupId)
-                        || !(activity || "GROUP".equals(containerType))) {
+                        || !"GROUP".equals(containerType)) {
                     throw new IllegalArgumentException(
-                            "Solo un grupo o una actividad de la página puede tener elementos.");
+                            "Solo un grupo de la página puede tener elementos.");
                 }
                 List<List<UUID>> childRows = entry.getValue() == null ? List.of() : entry.getValue();
-                Set<UUID> children = validateRows(childRows, activity ? 1 : MAX_GROUP_PER_ROW);
+                Set<UUID> children = validateRows(childRows, MAX_GROUP_PER_ROW);
                 for (UUID id : children) {
                     if (!seen.add(id)) {
                         throw new IllegalArgumentException(MISMATCH);
@@ -68,16 +65,11 @@ public final class PageLayout {
                             || "FILL_ANSWER".equals(childType) || "TRUE_FALSE".equals(childType)
                             || "DRAG_DROP".equals(childType)) {
                         throw new IllegalArgumentException(
-                                "Un grupo o una actividad no puede estar dentro de otro.");
-                    }
-                    if (activity && !"BUTTON".equals(childType)) {
-                        throw new IllegalArgumentException(
-                                "Una actividad solo contiene botones (sus respuestas).");
+                                "Un grupo o una actividad no puede estar dentro de un grupo.");
                     }
                 }
-                if (activity ? children.size() > ActivityContent.MAX_ANSWERS
-                        : children.size() > MAX_GROUP_CHILDREN) {
-                    throw activity ? new ActivityFullException() : new GroupFullException();
+                if (children.size() > MAX_GROUP_CHILDREN) {
+                    throw new GroupFullException();
                 }
             }
         }

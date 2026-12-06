@@ -3,23 +3,33 @@ import { useTranslation } from "react-i18next";
 import {
   ACTIVITY_EXPLANATION_MAX_LENGTH,
   ACTIVITY_PROMPT_MAX_LENGTH,
+  type ActivityContent,
 } from "@/lib/pageBlocks";
+import {
+  ActivityAnswersPicker,
+  type PageButtonOption,
+} from "./ActivityAnswersPicker";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 
 interface Props {
-  initial: { prompt: string; explanation: string };
+  activityId: string;
+  initial: ActivityContent;
+  /** Every button of the page, to pick the answers from. */
+  buttons: PageButtonOption[];
   saving: boolean;
   error: string | null;
-  onSave: (value: { prompt: string; explanation: string }) => void;
+  onSave: (value: ActivityContent) => void;
   onCancel: () => void;
   onDirtyChange: (dirty: boolean) => void;
 }
 
-/** Edits an activity's question and optional explanation (the answers are its buttons). */
+/** Edits an activity: question, optional explanation and which existing buttons are its answers. */
 export function ActivityDetailsEditor({
+  activityId,
   initial,
+  buttons,
   saving,
   error,
   onSave,
@@ -29,9 +39,14 @@ export function ActivityDetailsEditor({
   const { t } = useTranslation();
   const [prompt, setPrompt] = useState(initial.prompt);
   const [explanation, setExplanation] = useState(initial.explanation);
+  const [answerIds, setAnswerIds] = useState(initial.answerIds);
+  const [correct, setCorrect] = useState(initial.correctButtonId);
 
   const dirty =
-    prompt !== initial.prompt || explanation !== initial.explanation;
+    prompt !== initial.prompt ||
+    explanation !== initial.explanation ||
+    correct !== initial.correctButtonId ||
+    answerIds.join(",") !== initial.answerIds.join(",");
 
   useEffect(() => {
     onDirtyChange(dirty);
@@ -77,11 +92,28 @@ export function ActivityDetailsEditor({
           })}
         </p>
       </div>
+      <ActivityAnswersPicker
+        activityId={activityId}
+        buttons={buttons}
+        answerIds={answerIds}
+        correctButtonId={correct}
+        onChange={(next) => {
+          setAnswerIds(next.answerIds);
+          setCorrect(next.correctButtonId);
+        }}
+      />
       {error && <p className="text-sm text-destructive">{error}</p>}
       <div className="flex gap-2">
         <Button
           disabled={saving}
-          onClick={() => onSave({ prompt, explanation })}
+          onClick={() =>
+            onSave({
+              prompt,
+              explanation,
+              answerIds,
+              correctButtonId: correct,
+            })
+          }
         >
           {saving ? t("pageBlocks.saving") : t("pageBlocks.save")}
         </Button>

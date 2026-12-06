@@ -1,5 +1,4 @@
 import {
-  activityChecker,
   fillAnswerActions,
   groupIntoRows,
   trueFalseChecker,
@@ -9,6 +8,7 @@ import {
 import { GroupBlockFrame } from "./GroupBlockView";
 import { ButtonBlockView } from "./ButtonBlockView";
 import { ActivityBlockView } from "./ActivityBlockView";
+import { ActivityProvider, useActivity } from "./ActivityContext";
 import { FillAnswerBlockView } from "./FillAnswerBlockView";
 import { DragDropBlockView } from "./DragDropBlockView";
 import { TrueFalseBlockView } from "./TrueFalseBlockView";
@@ -17,25 +17,51 @@ import { TextInputBlockView } from "./TextInputBlockView";
 import { RichTextDocument } from "./RichTextDocument";
 import { ROW_GRID_CLASSES } from "./rowGrid";
 
+/**
+ * A button linked as an answer of an activity (spec 074): clicking it checks it; the result shows
+ * on the button and the feedback in the activity block. Inert when no ActivityProvider is around.
+ */
+function LinkedButton({
+  activityId,
+  block,
+}: {
+  activityId: string;
+  block: Extract<PageBlock, { type: "BUTTON" }>;
+}) {
+  const activity = useActivity(activityId);
+  const status = activity?.status;
+  return (
+    <ButtonBlockView
+      content={block.content}
+      disabled={activity?.locked}
+      state={
+        status &&
+        (status.kind === "correct" || status.kind === "wrong") &&
+        status.id === block.id
+          ? status.kind
+          : null
+      }
+      onClick={activity ? () => void activity.choose(block.id) : undefined}
+    />
+  );
+}
+
 /** The view of one block, shared by the public page and the builder preview. */
 export function BlockView({ block }: { block: PageBlock }) {
   if (block.type === "TEXT") return <RichTextDocument doc={block.content} />;
   if (block.type === "IMAGE") return <ImageBlockView content={block.content} />;
   if (block.type === "BUTTON") {
-    return <ButtonBlockView content={block.content} />;
+    return block.activityId ? (
+      <LinkedButton activityId={block.activityId} block={block} />
+    ) : (
+      <ButtonBlockView content={block.content} />
+    );
   }
   if (block.type === "TEXT_INPUT") {
     return <TextInputBlockView content={block.content} />;
   }
   if (block.type === "ACTIVITY") {
-    // Public content is checked by the server; admin content (builder) is checked locally.
-    return (
-      <ActivityBlockView
-        content={block.content}
-        answers={block.children.map((c) => ({ id: c.id, content: c.content }))}
-        check={activityChecker(block.id, block.content)}
-      />
-    );
+    return <ActivityBlockView activityId={block.id} content={block.content} />;
   }
   if (block.type === "FILL_ANSWER") {
     // Public content is checked by the server; admin content (builder) is checked locally.
@@ -90,16 +116,18 @@ export function BlockView({ block }: { block: PageBlock }) {
 export function BlockRenderer({ blocks }: { blocks: PageBlock[] }) {
   if (blocks.length === 0) return null;
   return (
-    <div className="mt-6 space-y-6 border-t pt-6">
-      {groupIntoRows(blocks).map((row) => (
-        <div key={row[0].id} className={ROW_GRID_CLASSES[row.length]}>
-          {row.map((block) => (
-            <div key={block.id}>
-              <BlockView block={block} />
-            </div>
-          ))}
-        </div>
-      ))}
-    </div>
+    <ActivityProvider>
+      <div className="mt-6 space-y-6 border-t pt-6">
+        {groupIntoRows(blocks).map((row) => (
+          <div key={row[0].id} className={ROW_GRID_CLASSES[row.length]}>
+            {row.map((block) => (
+              <div key={block.id}>
+                <BlockView block={block} />
+              </div>
+            ))}
+          </div>
+        ))}
+      </div>
+    </ActivityProvider>
   );
 }

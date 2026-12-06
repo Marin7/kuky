@@ -25,11 +25,14 @@ class PageBlockPublicContentTest {
     @Test
     void activityHidesAnswerAndExplanationFromThePublic_butNotFromAdmins() throws Exception {
         PageBlock b = block("ACTIVITY",
-                "{\"prompt\":\"P\",\"explanation\":\"porque\",\"correctButtonId\":\"" + UUID.randomUUID() + "\"}");
+                "{\"prompt\":\"P\",\"explanation\":\"porque\",\"answerIds\":[\"" + UUID.randomUUID()
+                        + "\"],\"correctButtonId\":\"" + UUID.randomUUID() + "\"}");
         JsonNode pub = b.publicContent();
         assertEquals(M.readTree("{\"prompt\":\"P\"}"), pub);
         assertFalse(pub.has("correctButtonId"));
         assertFalse(pub.has("explanation"));
+        assertFalse(pub.has("answerIds"));
+        assertTrue(b.viewContent().has("answerIds"));
         assertTrue(b.viewContent().has("correctButtonId"));
         assertTrue(b.viewContent().has("explanation"));
     }

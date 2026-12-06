@@ -69,12 +69,25 @@ public class LessonPageService {
         Course course = courses.findById(unit.courseId()).orElseThrow(CourseNotFoundException::new);
         // findByLesson lists each page's top-level blocks first, then the children of its groups.
         List<PageBlock> all = blocks.findByLesson(lessonId);
+        // Buttons that are answers of a PLAYABLE activity carry its id (spec 074); the correct one is never named.
+        Map<UUID, UUID> activityOfButton = new HashMap<>();
+        java.util.Set<UUID> hiddenActivities = new java.util.HashSet<>();
+        for (PageBlock b : all) {
+            if ("ACTIVITY".equals(b.type())) {
+                List<UUID> answers = ActivityContent.existingAnswers(b.content(), all);
+                if (ActivityContent.isPlayable(b.content(), answers)) {
+                    answers.forEach(a -> activityOfButton.putIfAbsent(a, b.id()));
+                } else {
+                    hiddenActivities.add(b.id());
+                }
+            }
+        }
         Map<UUID, List<PageBlockResponse>> childrenByGroup = new HashMap<>();
         for (PageBlock b : all) {
             if (b.parentBlockId() != null) {
                 childrenByGroup.computeIfAbsent(b.parentBlockId(), k -> new ArrayList<>())
                         .add(new PageBlockResponse(b.id(), b.type(), b.publicContent(),
-                                b.rowIndex() + 1, null));
+                                b.rowIndex() + 1, null, activityOfButton.get(b.id())));
             }
         }
         // The pictures of picture-layout drag-and-drop activities carry their image version.
@@ -86,18 +99,10 @@ public class LessonPageService {
         }
         Map<UUID, Integer> pictureVersions = images.findVersions(pictureIds);
         Map<UUID, List<PageBlockResponse>> blocksByPage = new HashMap<>();
-        Map<UUID, List<PageBlock>> answersByActivity = new HashMap<>();
-        for (PageBlock b : all) {
-            if (b.parentBlockId() != null) {
-                answersByActivity.computeIfAbsent(b.parentBlockId(), k -> new ArrayList<>()).add(b);
-            }
-        }
         for (PageBlock b : all) {
             if (b.parentBlockId() == null) {
                 // An activity visitors cannot play yet (under 2 answers, or none marked correct) is hidden.
-                if ("ACTIVITY".equals(b.type())
-                        && !ActivityContent.isPlayable(b.content(),
-                                answersByActivity.getOrDefault(b.id(), List.of()))) {
+                if (hiddenActivities.contains(b.id())) {
                     continue;
                 }
                 // Same for a fill-in activity with no accepted answer yet.
@@ -112,7 +117,7 @@ public class LessonPageService {
                 if ("DRAG_DROP".equals(b.type()) && !DragDropContent.isPlayable(b.content())) {
                     continue;
                 }
-                List<PageBlockResponse> children = "GROUP".equals(b.type()) || "ACTIVITY".equals(b.type())
+                List<PageBlockResponse> children = "GROUP".equals(b.type())
                         ? childrenByGroup.getOrDefault(b.id(), List.of()) : null;
                 blocksByPage.computeIfAbsent(b.lessonPageId(), k -> new ArrayList<>())
                         .add(new PageBlockResponse(b.id(), b.type(),
@@ -121,7 +126,7 @@ public class LessonPageService {
                                                 (com.fasterxml.jackson.databind.node.ObjectNode) b.publicContent(),
                                                 pictureVersions)
                                         : b.publicContent(),
-                                b.rowIndex() + 1, children));
+                                b.rowIndex() + 1, children, activityOfButton.get(b.id())));
             }
         }
         return new LessonViewResponse(
