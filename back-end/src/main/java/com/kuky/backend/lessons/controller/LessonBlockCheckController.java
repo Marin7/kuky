@@ -26,7 +26,7 @@ public class LessonBlockCheckController {
     @PostMapping("/{blockId}/check")
     public CheckAnswerResponse check(@PathVariable UUID blockId,
                                      @RequestBody CheckAnswerRequest request) {
-        return service.check(blockId, request.buttonId(), request.answer(), request.choice(), request.placements());
+        return service.check(blockId, request.buttonId(), request.answer(), request.placements());
     }
 
     /** Spec 070: the solution of a fill-in activity (the "3 wrong tries" gate lives in the page). */

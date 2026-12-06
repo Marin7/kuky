@@ -2,7 +2,6 @@ import { useMemo } from "react";
 import {
   fillAnswerActions,
   groupIntoRows,
-  trueFalseChecker,
   type PageBlock,
 } from "@/lib/pageBlocks";
 import { GroupBlockFrame } from "./GroupBlockView";
@@ -17,7 +16,6 @@ import { LinkedDragDropBlockView } from "./LinkedDragDropBlockView";
 import { LinkedItemButton } from "./LinkedItemButton";
 import { LinkedTargetBox } from "./LinkedTargetBox";
 import { FillAnswerBlockView } from "./FillAnswerBlockView";
-import { TrueFalseBlockView } from "./TrueFalseBlockView";
 import { ImageBlockView } from "./ImageBlockView";
 import { TextInputBlockView } from "./TextInputBlockView";
 import { RichTextDocument } from "./RichTextDocument";
@@ -97,15 +95,6 @@ export function BlockView({ block }: { block: PageBlock }) {
         content={block.content}
         check={actions.check}
         reveal={actions.reveal}
-      />
-    );
-  }
-  if (block.type === "TRUE_FALSE") {
-    // Public content is checked by the server; admin content (builder) is checked locally.
-    return (
-      <TrueFalseBlockView
-        content={block.content}
-        check={trueFalseChecker(block.id, block.content)}
       />
     );
   }

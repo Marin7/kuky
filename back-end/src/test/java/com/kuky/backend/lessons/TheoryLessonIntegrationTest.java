@@ -156,7 +156,7 @@ class TheoryLessonIntegrationTest extends AbstractIntegrationTest {
         String group = id(create(blocksUrl(page), block("GROUP", "{}", null)));
         create(blocksUrl(page), block("TEXT", DOC, null));
         create(blocksUrl(page), block("TEXT", DOC, group));
-        for (String type : List.of("BUTTON", "TEXT_INPUT", "ACTIVITY", "FILL_ANSWER", "TRUE_FALSE",
+        for (String type : List.of("BUTTON", "TEXT_INPUT", "ACTIVITY", "FILL_ANSWER",
                 "DRAG_DROP_LINKED")) {
             mvc.perform(post(blocksUrl(page)).with(admin).contentType(MediaType.APPLICATION_JSON)
                             .content(block(type, "{}", null)))

@@ -213,40 +213,6 @@ export interface FillAnswerBlock {
   content: FillAnswerPublicContent;
 }
 
-// True/false blocks (spec 071): a top-level, childless activity where the visitor picks Verdadero or
-// Falso. The limits mirror the server's TrueFalseContent.java — keep identical. The public lesson JSON
-// carries only `prompt`; `correct` and `explanation` exist only in admin responses (the server checks,
-// see checkTrueFalse), and a block the teacher has not marked true or false (`correct: null`) is not
-// delivered to visitors at all.
-export const TRUE_FALSE_PROMPT_MAX_LENGTH = 300;
-export const TRUE_FALSE_EXPLANATION_MAX_LENGTH = 300;
-
-export interface TrueFalsePublicContent {
-  prompt: string;
-  /** Admin only — never present in public lesson data. `null` = draft. */
-  correct?: boolean | null;
-  /** Admin only — never present in public lesson data. */
-  explanation?: string;
-}
-
-export interface TrueFalseContent extends TrueFalsePublicContent {
-  correct: boolean | null;
-  explanation: string;
-}
-
-export const DEFAULT_TRUE_FALSE: TrueFalseContent = {
-  prompt: "Afirmación",
-  correct: null,
-  explanation: "",
-};
-
-export interface TrueFalseBlock {
-  id: string;
-  type: "TRUE_FALSE";
-  row: number;
-  content: TrueFalsePublicContent;
-}
-
 /** The item placed in each target (`null` = empty), in target order. */
 export type DragDropPlacements = (string | null)[];
 
@@ -328,7 +294,6 @@ export type PageBlock =
   | GroupBlock
   | ActivityBlock
   | FillAnswerBlock
-  | TrueFalseBlock
   | LinkedDragDropBlock;
 
 interface AdminBlockFields {
@@ -354,8 +319,6 @@ export type AdminActivityBlock = Omit<ActivityBlock, "content"> &
   AdminBlockFields & { content: ActivityContent };
 export type AdminFillAnswerBlock = Omit<FillAnswerBlock, "content"> &
   AdminBlockFields & { content: FillAnswerContent };
-export type AdminTrueFalseBlock = Omit<TrueFalseBlock, "content"> &
-  AdminBlockFields & { content: TrueFalseContent };
 export type AdminLinkedDragDropBlock = Omit<LinkedDragDropBlock, "content"> &
   AdminBlockFields & { content: LinkedDragDropContent };
 export type AdminPageBlock =
@@ -363,7 +326,6 @@ export type AdminPageBlock =
   | AdminGroupBlock
   | AdminActivityBlock
   | AdminFillAnswerBlock
-  | AdminTrueFalseBlock
   | AdminLinkedDragDropBlock;
 
 /** Same rule as the server's RichTextDocument.isSafeHref. */
@@ -668,50 +630,6 @@ export const saveLayout = (
     method: "PUT",
     body: JSON.stringify({ rows, groups }),
   });
-
-/** Appends a true/false activity (no correct value yet — a draft visitors do not see). */
-export const createTrueFalseBlock = (
-  pageId: string,
-  content: TrueFalseContent = DEFAULT_TRUE_FALSE,
-) =>
-  apiCall<AdminTrueFalseBlock>(`/admin/lesson-pages/${pageId}/blocks`, {
-    method: "POST",
-    body: JSON.stringify({ type: "TRUE_FALSE", content }),
-  });
-
-export const updateTrueFalseBlock = (id: string, content: TrueFalseContent) =>
-  apiCall<AdminTrueFalseBlock>(`/admin/lesson-page-blocks/${id}`, {
-    method: "PUT",
-    body: JSON.stringify({ content }),
-  });
-
-/** Asks the server whether the choice is right; a wrong choice reveals nothing else. */
-export const checkTrueFalse = (blockId: string, choice: boolean) =>
-  apiCall<ActivityAnswerResult>(`/lesson-page-blocks/${blockId}/check`, {
-    method: "POST",
-    body: JSON.stringify({ choice }),
-  });
-
-/**
- * The check for a true/false activity: against the server for public content, or locally when the
- * content carries `correct` (admin content, i.e. the builder preview — no request).
- */
-export function trueFalseChecker(
-  blockId: string,
-  content: TrueFalsePublicContent,
-): (choice: boolean) => Promise<ActivityAnswerResult> {
-  if (!("correct" in content)) {
-    return (choice) => checkTrueFalse(blockId, choice);
-  }
-  const explanation = content.explanation ?? "";
-  const withExplanation = explanation ? { explanation } : {};
-  return (choice) =>
-    Promise.resolve(
-      content.correct === choice
-        ? { correct: true, ...withExplanation }
-        : { correct: false },
-    );
-}
 
 /** Appends a linked drag-and-drop activity (an empty draft — visitors do not see it yet). */
 export const createLinkedDragDropBlock = (

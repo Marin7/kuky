@@ -50,18 +50,6 @@ class PageBlockPublicContentTest {
     }
 
     @Test
-    void trueFalseHidesCorrectValueAndExplanationFromThePublic_butNotFromAdmins() throws Exception {
-        PageBlock b = block("TRUE_FALSE",
-                "{\"prompt\":\"Madrid es la capital\",\"correct\":false,\"explanation\":\"porque\"}");
-        JsonNode pub = b.publicContent();
-        assertEquals(M.readTree("{\"prompt\":\"Madrid es la capital\"}"), pub);
-        assertFalse(pub.has("correct"));
-        assertFalse(pub.has("explanation"));
-        assertTrue(b.viewContent().has("correct"));
-        assertTrue(b.viewContent().has("explanation"));
-    }
-
-    @Test
     void otherTypesAreUnchanged() throws Exception {
         for (String type : new String[] {"TEXT", "BUTTON", "TEXT_INPUT", "GROUP"}) {
             PageBlock b = block(type, "{\"label\":\"x\"}");

@@ -26,7 +26,6 @@ import {
   Link2,
   ListChecks,
   PenLine,
-  ToggleLeft,
   MousePointerClick,
   TextCursorInput,
   Pencil,
@@ -46,17 +45,12 @@ import {
   createFillAnswerBlock,
   updateFillAnswerBlock,
   fillAnswerActions,
-  createTrueFalseBlock,
   createLinkedDragDropBlock,
   updateLinkedDragDropBlock,
   linkedDragDropChecker,
   linkedDragDropMissing,
   type AdminLinkedDragDropBlock,
   type LinkedDragDropContent,
-  updateTrueFalseBlock,
-  trueFalseChecker,
-  type AdminTrueFalseBlock,
-  type TrueFalseContent,
   type AdminFillAnswerBlock,
   type FillAnswerContent,
   createTextInputBlock,
@@ -140,9 +134,6 @@ import { LinkedDragDropBlockCard } from "./LinkedDragDropBlockCard";
 import { LinkedDragDropEditor } from "./LinkedDragDropEditor";
 import { LinkedDragDropPreview } from "./LinkedDragDropPreview";
 import type { LinkableBlock } from "./LinkedBlocksPicker";
-import { TrueFalseBlockCard } from "./TrueFalseBlockCard";
-import { TrueFalseEditor } from "./TrueFalseEditor";
-import { TrueFalseBlockView } from "@/components/lessons/TrueFalseBlockView";
 import { ActivityBlockView } from "@/components/lessons/ActivityBlockView";
 import { activityChecker } from "@/lib/pageBlocks";
 import { ImageBlockEditor } from "./ImageBlockEditor";
@@ -382,9 +373,6 @@ export function PageContentEditor({ pageId, onDirtyChange }: Props) {
   const addFillAnswer = () =>
     addBlock(() => createFillAnswerBlock(pageId), true);
 
-  /** Appends a draft true/false activity (not yet marked true or false) and opens it for editing. */
-  const addTrueFalse = () => addBlock(() => createTrueFalseBlock(pageId), true);
-
   /** Appends an empty linked drag-and-drop activity (nothing linked yet) and opens it for editing. */
   const addLinkedDragDrop = () =>
     addBlock(() => createLinkedDragDropBlock(pageId), true);
@@ -460,21 +448,6 @@ export function PageContentEditor({ pageId, onDirtyChange }: Props) {
     }
   };
 
-  const saveTrueFalse = async (value: TrueFalseContent) => {
-    if (!editing || editing === NEW) return;
-    setSaving(true);
-    setSaveError(null);
-    try {
-      await updateTrueFalseBlock(editing, value);
-      await load();
-      stopEditing();
-    } catch (e) {
-      setSaveError(errorMessage(e, t("pageBlocks.actionError")));
-    } finally {
-      setSaving(false);
-    }
-  };
-
   const saveFillAnswer = async (value: FillAnswerContent) => {
     if (!editing || editing === NEW) return;
     setSaving(true);
@@ -528,7 +501,6 @@ export function PageContentEditor({ pageId, onDirtyChange }: Props) {
           (b) =>
             b.type === "ACTIVITY" ||
             b.type === "FILL_ANSWER" ||
-            b.type === "TRUE_FALSE" ||
             b.type === "DRAG_DROP_LINKED",
         )
         .map((b) => b.id),
@@ -781,7 +753,6 @@ export function PageContentEditor({ pageId, onDirtyChange }: Props) {
       ...(block.type === "GROUP" ||
       block.type === "ACTIVITY" ||
       block.type === "FILL_ANSWER" ||
-      block.type === "TRUE_FALSE" ||
       block.type === "DRAG_DROP_LINKED"
         ? []
         : [
@@ -1145,35 +1116,6 @@ export function PageContentEditor({ pageId, onDirtyChange }: Props) {
     );
   };
 
-  const renderTrueFalse = (block: AdminTrueFalseBlock) => (
-    <TrueFalseBlockCard
-      prompt={block.content.prompt}
-      correct={block.content.correct}
-      explanation={block.content.explanation}
-      details={
-        editing === block.id ? (
-          <TrueFalseEditor
-            initial={block.content}
-            saving={saving}
-            error={saveError}
-            onSave={saveTrueFalse}
-            onCancel={cancelEditing}
-            onDirtyChange={handleDirty}
-          />
-        ) : undefined
-      }
-      preview={
-        block.content.correct !== null ? (
-          <TrueFalseBlockView
-            key={JSON.stringify(block.content)}
-            content={block.content}
-            check={trueFalseChecker(block.id, block.content)}
-          />
-        ) : undefined
-      }
-    />
-  );
-
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
@@ -1225,14 +1167,6 @@ export function PageContentEditor({ pageId, onDirtyChange }: Props) {
             >
               <PenLine className="mr-2 h-4 w-4" />
               {t("pageBlocks.addFillAnswer")}
-            </Button>
-            <Button
-              variant="outline"
-              onClick={() => void addTrueFalse()}
-              disabled={busy || atLimit}
-            >
-              <ToggleLeft className="mr-2 h-4 w-4" />
-              {t("pageBlocks.addTrueFalse")}
             </Button>
             <Button
               variant="outline"
@@ -1331,11 +1265,9 @@ export function PageContentEditor({ pageId, onDirtyChange }: Props) {
                           ? renderActivity(block)
                           : block.type === "FILL_ANSWER"
                             ? renderFillAnswer(block)
-                            : block.type === "TRUE_FALSE"
-                              ? renderTrueFalse(block)
-                              : block.type === "DRAG_DROP_LINKED"
-                                ? renderLinkedDragDrop(block)
-                                : renderLeafBody(block)}
+                            : block.type === "DRAG_DROP_LINKED"
+                              ? renderLinkedDragDrop(block)
+                              : renderLeafBody(block)}
                     </div>
                   ))}
                 </div>
@@ -1396,11 +1328,9 @@ export function PageContentEditor({ pageId, onDirtyChange }: Props) {
                   ? t("pageBlocks.deleteActivityTitle")
                   : toDelete?.type === "FILL_ANSWER"
                     ? t("pageBlocks.deleteFillAnswerTitle")
-                    : toDelete?.type === "TRUE_FALSE"
-                      ? t("pageBlocks.deleteTrueFalseTitle")
-                      : toDelete?.type === "DRAG_DROP_LINKED"
-                        ? t("pageBlocks.deleteLinkedDragDropTitle")
-                        : t("pageBlocks.deleteTitle")}
+                    : toDelete?.type === "DRAG_DROP_LINKED"
+                      ? t("pageBlocks.deleteLinkedDragDropTitle")
+                      : t("pageBlocks.deleteTitle")}
             </AlertDialogTitle>
             <AlertDialogDescription>
               {toDelete?.type === "GROUP"

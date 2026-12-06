@@ -218,18 +218,6 @@ class PageLayoutTest {
     }
 
     @Test
-    void trueFalseIsTopLevelOnly_neverInAGroupOrActivity() {
-        assertDoesNotThrow(() -> PageLayout.validate(List.of(List.of(a, b)), Map.of(),
-                types(a, "TRUE_FALSE", b, "TEXT")));
-        assertThrows(IllegalArgumentException.class, () -> PageLayout.validate(List.of(List.of(a)),
-                Map.of(a, List.of(List.of(b))), types(a, "GROUP", b, "TRUE_FALSE")));
-        assertThrows(IllegalArgumentException.class, () -> PageLayout.validate(List.of(List.of(a)),
-                Map.of(a, List.of(List.of(b))), types(a, "ACTIVITY", b, "TRUE_FALSE")));
-        assertThrows(IllegalArgumentException.class, () -> PageLayout.validate(List.of(List.of(a), List.of(b)),
-                Map.of(a, List.of(List.of(b))), types(a, "TRUE_FALSE", b, "TEXT")));
-    }
-
-    @Test
     void linkedDragDropIsTopLevelOnly_butItsLinkedBlocksMayBeGrouped() {
         assertDoesNotThrow(() -> PageLayout.validate(List.of(List.of(a, b)), Map.of(),
                 types(a, "DRAG_DROP_LINKED", b, "TEXT")));

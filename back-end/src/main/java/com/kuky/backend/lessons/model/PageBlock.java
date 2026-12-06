@@ -24,11 +24,11 @@ public record PageBlock(UUID id, UUID lessonPageId, String type, JsonNode conten
 
     /**
      * Content for non-teacher callers (the only accessor allowed on public paths): like
-     * {@link #viewContent()}, but an ACTIVITY, FILL_ANSWER, TRUE_FALSE or DRAG_DROP_LINKED keeps just
+     * {@link #viewContent()}, but an ACTIVITY, FILL_ANSWER or DRAG_DROP_LINKED keeps just
      * {@code prompt} — never the correct answer(s) or the explanation.
      */
     public JsonNode publicContent() {
-        if (!"ACTIVITY".equals(type) && !"FILL_ANSWER".equals(type) && !"TRUE_FALSE".equals(type)
+        if (!"ACTIVITY".equals(type) && !"FILL_ANSWER".equals(type)
                 && !"DRAG_DROP_LINKED".equals(type)) {
             return viewContent();
         }

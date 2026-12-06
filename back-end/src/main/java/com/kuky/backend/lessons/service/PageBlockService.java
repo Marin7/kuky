@@ -47,7 +47,6 @@ public class PageBlockService {
     static final String TYPE_TEXT_INPUT = "TEXT_INPUT";
     static final String TYPE_ACTIVITY = "ACTIVITY";
     static final String TYPE_FILL_ANSWER = "FILL_ANSWER";
-    static final String TYPE_TRUE_FALSE = "TRUE_FALSE";
     static final String TYPE_DRAG_DROP_LINKED = "DRAG_DROP_LINKED";
     static final String TYPE_GROUP = "GROUP";
     static final int MAX_GROUP_CHILDREN = PageLayout.MAX_GROUP_CHILDREN;
@@ -78,14 +77,11 @@ public class PageBlockService {
      * visitors cannot see yet (fewer than 2 answers, or none marked correct) is "not found".
      */
     @Transactional(readOnly = true)
-    public CheckAnswerResponse check(UUID activityId, UUID buttonId, String answer, Boolean choice,
+    public CheckAnswerResponse check(UUID activityId, UUID buttonId, String answer,
                                       List<String> placements) {
         PageBlock activity = blocks.findById(activityId).orElseThrow(PageBlockNotFoundException::new);
         if (TYPE_FILL_ANSWER.equals(activity.type())) {
             return checkTyped(activity, answer);
-        }
-        if (TYPE_TRUE_FALSE.equals(activity.type())) {
-            return checkChoice(activity, choice);
         }
         if (TYPE_DRAG_DROP_LINKED.equals(activity.type())) {
             return checkLinkedPlacements(activity, placements);
@@ -123,20 +119,6 @@ public class PageBlockService {
         return new CheckAnswerResponse(true, explanation.isEmpty() ? null : explanation);
     }
 
-    /** A true/false activity: right when the visitor's choice equals the stored correct value. */
-    private CheckAnswerResponse checkChoice(PageBlock block, Boolean choice) {
-        if (!TrueFalseContent.isPlayable(block.content())) {
-            throw new PageBlockNotFoundException();
-        }
-        if (choice == null) {
-            throw new IllegalArgumentException("Elige verdadero o falso.");
-        }
-        if (!TrueFalseContent.matches(block.content(), choice)) {
-            return new CheckAnswerResponse(false, null);
-        }
-        String explanation = TrueFalseContent.explanation(block.content());
-        return new CheckAnswerResponse(true, explanation.isEmpty() ? null : explanation);
-    }
 
     /**
      * A linked drag-and-drop activity (spec 075): right when every target holds one of its accepted
@@ -186,9 +168,6 @@ public class PageBlockService {
             }
         }
         JsonNode normalized = normalizeContent(type, content, true);
-        if (TYPE_TRUE_FALSE.equals(type) && parentId != null) {
-            throw new IllegalArgumentException("Una actividad de verdadero/falso solo puede estar en la página, no dentro de un grupo.");
-        }
         if (TYPE_DRAG_DROP_LINKED.equals(type)) {
             if (parentId != null) {
                 throw new IllegalArgumentException("Una actividad de arrastrar con bloques solo puede estar en la página, no dentro de un grupo.");
@@ -521,9 +500,6 @@ public class PageBlockService {
         }
         if (TYPE_FILL_ANSWER.equals(type)) {
             return FillAnswerContent.normalize(content, allowEmptyAnswers);
-        }
-        if (TYPE_TRUE_FALSE.equals(type)) {
-            return TrueFalseContent.normalize(content, allowEmptyAnswers);
         }
         if (TYPE_GROUP.equals(type)) {
             return MAPPER.createObjectNode();
