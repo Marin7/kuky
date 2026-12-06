@@ -44,7 +44,7 @@ import {
   createActivityBlock,
   createFillAnswerBlock,
   updateFillAnswerBlock,
-  fillAnswerActions,
+  fillAnswerMissing,
   createLinkedDragDropBlock,
   updateLinkedDragDropBlock,
   linkedDragDropChecker,
@@ -129,7 +129,7 @@ import { ActivityBlockCard } from "./ActivityBlockCard";
 import { ActivityDetailsEditor } from "./ActivityDetailsEditor";
 import { FillAnswerBlockCard } from "./FillAnswerBlockCard";
 import { FillAnswerEditor } from "./FillAnswerEditor";
-import { FillAnswerBlockView } from "@/components/lessons/FillAnswerBlockView";
+import { FillAnswerPreview } from "./FillAnswerPreview";
 import { LinkedDragDropBlockCard } from "./LinkedDragDropBlockCard";
 import { LinkedDragDropEditor } from "./LinkedDragDropEditor";
 import { LinkedDragDropPreview } from "./LinkedDragDropPreview";
@@ -246,6 +246,11 @@ export function PageContentEditor({ pageId, onDirtyChange }: Props) {
     ),
   );
   /** Every text box of the page (top level and inside groups): the pool linked drag-and-drop targets come from. */
+  const pageTextInputBlocks = blocks.flatMap((b) =>
+    (b.type === "GROUP" ? b.children : [b]).flatMap((c) =>
+      c.type === "TEXT_INPUT" ? [c] : [],
+    ),
+  );
   const pageTextInputs: LinkableBlock[] = blocks.flatMap((b) =>
     (b.type === "GROUP" ? b.children : [b]).flatMap((c) =>
       c.type === "TEXT_INPUT"
@@ -646,9 +651,11 @@ export function PageContentEditor({ pageId, onDirtyChange }: Props) {
                 <span className="rounded bg-blue-100 px-1.5 py-0.5 font-semibold text-blue-800 dark:bg-blue-950 dark:text-blue-200">
                   {block.activityRole === "ITEM"
                     ? t("pageBlocks.linkedDragDropItemBadge")
-                    : block.activityRole === "TARGET"
-                      ? t("pageBlocks.linkedDragDropTargetBadge")
-                      : t("pageBlocks.activityLinkedBadge")}
+                    : block.activityRole === "INPUT"
+                      ? t("pageBlocks.fillAnswerInputBadge")
+                      : block.activityRole === "TARGET"
+                        ? t("pageBlocks.linkedDragDropTargetBadge")
+                        : t("pageBlocks.activityLinkedBadge")}
                 </span>
                 <span className="text-muted-foreground">
                   {activityName(block.activityId)}
@@ -1026,34 +1033,47 @@ export function PageContentEditor({ pageId, onDirtyChange }: Props) {
     );
   };
 
-  const renderFillAnswer = (block: AdminFillAnswerBlock) => (
-    <FillAnswerBlockCard
-      prompt={block.content.prompt}
-      answers={block.content.answers}
-      explanation={block.content.explanation}
-      details={
-        editing === block.id ? (
-          <FillAnswerEditor
-            initial={block.content}
-            saving={saving}
-            error={saveError}
-            onSave={saveFillAnswer}
-            onCancel={cancelEditing}
-            onDirtyChange={handleDirty}
-          />
-        ) : undefined
-      }
-      preview={
-        block.content.answers.length > 0 ? (
-          <FillAnswerBlockView
-            key={JSON.stringify(block.content)}
-            content={block.content}
-            {...fillAnswerActions(block.id, block.content)}
-          />
-        ) : undefined
-      }
-    />
-  );
+  const renderFillAnswer = (block: AdminFillAnswerBlock) => {
+    const input = pageTextInputBlocks.find(
+      (b) => b.id === block.content.inputId,
+    );
+    const missing = fillAnswerMissing(
+      block.content,
+      new Set(pageTextInputBlocks.map((b) => b.id)),
+    );
+    return (
+      <FillAnswerBlockCard
+        prompt={block.content.prompt}
+        inputLabel={input ? input.content.label : null}
+        answers={block.content.answers}
+        explanation={block.content.explanation}
+        details={
+          editing === block.id ? (
+            <FillAnswerEditor
+              activityId={block.id}
+              textInputs={pageTextInputs}
+              initial={block.content}
+              saving={saving}
+              error={saveError}
+              onSave={saveFillAnswer}
+              onCancel={cancelEditing}
+              onDirtyChange={handleDirty}
+            />
+          ) : undefined
+        }
+        preview={
+          missing.length === 0 && input ? (
+            <FillAnswerPreview
+              key={JSON.stringify(block.content)}
+              activityId={block.id}
+              content={block.content}
+              input={input.content}
+            />
+          ) : undefined
+        }
+      />
+    );
+  };
 
   const renderLinkedDragDrop = (block: AdminLinkedDragDropBlock) => {
     const buttonsById = new Map(

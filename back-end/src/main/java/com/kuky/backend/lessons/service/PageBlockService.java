@@ -106,7 +106,7 @@ public class PageBlockService {
 
     /** A fill-in activity: right when the typed text matches an accepted answer. */
     private CheckAnswerResponse checkTyped(PageBlock block, String answer) {
-        if (!FillAnswerContent.isPlayable(block.content())) {
+        if (!FillAnswerContent.isPlayable(block.content(), blocks.findByPage(block.lessonPageId()))) {
             throw new PageBlockNotFoundException();
         }
         if (answer == null) {
@@ -147,7 +147,8 @@ public class PageBlockService {
     @Transactional(readOnly = true)
     public RevealAnswerResponse reveal(UUID blockId) {
         PageBlock block = blocks.findById(blockId).orElseThrow(PageBlockNotFoundException::new);
-        if (!TYPE_FILL_ANSWER.equals(block.type()) || !FillAnswerContent.isPlayable(block.content())) {
+        if (!TYPE_FILL_ANSWER.equals(block.type())
+                || !FillAnswerContent.isPlayable(block.content(), blocks.findByPage(block.lessonPageId()))) {
             throw new PageBlockNotFoundException();
         }
         String explanation = FillAnswerContent.explanation(block.content());
@@ -176,6 +177,9 @@ public class PageBlockService {
         }
         if (TYPE_FILL_ANSWER.equals(type) && parentId != null) {
             throw new IllegalArgumentException("Una actividad de completar solo puede estar en la página, no dentro de un grupo.");
+        }
+        if (TYPE_FILL_ANSWER.equals(type)) {
+            requireLinks(pageId, null, type, normalized);
         }
         if (TYPE_ACTIVITY.equals(type)) {
             if (parentId != null) {
@@ -227,7 +231,8 @@ public class PageBlockService {
             images.findById(imageId).orElseThrow(LessonImageNotFoundException::new);
         }
         JsonNode normalized = normalizeContent(block.type(), content, false);
-        if (TYPE_ACTIVITY.equals(block.type()) || TYPE_DRAG_DROP_LINKED.equals(block.type())) {
+        if (TYPE_ACTIVITY.equals(block.type()) || TYPE_DRAG_DROP_LINKED.equals(block.type())
+                || TYPE_FILL_ANSWER.equals(block.type())) {
             requireLinks(block.lessonPageId(), id, block.type(), normalized);
         }
         blocks.updateContent(id, normalized);
@@ -354,9 +359,13 @@ public class PageBlockService {
             byId.put(b.id(), b);
         }
         boolean linkedDrag = TYPE_DRAG_DROP_LINKED.equals(type);
-        List<UUID> buttons = linkedDrag ? LinkedDragDropContent.itemIds(normalized)
+        boolean fill = TYPE_FILL_ANSWER.equals(type);
+        List<UUID> buttons = fill ? List.of()
+                : linkedDrag ? LinkedDragDropContent.itemIds(normalized)
                 : ActivityContent.answerIds(normalized);
-        List<UUID> textInputs = linkedDrag ? LinkedDragDropContent.targetIds(normalized) : List.of();
+        UUID fillInput = fill ? FillAnswerContent.inputId(normalized) : null;
+        List<UUID> textInputs = fill ? (fillInput == null ? List.of() : List.of(fillInput))
+                : linkedDrag ? LinkedDragDropContent.targetIds(normalized) : List.of();
         for (UUID id : buttons) {
             PageBlock b = byId.get(id);
             if (b == null || !TYPE_BUTTON.equals(b.type())) {
@@ -368,7 +377,9 @@ public class PageBlockService {
         for (UUID id : textInputs) {
             PageBlock b = byId.get(id);
             if (b == null || !TYPE_TEXT_INPUT.equals(b.type())) {
-                throw new IllegalArgumentException("Un destino debe ser un cuadro de texto de esta página.");
+                throw new IllegalArgumentException(fill
+                        ? "La casilla de respuesta debe ser un cuadro de texto de esta página."
+                        : "Un destino debe ser un cuadro de texto de esta página.");
             }
         }
         Set<UUID> mine = new java.util.HashSet<>(buttons);
@@ -381,14 +392,17 @@ public class PageBlockService {
                     : TYPE_DRAG_DROP_LINKED.equals(other.type())
                             ? concat(LinkedDragDropContent.itemIds(other.content()),
                                     LinkedDragDropContent.targetIds(other.content()))
-                            : List.of();
+                            : TYPE_FILL_ANSWER.equals(other.type())
+                                    ? (FillAnswerContent.inputId(other.content()) == null ? List.<UUID>of()
+                                            : List.of(FillAnswerContent.inputId(other.content())))
+                                    : List.<UUID>of();
             if (theirs.stream().anyMatch(mine::contains)) {
-                throw new IllegalArgumentException(linkedDrag
+                throw new IllegalArgumentException(linkedDrag || fill
                         ? "Un bloque ya forma parte de otra actividad."
                         : "Un botón ya es respuesta de otra actividad.");
             }
         }
-        if (!linkedDrag) {
+        if (!linkedDrag && !fill) {
             UUID correct = ActivityContent.correctButtonId(normalized);
             if (correct != null && !buttons.contains(correct)) {
                 throw new IllegalArgumentException(
@@ -417,6 +431,13 @@ public class PageBlockService {
                         LinkedDragDropContent.targetIds(b.content()));
                 if (linked.stream().anyMatch(removed::contains)) {
                     blocks.updateContent(b.id(), LinkedDragDropContent.without(b.content(), removed));
+                }
+                continue;
+            }
+            if (TYPE_FILL_ANSWER.equals(b.type())) {
+                JsonNode cleared = FillAnswerContent.without(b.content(), removed);
+                if (cleared != b.content()) {
+                    blocks.updateContent(b.id(), cleared);
                 }
                 continue;
             }

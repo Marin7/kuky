@@ -4,15 +4,19 @@ import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.node.ArrayNode;
 import com.fasterxml.jackson.databind.node.ObjectNode;
+import com.kuky.backend.lessons.model.PageBlock;
 
 import java.text.Normalizer;
+import java.util.Collection;
 import java.util.HashSet;
 import java.util.Locale;
 import java.util.Set;
+import java.util.UUID;
 
 /**
  * Whitelist normalizer and matcher for FILL_ANSWER block content:
- * {@code {prompt, answers, explanation}}. The visitor types an answer; it is right when it equals one
+ * {@code {prompt, inputId, answers, explanation}} (spec 076: the box visitors type in is an existing
+ * TEXT_INPUT block of the page, linked through {@code inputId}). The visitor types an answer; it is right when it equals one
  * of the accepted answers after {@link #matchKey}: trimmed, whitespace runs collapsed, Unicode NFC,
  * lower-cased. Accents and punctuation are significant. Pure (no Spring).
  *
@@ -33,7 +37,7 @@ public final class FillAnswerContent {
     private FillAnswerContent() {}
 
     /**
-     * Returns exactly {@code {prompt, answers, explanation}}; anything invalid is a 422. Zero answers
+     * Returns exactly {@code {prompt, inputId, answers, explanation}}; anything invalid is a 422. Zero answers
      * are accepted only when {@code allowEmptyAnswers} (the freshly created draft).
      */
     public static JsonNode normalize(JsonNode content, boolean allowEmptyAnswers) {
@@ -41,9 +45,6 @@ public final class FillAnswerContent {
             throw new IllegalArgumentException("El contenido de la actividad no es válido.");
         }
         String prompt = clean(text(content, "prompt"));
-        if (prompt.isEmpty()) {
-            throw new IllegalArgumentException("La pregunta no puede estar vacía.");
-        }
         if (prompt.length() > MAX_PROMPT_LENGTH) {
             throw new IllegalArgumentException(
                     "La pregunta no puede superar los " + MAX_PROMPT_LENGTH + " caracteres.");
@@ -89,8 +90,25 @@ public final class FillAnswerContent {
         if (answers.isEmpty() && !allowEmptyAnswers) {
             throw new IllegalArgumentException("Añade al menos una respuesta aceptada.");
         }
+        JsonNode rawInput = content.get("inputId");
+        UUID inputId = null;
+        if (rawInput != null && !rawInput.isNull()) {
+            if (!rawInput.isTextual()) {
+                throw new IllegalArgumentException("El cuadro de texto vinculado no es válido.");
+            }
+            try {
+                inputId = UUID.fromString(rawInput.asText());
+            } catch (IllegalArgumentException e) {
+                throw new IllegalArgumentException("El cuadro de texto vinculado no es válido.");
+            }
+        }
         ObjectNode node = MAPPER.createObjectNode();
         node.put("prompt", prompt);
+        if (inputId == null) {
+            node.putNull("inputId");
+        } else {
+            node.put("inputId", inputId.toString());
+        }
         node.set("answers", answers);
         node.put("explanation", explanation);
         return node;
@@ -130,9 +148,51 @@ public final class FillAnswerContent {
         return stored.path("explanation").asText("");
     }
 
-    /** Visitors can play it once it has at least one accepted answer. */
-    public static boolean isPlayable(JsonNode stored) {
-        return stored != null && stored.path("answers").isArray() && !stored.path("answers").isEmpty();
+    /** The linked TEXT_INPUT block's id, or {@code null} when none is linked (a draft). */
+    public static UUID inputId(JsonNode stored) {
+        JsonNode value = stored == null ? null : stored.get("inputId");
+        if (value == null || !value.isTextual()) {
+            return null;
+        }
+        try {
+            return UUID.fromString(value.asText());
+        } catch (IllegalArgumentException e) {
+            return null;
+        }
+    }
+
+    /** The linked input if it still exists on the page as a TEXT_INPUT, else {@code null}. */
+    public static UUID existingInput(JsonNode stored, Collection<PageBlock> pageBlocks) {
+        UUID id = inputId(stored);
+        if (id == null) {
+            return null;
+        }
+        for (PageBlock b : pageBlocks) {
+            if (id.equals(b.id()) && "TEXT_INPUT".equals(b.type())) {
+                return id;
+            }
+        }
+        return null;
+    }
+
+    /** The content with the link cleared when {@code removed} contains the linked input. */
+    public static JsonNode without(JsonNode stored, Set<UUID> removed) {
+        UUID id = inputId(stored);
+        if (id == null || !removed.contains(id)) {
+            return stored;
+        }
+        ObjectNode node = ((ObjectNode) stored).deepCopy();
+        node.putNull("inputId");
+        return node;
+    }
+
+    /**
+     * Visitors can play it once it has at least one accepted answer and its linked input still
+     * exists on the page.
+     */
+    public static boolean isPlayable(JsonNode stored, Collection<PageBlock> pageBlocks) {
+        return stored != null && stored.path("answers").isArray() && !stored.path("answers").isEmpty()
+                && existingInput(stored, pageBlocks) != null;
     }
 
     private static String text(JsonNode content, String field) {

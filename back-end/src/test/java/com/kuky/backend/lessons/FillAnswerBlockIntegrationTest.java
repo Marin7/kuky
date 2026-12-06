@@ -97,9 +97,17 @@ class FillAnswerBlockIntegrationTest extends AbstractIntegrationTest {
         return n == null ? 0 : n;
     }
 
-    /** A playable block "Yo ___ estudiante" accepting soy / fui, explanation "Verbo ser." */
+    /** A text box plus a fill-in activity linked to it (accepted answers as given). */
+    private String fillLinked(String page, String prompt, String answersJson, String explanation) throws Exception {
+        String input = id(create(blocksUrl(page), "{\"type\":\"TEXT_INPUT\",\"content\":{\"label\":\"\"}}"));
+        return id(create(blocksUrl(page), "{\"type\":\"FILL_ANSWER\",\"content\":{\"prompt\":\"" + prompt
+                + "\",\"inputId\":\"" + input + "\",\"answers\":" + answersJson + ",\"explanation\":\""
+                + explanation + "\"}}"));
+    }
+
+    /** A playable activity "Yo ___ estudiante" accepting soy / fui, explanation "Verbo ser." */
     private String playable(String page) throws Exception {
-        return id(create(blocksUrl(page), fillBody("Yo ___ estudiante", "[\"soy\",\"fui\"]", "Verbo ser.")));
+        return fillLinked(page, "Yo ___ estudiante", "[\"soy\",\"fui\"]", "Verbo ser.");
     }
 
     private String check(String block, String json) throws Exception {
@@ -132,7 +140,7 @@ class FillAnswerBlockIntegrationTest extends AbstractIntegrationTest {
                 .andExpect(jsonPath("$.content.answers.length()").value(2))
                 .andExpect(jsonPath("$.content.answers[0]").value("soy"));
         for (String bad : new String[] {
-                content("", "[\"a\"]", ""), content("P", "[]", ""),
+                content("P", "[]", ""),
                 content("P", "[\"a\",\"b\",\"c\",\"d\",\"e\",\"f\"]", ""),
                 content("P", "[\"" + "x".repeat(101) + "\"]", ""),
                 content("P", "[\"a\"]", "x".repeat(301))}) {
@@ -165,13 +173,14 @@ class FillAnswerBlockIntegrationTest extends AbstractIntegrationTest {
         String page = firstPage()[1];
         String group = id(create(blocksUrl(page), "{\"type\":\"GROUP\",\"content\":{}}"));
         String fill = playable(page);
+        String input = jdbc.queryForObject("SELECT id::text FROM lesson_page_blocks WHERE type = 'TEXT_INPUT' AND lesson_page_id = ?::uuid", String.class, page);
         mvc.perform(put("/api/v1/admin/lesson-pages/" + page + "/blocks/layout").with(admin)
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"rows\":[[\"" + group + "\"]],\"groups\":{\"" + group + "\":[[\"" + fill + "\"]]}}"))
+                        .content("{\"rows\":[[\"" + group + "\"],[\"" + input + "\"]],\"groups\":{\"" + group + "\":[[\"" + fill + "\"]]}}"))
                 .andExpect(status().isUnprocessableEntity());
         mvc.perform(put("/api/v1/admin/lesson-pages/" + page + "/blocks/layout").with(admin)
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"rows\":[[\"" + fill + "\",\"" + group + "\"]],\"groups\":{}}"))
+                        .content("{\"rows\":[[\"" + fill + "\",\"" + group + "\",\"" + input + "\"]],\"groups\":{}}"))
                 .andExpect(status().isOk());
     }
 
@@ -180,7 +189,7 @@ class FillAnswerBlockIntegrationTest extends AbstractIntegrationTest {
         String page = firstPage()[1];
         String fill = playable(page);
         mvc.perform(delete("/api/v1/admin/lesson-page-blocks/" + fill).with(admin)).andExpect(status().isNoContent());
-        assertEquals(0, blockRows(page));
+        assertEquals(1, blockRows(page)); // the linked text box stays
     }
 
     @Test
@@ -208,11 +217,13 @@ class FillAnswerBlockIntegrationTest extends AbstractIntegrationTest {
         create(blocksUrl(lp[1]), fillBody("Borrador ___", "[]", ""));
         mvc.perform(get("/api/v1/lessons/" + lp[0]))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.pages[0].blocks.length()").value(1))
-                .andExpect(jsonPath("$.pages[0].blocks[0].type").value("FILL_ANSWER"))
-                .andExpect(jsonPath("$.pages[0].blocks[0].content.prompt").value("Yo ___ estudiante"))
-                .andExpect(jsonPath("$.pages[0].blocks[0].content.answers").doesNotExist())
-                .andExpect(jsonPath("$.pages[0].blocks[0].content.explanation").doesNotExist());
+                .andExpect(jsonPath("$.pages[0].blocks.length()").value(2))
+                .andExpect(jsonPath("$.pages[0].blocks[0].type").value("TEXT_INPUT"))
+                .andExpect(jsonPath("$.pages[0].blocks[0].activityRole").value("INPUT"))
+                .andExpect(jsonPath("$.pages[0].blocks[1].type").value("FILL_ANSWER"))
+                .andExpect(jsonPath("$.pages[0].blocks[1].content.prompt").value("Yo ___ estudiante"))
+                .andExpect(jsonPath("$.pages[0].blocks[1].content.answers").doesNotExist())
+                .andExpect(jsonPath("$.pages[0].blocks[1].content.explanation").doesNotExist());
     }
 
     @Test
@@ -235,7 +246,7 @@ class FillAnswerBlockIntegrationTest extends AbstractIntegrationTest {
     @Test
     void check_accentsMustMatch() throws Exception {
         String page = firstPage()[1];
-        String fill = id(create(blocksUrl(page), fillBody("¿Dónde ___ Ana?", "[\"está\"]", "")));
+        String fill = fillLinked(page, "¿Dónde ___ Ana?", "[\"está\"]", "");
         assertEquals("{\"correct\":true}", check(fill, "{\"answer\":\"ESTÁ\"}"));
         assertEquals("{\"correct\":false}", check(fill, "{\"answer\":\"esta\"}"));
     }
@@ -278,7 +289,7 @@ class FillAnswerBlockIntegrationTest extends AbstractIntegrationTest {
 
     @Test
     void reveal_omitsAnEmptyExplanation() throws Exception {
-        String fill = id(create(blocksUrl(firstPage()[1]), fillBody("P ___", "[\"a\"]", "")));
+        String fill = fillLinked(firstPage()[1], "P ___", "[\"a\"]", "");
         assertEquals("{\"answer\":\"a\"}",
                 mvc.perform(post("/api/v1/lesson-page-blocks/" + fill + "/reveal"))
                         .andReturn().getResponse().getContentAsString());
@@ -292,7 +303,79 @@ class FillAnswerBlockIntegrationTest extends AbstractIntegrationTest {
         check(fill, "{\"answer\":\"soy\"}");
         mvc.perform(post("/api/v1/lesson-page-blocks/" + fill + "/reveal"));
         assertEquals(before, jdbc.queryForObject("SELECT count(*) FROM lesson_page_blocks", Integer.class));
-        assertTrue(blockRows(page) == 1);
+        assertTrue(blockRows(page) == 2);
         assertFalse(check(fill, "{\"answer\":\"no\"}").contains("soy"));
+    }
+
+    // ---- Spec 076: the answer box is a linked TEXT_INPUT block ----------------------------
+
+    private String adminPut(String block, String content) throws Exception {
+        return mvc.perform(put("/api/v1/admin/lesson-page-blocks/" + block).with(admin)
+                        .contentType(MediaType.APPLICATION_JSON).content("{\"content\":" + content + "}"))
+                .andReturn().getResponse().getContentAsString();
+    }
+
+    @Test
+    void emptyPromptIsAllowed_andAnUnlinkedActivityIsHiddenFromVisitors() throws Exception {
+        String[] lp = firstPage();
+        String input = id(create(blocksUrl(lp[1]), "{\"type\":\"TEXT_INPUT\",\"content\":{\"label\":\"\"}}"));
+        String fill = id(create(blocksUrl(lp[1]), fillBody("", "[\"a\"]", "")));
+        mvc.perform(get("/api/v1/lessons/" + lp[0]))
+                .andExpect(jsonPath("$.pages[0].blocks.length()").value(1))
+                .andExpect(jsonPath("$.pages[0].blocks[0].id").value(input))
+                .andExpect(jsonPath("$.pages[0].blocks[0].activityId").doesNotExist());
+        mvc.perform(post("/api/v1/lesson-page-blocks/" + fill + "/check")
+                        .contentType(MediaType.APPLICATION_JSON).content("{\"answer\":\"a\"}"))
+                .andExpect(status().isNotFound());
+    }
+
+    @Test
+    void linking_requiresATextInputOfThePage_notUsedByAnotherActivity() throws Exception {
+        String page = firstPage()[1];
+        String button = id(create(blocksUrl(page),
+                "{\"type\":\"BUTTON\",\"content\":{\"label\":\"x\",\"color\":\"primary\",\"size\":\"MEDIUM\"}}"));
+        String fill = id(create(blocksUrl(page), fillBody("P", "[\"a\"]", "")));
+        String withButton = "{\"prompt\":\"P\",\"inputId\":\"" + button + "\",\"answers\":[\"a\"],\"explanation\":\"\"}";
+        mvc.perform(put("/api/v1/admin/lesson-page-blocks/" + fill).with(admin)
+                        .contentType(MediaType.APPLICATION_JSON).content("{\"content\":" + withButton + "}"))
+                .andExpect(status().isUnprocessableEntity());
+        String other = playable(page);
+        String taken = jdbc.queryForObject("SELECT content->>'inputId' FROM lesson_page_blocks WHERE id = ?::uuid",
+                String.class, other);
+        String withTaken = "{\"prompt\":\"P\",\"inputId\":\"" + taken + "\",\"answers\":[\"a\"],\"explanation\":\"\"}";
+        mvc.perform(put("/api/v1/admin/lesson-page-blocks/" + fill).with(admin)
+                        .contentType(MediaType.APPLICATION_JSON).content("{\"content\":" + withTaken + "}"))
+                .andExpect(status().isUnprocessableEntity());
+        String unknown = "{\"prompt\":\"P\",\"inputId\":\"" + java.util.UUID.randomUUID()
+                + "\",\"answers\":[\"a\"],\"explanation\":\"\"}";
+        mvc.perform(put("/api/v1/admin/lesson-page-blocks/" + fill).with(admin)
+                        .contentType(MediaType.APPLICATION_JSON).content("{\"content\":" + unknown + "}"))
+                .andExpect(status().isUnprocessableEntity());
+    }
+
+    @Test
+    void deletingTheLinkedInput_unlinksTheActivity_andMakesItNonPlayable() throws Exception {
+        String page = firstPage()[1];
+        String fill = playable(page);
+        String input = jdbc.queryForObject("SELECT content->>'inputId' FROM lesson_page_blocks WHERE id = ?::uuid",
+                String.class, fill);
+        mvc.perform(delete("/api/v1/admin/lesson-page-blocks/" + input).with(admin))
+                .andExpect(status().isNoContent());
+        mvc.perform(get(blocksUrl(page)).with(admin))
+                .andExpect(jsonPath("$[0].id").value(fill))
+                .andExpect(jsonPath("$[0].content.inputId").value((Object) null));
+        mvc.perform(post("/api/v1/lesson-page-blocks/" + fill + "/check")
+                        .contentType(MediaType.APPLICATION_JSON).content("{\"answer\":\"soy\"}"))
+                .andExpect(status().isNotFound());
+    }
+
+    @Test
+    void adminResponse_tagsTheLinkedInputWithItsActivity() throws Exception {
+        String page = firstPage()[1];
+        String fill = playable(page);
+        mvc.perform(get(blocksUrl(page)).with(admin))
+                .andExpect(jsonPath("$[0].type").value("TEXT_INPUT"))
+                .andExpect(jsonPath("$[0].activityId").value(fill))
+                .andExpect(jsonPath("$[0].activityRole").value("INPUT"));
     }
 }

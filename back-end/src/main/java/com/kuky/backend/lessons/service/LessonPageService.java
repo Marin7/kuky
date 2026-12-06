@@ -82,6 +82,14 @@ public class LessonPageService {
                 } else {
                     hiddenActivities.add(b.id());
                 }
+            } else if ("FILL_ANSWER".equals(b.type())) {
+                UUID input = FillAnswerContent.existingInput(b.content(), all);
+                if (input != null && FillAnswerContent.isPlayable(b.content(), all)) {
+                    activityOfButton.putIfAbsent(input, b.id());
+                    roleOf.putIfAbsent(input, "INPUT");
+                } else {
+                    hiddenActivities.add(b.id());
+                }
             } else if ("DRAG_DROP_LINKED".equals(b.type())) {
                 java.util.List<PageBlock> samePage = pageBlocks.stream()
                         .filter(o -> o.lessonPageId().equals(b.lessonPageId())).toList();
@@ -113,10 +121,6 @@ public class LessonPageService {
             if (b.parentBlockId() == null) {
                 // An activity visitors cannot play yet (under 2 answers, or none marked correct) is hidden.
                 if (hiddenActivities.contains(b.id())) {
-                    continue;
-                }
-                // Same for a fill-in activity with no accepted answer yet.
-                if ("FILL_ANSWER".equals(b.type()) && !FillAnswerContent.isPlayable(b.content())) {
                     continue;
                 }
                 List<PageBlockResponse> children = "GROUP".equals(b.type())

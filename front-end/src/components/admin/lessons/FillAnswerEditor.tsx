@@ -12,8 +12,13 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
+import { LinkedBlocksPicker, type LinkableBlock } from "./LinkedBlocksPicker";
 
 interface Props {
+  /** The activity being edited. */
+  activityId: string;
+  /** Every text box of the page (top level and inside groups), for the answer-box link. */
+  textInputs: LinkableBlock[];
   initial: FillAnswerContent;
   saving: boolean;
   error: string | null;
@@ -24,6 +29,8 @@ interface Props {
 
 /** Edits a fill-in activity: the question (with an optional `___`), accepted answers, explanation. */
 export function FillAnswerEditor({
+  activityId,
+  textInputs,
   initial,
   saving,
   error,
@@ -37,12 +44,14 @@ export function FillAnswerEditor({
     initial.answers.length > 0 ? initial.answers : [""],
   );
   const [explanation, setExplanation] = useState(initial.explanation);
+  const [inputId, setInputId] = useState<string | null>(initial.inputId);
   const [problem, setProblem] = useState<string | null>(null);
 
   const cleaned = answers.map((a) => a.trim()).filter((a) => a !== "");
   const dirty =
     prompt !== initial.prompt ||
     explanation !== initial.explanation ||
+    inputId !== initial.inputId ||
     JSON.stringify(cleaned) !== JSON.stringify(initial.answers);
 
   useEffect(() => {
@@ -51,16 +60,12 @@ export function FillAnswerEditor({
   useEffect(() => () => onDirtyChange(false), [onDirtyChange]);
 
   const save = () => {
-    if (prompt.trim() === "") {
-      setProblem(t("pageBlocks.fillAnswerPromptRequired"));
-      return;
-    }
     if (cleaned.length === 0) {
       setProblem(t("pageBlocks.fillAnswerAnswersRequired"));
       return;
     }
     setProblem(null);
-    onSave({ prompt: prompt.trim(), answers: cleaned, explanation });
+    onSave({ prompt: prompt.trim(), inputId, answers: cleaned, explanation });
   };
 
   const setAnswer = (i: number, value: string) =>
@@ -87,6 +92,16 @@ export function FillAnswerEditor({
           })}
         </p>
       </div>
+      <LinkedBlocksPicker
+        activityId={activityId}
+        title={t("pageBlocks.fillAnswerInputLabel")}
+        emptyText={t("pageBlocks.fillAnswerInputEmpty")}
+        availableTitle={t("pageBlocks.fillAnswerInputAvailable")}
+        options={textInputs}
+        selectedIds={inputId ? [inputId] : []}
+        max={1}
+        onChange={(next) => setInputId(next[0] ?? null)}
+      />
       <div className="space-y-1.5">
         <Label>{t("pageBlocks.fillAnswerAnswersLabel")}</Label>
         <div className="space-y-2">

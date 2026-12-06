@@ -81,7 +81,7 @@ export const DEFAULT_BUTTON: ButtonBlockContent = {
 };
 
 /** Role of a block linked to a drag-and-drop activity (spec 075); public data tags only playable ones. */
-export type LinkRole = "ITEM" | "TARGET";
+export type LinkRole = "ITEM" | "TARGET" | "INPUT";
 
 export interface ButtonBlock {
   id: string;
@@ -175,7 +175,8 @@ export interface GroupBlock {
   children: LeafBlock[];
 }
 
-// Fill-in-the-answer blocks (spec 070): a top-level, childless activity where the visitor types the
+// Fill-in-the-answer blocks (spec 070, linked since spec 076): a top-level, childless activity whose
+// answer box is an existing TEXT_INPUT block of the page (`inputId`), anywhere in the layout. The visitor types the
 // answer. The limits and `normalizeAnswer` mirror the server's FillAnswerContent.java — keep identical.
 // The public lesson JSON carries only `prompt`; `answers` and `explanation` exist only in admin
 // responses (the server checks and reveals, see checkFillAnswer / revealFillAnswer), and a block with
@@ -196,15 +197,31 @@ export interface FillAnswerPublicContent {
 }
 
 export interface FillAnswerContent extends FillAnswerPublicContent {
+  /** The linked TEXT_INPUT block visitors type in (spec 076); `null` while none is linked. */
+  inputId: string | null;
   answers: string[];
   explanation: string;
 }
 
 export const DEFAULT_FILL_ANSWER: FillAnswerContent = {
-  prompt: "Completa: ___",
+  prompt: "",
+  inputId: null,
   answers: [],
   explanation: "",
 };
+
+/** Why a fill-in activity cannot be shown to visitors yet; empty when it is playable. */
+export function fillAnswerMissing(
+  content: FillAnswerContent,
+  textInputIds: Set<string>,
+): ("answers" | "input")[] {
+  const missing: ("answers" | "input")[] = [];
+  if (content.answers.length === 0) missing.push("answers");
+  if (content.inputId === null || !textInputIds.has(content.inputId)) {
+    missing.push("input");
+  }
+  return missing;
+}
 
 export interface FillAnswerBlock {
   id: string;
@@ -563,21 +580,6 @@ export function fillAnswerActions(
     },
     reveal: () =>
       Promise.resolve({ answer: answers[0] ?? "", ...withExplanation }),
-  };
-}
-
-/** Splits a prompt around its first `___` (the answer box); `inline` is false when there is none. */
-export function splitPrompt(prompt: string): {
-  before: string;
-  after: string;
-  inline: boolean;
-} {
-  const i = prompt.indexOf("___");
-  if (i < 0) return { before: prompt, after: "", inline: false };
-  return {
-    before: prompt.slice(0, i),
-    after: prompt.slice(i + 3),
-    inline: true,
   };
 }
 

@@ -6,6 +6,8 @@ import { GroupBlockFrame } from "@/components/lessons/GroupBlockView";
 
 interface Props {
   prompt: string;
+  /** The linked text box's label, or `null` when none is linked (or it no longer exists). */
+  inputLabel: string | null;
   answers: string[];
   explanation: string;
   /** The editor, shown instead of the read-only summary while editing. */
@@ -20,13 +22,14 @@ interface Props {
  */
 export function FillAnswerBlockCard({
   prompt,
+  inputLabel,
   answers,
   explanation,
   details,
   preview,
 }: Props) {
   const { t } = useTranslation();
-  const playable = answers.length > 0;
+  const playable = answers.length > 0 && inputLabel !== null;
   return (
     <GroupBlockFrame className="border-dashed bg-muted/40">
       <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
@@ -37,7 +40,15 @@ export function FillAnswerBlockCard({
       </p>
       {details ?? (
         <div className="space-y-1">
-          <p className="font-medium">{prompt}</p>
+          {prompt !== "" && <p className="font-medium">{prompt}</p>}
+          <p className="text-sm text-muted-foreground">
+            {t("pageBlocks.fillAnswerInputShort")}:{" "}
+            {inputLabel === null
+              ? t("pageBlocks.fillAnswerInputNone")
+              : inputLabel.trim() !== ""
+                ? inputLabel
+                : t("pageBlocks.linkedDragDropNoLabel")}
+          </p>
           {answers.length > 0 && (
             <p className="text-sm text-muted-foreground">
               {t("pageBlocks.fillAnswerAccepted")}: {answers.join(" · ")}
@@ -66,7 +77,8 @@ export function FillAnswerBlockCard({
           />
           <span>
             {t("pageBlocks.activityHidden")}{" "}
-            {t("pageBlocks.fillAnswerNeedAnswer")}
+            {answers.length === 0 && t("pageBlocks.fillAnswerNeedAnswer")}{" "}
+            {inputLabel === null && t("pageBlocks.fillAnswerNeedInput")}
           </span>
         </p>
       )}

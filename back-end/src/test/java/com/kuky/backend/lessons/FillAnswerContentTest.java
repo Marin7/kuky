@@ -7,7 +7,12 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.kuky.backend.lessons.model.PageBlock;
 import com.kuky.backend.lessons.service.FillAnswerContent;
+import java.time.Instant;
+import java.util.List;
+import java.util.Set;
+import java.util.UUID;
 import org.junit.jupiter.api.Test;
 
 class FillAnswerContentTest {
@@ -30,14 +35,14 @@ class FillAnswerContentTest {
     void validContentRoundTrips_unknownKeysDropped() throws Exception {
         JsonNode out = ok("{\"prompt\":\" Yo ___ estudiante \",\"answers\":[\"soy\",\"fui\"],"
                 + "\"explanation\":\"Verbo ser.\",\"extra\":1}");
-        assertEquals(json("{\"prompt\":\"Yo ___ estudiante\",\"answers\":[\"soy\",\"fui\"],"
+        assertEquals(json("{\"prompt\":\"Yo ___ estudiante\",\"inputId\":null,\"answers\":[\"soy\",\"fui\"],"
                 + "\"explanation\":\"Verbo ser.\"}"), out);
     }
 
     @Test
-    void promptIsRequiredAndLimited() throws Exception {
-        rejects("{\"prompt\":\"  \",\"answers\":[\"a\"]}");
-        rejects("{\"answers\":[\"a\"]}");
+    void promptIsOptionalAndLimited() throws Exception {
+        ok("{\"prompt\":\"  \",\"answers\":[\"a\"]}");
+        ok("{\"answers\":[\"a\"]}");
         ok("{\"prompt\":\"" + "x".repeat(300) + "\",\"answers\":[\"a\"]}");
         rejects("{\"prompt\":\"" + "x".repeat(301) + "\",\"answers\":[\"a\"]}");
     }
@@ -59,7 +64,7 @@ class FillAnswerContentTest {
     void emptyAnswersAllowedOnlyForTheDraft() throws Exception {
         JsonNode draft = FillAnswerContent.normalize(json("{\"prompt\":\"P\",\"answers\":[]}"), true);
         assertEquals(0, draft.get("answers").size());
-        assertFalse(FillAnswerContent.isPlayable(draft));
+        assertFalse(FillAnswerContent.isPlayable(draft, java.util.List.of()));
     }
 
     @Test
@@ -118,10 +123,37 @@ class FillAnswerContentTest {
     }
 
     @Test
-    void firstAnswerExplanationAndPlayable() throws Exception {
+    void firstAnswerAndExplanation() throws Exception {
         JsonNode c = ok("{\"prompt\":\"P\",\"answers\":[\"uno\",\"dos\"],\"explanation\":\"porque\"}");
         assertEquals("uno", FillAnswerContent.firstAnswer(c));
         assertEquals("porque", FillAnswerContent.explanation(c));
-        assertTrue(FillAnswerContent.isPlayable(c));
+    }
+
+    private static PageBlock block(UUID id, String type) {
+        return new PageBlock(id, UUID.randomUUID(), type, M.createObjectNode(), 0,
+                Instant.now(), Instant.now(), null, null, 0, null);
+    }
+
+    @Test
+    void playableNeedsAnswersAndAnExistingLinkedTextInput() throws Exception {
+        UUID input = UUID.randomUUID();
+        JsonNode c = ok("{\"prompt\":\"\",\"inputId\":\"" + input + "\",\"answers\":[\"a\"]}");
+        assertEquals(input, FillAnswerContent.inputId(c));
+        assertTrue(FillAnswerContent.isPlayable(c, List.of(block(input, "TEXT_INPUT"))));
+        assertFalse(FillAnswerContent.isPlayable(c, List.of(block(input, "BUTTON"))));
+        assertFalse(FillAnswerContent.isPlayable(c, List.of()));
+        JsonNode unlinked = ok("{\"prompt\":\"P\",\"answers\":[\"a\"]}");
+        assertEquals(null, FillAnswerContent.inputId(unlinked));
+        assertFalse(FillAnswerContent.isPlayable(unlinked, List.of(block(input, "TEXT_INPUT"))));
+    }
+
+    @Test
+    void inputIdMustBeAUuid_andWithoutClearsIt() throws Exception {
+        rejects("{\"prompt\":\"P\",\"inputId\":\"nope\",\"answers\":[\"a\"]}");
+        rejects("{\"prompt\":\"P\",\"inputId\":5,\"answers\":[\"a\"]}");
+        UUID input = UUID.randomUUID();
+        JsonNode c = ok("{\"prompt\":\"P\",\"inputId\":\"" + input + "\",\"answers\":[\"a\"]}");
+        assertEquals(null, FillAnswerContent.inputId(FillAnswerContent.without(c, Set.of(input))));
+        assertEquals(input, FillAnswerContent.inputId(FillAnswerContent.without(c, Set.of(UUID.randomUUID()))));
     }
 }

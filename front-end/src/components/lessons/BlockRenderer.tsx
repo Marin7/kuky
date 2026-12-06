@@ -16,6 +16,11 @@ import { LinkedDragDropBlockView } from "./LinkedDragDropBlockView";
 import { LinkedItemButton } from "./LinkedItemButton";
 import { LinkedTargetBox } from "./LinkedTargetBox";
 import { FillAnswerBlockView } from "./FillAnswerBlockView";
+import {
+  FillAnswerProvider,
+  useHasFillAnswerProvider,
+} from "./FillAnswerContext";
+import { LinkedAnswerBox } from "./LinkedAnswerBox";
 import { ImageBlockView } from "./ImageBlockView";
 import { TextInputBlockView } from "./TextInputBlockView";
 import { RichTextDocument } from "./RichTextDocument";
@@ -54,6 +59,8 @@ function LinkedButton({
 export function BlockView({ block }: { block: PageBlock }) {
   // Linked drag-and-drop pieces are interactive only inside the page-level provider (spec 075).
   const linked = useLinkedDragDropContext();
+  // A fill-in activity's answer box is interactive only inside the page-level provider (spec 076).
+  const fill = useHasFillAnswerProvider();
   if (block.type === "TEXT") return <RichTextDocument doc={block.content} />;
   if (block.type === "IMAGE") return <ImageBlockView content={block.content} />;
   if (block.type === "BUTTON") {
@@ -82,6 +89,14 @@ export function BlockView({ block }: { block: PageBlock }) {
         />
       );
     }
+    if (block.activityId && block.activityRole === "INPUT" && fill) {
+      return (
+        <LinkedAnswerBox
+          activityId={block.activityId}
+          content={block.content}
+        />
+      );
+    }
     return <TextInputBlockView content={block.content} />;
   }
   if (block.type === "ACTIVITY") {
@@ -92,6 +107,7 @@ export function BlockView({ block }: { block: PageBlock }) {
     const actions = fillAnswerActions(block.id, block.content);
     return (
       <FillAnswerBlockView
+        activityId={block.id}
         content={block.content}
         check={actions.check}
         reveal={actions.reveal}
@@ -143,19 +159,21 @@ export function BlockRenderer({ blocks }: { blocks: PageBlock[] }) {
   if (blocks.length === 0) return null;
   return (
     <ActivityProvider>
-      <LinkedDragDropProvider labels={labels}>
-        <div className="mt-6 space-y-6 border-t pt-6">
-          {groupIntoRows(blocks).map((row) => (
-            <div key={row[0].id} className={ROW_GRID_CLASSES[row.length]}>
-              {row.map((block) => (
-                <div key={block.id}>
-                  <BlockView block={block} />
-                </div>
-              ))}
-            </div>
-          ))}
-        </div>
-      </LinkedDragDropProvider>
+      <FillAnswerProvider>
+        <LinkedDragDropProvider labels={labels}>
+          <div className="mt-6 space-y-6 border-t pt-6">
+            {groupIntoRows(blocks).map((row) => (
+              <div key={row[0].id} className={ROW_GRID_CLASSES[row.length]}>
+                {row.map((block) => (
+                  <div key={block.id}>
+                    <BlockView block={block} />
+                  </div>
+                ))}
+              </div>
+            ))}
+          </div>
+        </LinkedDragDropProvider>
+      </FillAnswerProvider>
     </ActivityProvider>
   );
 }

@@ -9,12 +9,12 @@ import java.util.UUID;
 
 /**
  * Which blocks of a page are linked to which activity, across both kinds (spec 074 ACTIVITY answers,
- * spec 075 DRAG_DROP_LINKED items and targets). A block belongs to at most one activity of any kind.
+ * spec 075 DRAG_DROP_LINKED items and targets, spec 076 FILL_ANSWER input). A block belongs to at most one activity of any kind.
  * Pure: derived on every request from the activities' content, never stored.
  */
 public final class BlockLinks {
 
-    public enum Role { ANSWER, ITEM, TARGET }
+    public enum Role { ANSWER, ITEM, TARGET, INPUT }
 
     public record Link(UUID activityId, Role role) {}
 
@@ -27,6 +27,11 @@ public final class BlockLinks {
             if ("ACTIVITY".equals(b.type())) {
                 for (UUID id : ActivityContent.existingAnswers(b.content(), pageBlocks)) {
                     map.putIfAbsent(id, new Link(b.id(), Role.ANSWER));
+                }
+            } else if ("FILL_ANSWER".equals(b.type())) {
+                UUID input = FillAnswerContent.existingInput(b.content(), pageBlocks);
+                if (input != null) {
+                    map.putIfAbsent(input, new Link(b.id(), Role.INPUT));
                 }
             } else if ("DRAG_DROP_LINKED".equals(b.type())) {
                 for (UUID id : LinkedDragDropContent.existingItems(b.content(), pageBlocks)) {
