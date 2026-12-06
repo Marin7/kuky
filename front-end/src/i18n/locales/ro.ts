@@ -1288,6 +1288,7 @@ export const roDict = {
     label: "Progres: {{completed}} din {{total}} pagini",
   },
   lessonView: {
+    closeLesson: "Închide lecția",
     theoryBadge: "Teorie",
     notFound: "Nu am găsit această lecție.",
     loadError: "Lecția nu a putut fi încărcată.",

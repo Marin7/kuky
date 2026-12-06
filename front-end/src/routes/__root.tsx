@@ -4,6 +4,7 @@ import {
   Link,
   createRootRouteWithContext,
   useRouter,
+  useRouterState,
   HeadContent,
   Scripts,
 } from "@tanstack/react-router";
@@ -125,6 +126,10 @@ function RootShell({ children }: { children: ReactNode }) {
 
 function RootComponent() {
   const { queryClient } = Route.useRouteContext();
+  // Lessons open full page: no site header/footer, the lesson has its own back link.
+  const fullPage = useRouterState({
+    select: (s) => s.location.pathname.startsWith("/lecciones/"),
+  });
 
   useEffect(() => {
     const lang = getStoredLang();
@@ -140,11 +145,11 @@ function RootComponent() {
   return (
     <QueryClientProvider client={queryClient}>
       <div className="flex min-h-screen flex-col">
-        <SiteHeader />
+        {!fullPage && <SiteHeader />}
         <main className="flex-1">
           <Outlet />
         </main>
-        <SiteFooter />
+        {!fullPage && <SiteFooter />}
       </div>
     </QueryClientProvider>
   );

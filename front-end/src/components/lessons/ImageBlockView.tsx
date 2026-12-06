@@ -10,7 +10,7 @@ import type { ImageBlockContent } from "@/lib/pageBlocks";
 export function ImageBlockView({ content }: { content: ImageBlockContent }) {
   const [failed, setFailed] = useState(false);
   return (
-    <figure className="my-6 text-center">
+    <figure className="my-4 text-center">
       {failed ? (
         content.alt && (
           <p className="text-sm italic text-muted-foreground">{content.alt}</p>
@@ -22,7 +22,9 @@ export function ImageBlockView({ content }: { content: ImageBlockContent }) {
           loading="lazy"
           decoding="async"
           onError={() => setFailed(true)}
-          className="mx-auto h-auto max-w-full"
+          // Never taller than 35% of the screen, so a big picture cannot push the rest of the
+          // page (and its buttons) below the fold.
+          className="mx-auto h-auto max-h-[35vh] w-auto max-w-full"
         />
       )}
       {content.caption && (

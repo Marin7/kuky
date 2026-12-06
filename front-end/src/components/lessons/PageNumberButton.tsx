@@ -22,7 +22,7 @@ export function PageNumberButton({
     <Button
       variant={active ? "default" : "outline"}
       size="sm"
-      className="h-9 min-w-9 gap-1 px-3"
+      className="h-8 min-w-8 gap-1 px-2.5"
       aria-label={label}
       aria-current={active ? "page" : undefined}
       onClick={onClick}

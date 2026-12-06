@@ -1,7 +1,7 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useTranslation } from "react-i18next";
-import { ChevronLeft, ChevronRight } from "lucide-react";
+import { ChevronLeft, ChevronRight, X } from "lucide-react";
 import { seo } from "@/lib/seo";
 import type { ApiError } from "@/lib/lessons";
 import {
@@ -143,23 +143,32 @@ function LeccionPage() {
     ) : null;
 
   return (
-    <div className="mx-auto max-w-3xl px-6 py-16">
-      {state === "ready" && data ? (
+    // Full page, built to fit a laptop screen: a compact top, the page card only as tall as its
+    // content, and the navigation bar stuck to the bottom when the page does need to scroll.
+    <div className="mx-auto w-full max-w-4xl px-4 pt-3 sm:px-6">
+      <div className="flex items-start gap-3">
+        {state === "ready" && data && (
+          <h1 className="flex min-w-0 flex-wrap items-center gap-3 font-display text-xl font-semibold break-words md:text-2xl">
+            {data.lesson.title}
+            <LessonKindBadge kind={data.lesson.kind} />
+            {isTheory && pageCompleted && <CompletedBadge />}
+          </h1>
+        )}
+        {/* Closing the lesson goes back to its unit (or the courses while it has not loaded). */}
         <Link
-          to="/unidades/$unitId"
-          params={{ unitId: data.lesson.unitId }}
-          className="text-sm font-medium text-primary hover:underline"
+          {...(state === "ready" && data
+            ? {
+                to: "/unidades/$unitId",
+                params: { unitId: data.lesson.unitId },
+              }
+            : { to: "/cursos" })}
+          aria-label={t("lessonView.closeLesson")}
+          title={t("lessonView.closeLesson")}
+          className="ml-auto inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-accent hover:text-foreground focus-visible:ring-1 focus-visible:ring-ring focus-visible:outline-none"
         >
-          ← {data.lesson.unitTitle}
+          <X className="h-5 w-5" aria-hidden="true" />
         </Link>
-      ) : (
-        <Link
-          to="/cursos"
-          className="text-sm font-medium text-primary hover:underline"
-        >
-          ← {t("courses.back")}
-        </Link>
-      )}
+      </div>
 
       {state === "loading" && (
         <p className="mt-8 animate-pulse text-sm text-muted-foreground">
@@ -176,11 +185,6 @@ function LeccionPage() {
       )}
       {state === "ready" && data && (
         <>
-          <h1 className="mt-8 flex flex-wrap items-center gap-3 font-display text-3xl font-semibold break-words md:text-4xl">
-            {data.lesson.title}
-            <LessonKindBadge kind={data.lesson.kind} />
-            {isTheory && pageCompleted && <CompletedBadge />}
-          </h1>
           {isTheory && data.lesson.description && (
             <p className="mt-3 whitespace-pre-line text-muted-foreground break-words">
               {data.lesson.description}
@@ -196,7 +200,7 @@ function LeccionPage() {
           {!isTheory && total > 1 && (
             <nav
               aria-label={t("lessonView.pagesNav")}
-              className="mt-6 flex flex-wrap gap-2"
+              className="mt-2 flex flex-wrap gap-1.5"
             >
               {data.pages.map((p, i) => (
                 <PageNumberButton
@@ -215,7 +219,7 @@ function LeccionPage() {
             // so they always start fresh and "Continuar" is gated again (spec 078).
             <PageCompletionProvider key={page.id}>
               {isTheory ? (
-                <section className="mt-6" aria-label={data.lesson.title}>
+                <section className="mt-4" aria-label={data.lesson.title}>
                   {(page.blocks ?? []).length === 0 ? (
                     <p className="text-muted-foreground">
                       {t("lessonView.empty")}
@@ -226,10 +230,10 @@ function LeccionPage() {
                 </section>
               ) : (
                 <section
-                  className="mt-6 rounded-lg border bg-card p-6"
+                  className="mt-3 rounded-lg border bg-card p-5"
                   aria-live="polite"
                 >
-                  <h2 className="flex flex-wrap items-center gap-3 font-display text-2xl font-semibold break-words">
+                  <h2 className="flex flex-wrap items-center gap-3 font-display text-xl font-semibold break-words md:text-2xl">
                     {page.title}
                     {pageCompleted && <CompletedBadge />}
                   </h2>
@@ -243,41 +247,56 @@ function LeccionPage() {
               )}
 
               {signedIn === "signedIn" && (
-                <div className="mt-6 flex items-start justify-between gap-3">
-                  <div className="min-w-24">{prevButton}</div>
-                  <PageContinueBar
-                    page={page}
-                    onContinue={() => continueFrom(page)}
-                  />
-                </div>
+                <BottomBar>
+                  <div className="flex items-center gap-3">
+                    {prevButton && <div className="shrink-0">{prevButton}</div>}
+                    <div className="min-w-0 flex-1">
+                      <PageContinueBar
+                        page={page}
+                        onContinue={() => continueFrom(page)}
+                      />
+                    </div>
+                  </div>
+                </BottomBar>
               )}
             </PageCompletionProvider>
           )}
 
           {signedIn === "unknown" && prevButton && (
-            <div className="mt-6">{prevButton}</div>
+            <BottomBar>{prevButton}</BottomBar>
           )}
 
           {signedIn === "signedOut" && (
             <>
               {!isTheory && total > 1 && (
-                <div className="mt-6 flex items-center justify-between gap-3">
-                  <div className="min-w-24">{prevButton}</div>
-                  <div className="flex min-w-24 justify-end">
-                    {current < total && (
-                      <Button onClick={() => goTo(current + 1)}>
-                        {t("lessonView.next")}
-                        <ChevronRight className="ml-1 h-4 w-4" />
-                      </Button>
-                    )}
+                <BottomBar>
+                  <div className="flex items-center justify-between gap-3">
+                    <div className="min-w-24">{prevButton}</div>
+                    <div className="flex min-w-24 justify-end">
+                      {current < total && (
+                        <Button onClick={() => goTo(current + 1)}>
+                          {t("lessonView.next")}
+                          <ChevronRight className="ml-1 h-4 w-4" />
+                        </Button>
+                      )}
+                    </div>
                   </div>
-                </div>
+                </BottomBar>
               )}
               {total > 0 && <SignInToSaveNote />}
             </>
           )}
         </>
       )}
+    </div>
+  );
+}
+
+/** Page navigation pinned to the bottom of the screen while the page scrolls under it. */
+function BottomBar({ children }: { children: ReactNode }) {
+  return (
+    <div className="sticky bottom-0 z-10 -mx-4 mt-4 border-t bg-background/95 px-4 py-2 backdrop-blur sm:-mx-6 sm:px-6">
+      {children}
     </div>
   );
 }

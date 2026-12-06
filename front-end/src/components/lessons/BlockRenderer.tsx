@@ -254,7 +254,7 @@ export function BlockRenderer({
         <MultiBlankProvider>
           <MatchingProvider>
             <LinkedDragDropProvider labels={labels}>
-              <div className="mt-6 space-y-6 border-t pt-6">
+              <div className="mt-4 space-y-4 border-t pt-4">
                 {groupIntoRows(blocks).map((row) => (
                   <div key={row[0].id} className={ROW_GRID_CLASSES[row.length]}>
                     {row.map((block) => (

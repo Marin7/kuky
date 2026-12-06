@@ -1293,6 +1293,7 @@ export const esDict = {
     label: "Progreso: {{completed}} de {{total}} páginas",
   },
   lessonView: {
+    closeLesson: "Cerrar la lección",
     theoryBadge: "Teoría",
     notFound: "No hemos encontrado esta lección.",
     loadError: "No se pudo cargar la lección.",

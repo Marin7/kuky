@@ -41,9 +41,23 @@ export function ContinueBar({
   };
 
   const showReason = !canContinue && blockedReason;
+  // One line: the reason (or the error) to the left of the button, to keep the bar slim.
   return (
-    <div className="flex flex-col items-end gap-2">
+    <div className="flex items-center justify-end gap-3">
+      <div className="min-w-0 text-right text-sm">
+        {showReason && (
+          <p id={reasonId} className="text-muted-foreground">
+            {blockedReason}
+          </p>
+        )}
+        {error && (
+          <p role="alert" className="text-destructive">
+            {error}
+          </p>
+        )}
+      </div>
       <Button
+        className="shrink-0"
         onClick={handleClick}
         disabled={!canContinue || saving}
         aria-describedby={showReason ? reasonId : undefined}
@@ -51,16 +65,6 @@ export function ContinueBar({
         {t("lessonView.continue")}
         <ChevronRight className="ml-1 h-4 w-4" />
       </Button>
-      {showReason && (
-        <p id={reasonId} className="text-right text-sm text-muted-foreground">
-          {blockedReason}
-        </p>
-      )}
-      {error && (
-        <p role="alert" className="text-right text-sm text-destructive">
-          {error}
-        </p>
-      )}
     </div>
   );
 }

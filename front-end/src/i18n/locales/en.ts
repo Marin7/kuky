@@ -1245,6 +1245,7 @@ export const enDict = {
     label: "Progress: {{completed}} of {{total}} pages",
   },
   lessonView: {
+    closeLesson: "Close the lesson",
     theoryBadge: "Theory",
     notFound: "We could not find this lesson.",
     loadError: "Could not load the lesson.",
