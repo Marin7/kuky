@@ -90,6 +90,18 @@ public class LessonPageService {
                 } else {
                     hiddenActivities.add(b.id());
                 }
+            } else if ("MULTI_BLANK".equals(b.type())) {
+                java.util.List<PageBlock> samePage = pageBlocks.stream()
+                        .filter(o -> o.lessonPageId().equals(b.lessonPageId())).toList();
+                if (MultiBlankContent.isPlayable(b.content(), samePage)) {
+                    MultiBlankContent.existingInputIds(b.content(), samePage).forEach(i -> {
+                        activityOfButton.putIfAbsent(i, b.id());
+                        roleOf.putIfAbsent(i, "BLANK");
+                    });
+                    linkedPublic.put(b.id(), MultiBlankContent.publicView(b.content(), samePage));
+                } else {
+                    hiddenActivities.add(b.id());
+                }
             } else if ("DRAG_DROP_LINKED".equals(b.type())) {
                 java.util.List<PageBlock> samePage = pageBlocks.stream()
                         .filter(o -> o.lessonPageId().equals(b.lessonPageId())).toList();

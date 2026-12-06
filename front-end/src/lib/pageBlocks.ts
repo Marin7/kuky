@@ -81,7 +81,7 @@ export const DEFAULT_BUTTON: ButtonBlockContent = {
 };
 
 /** Role of a block linked to a drag-and-drop activity (spec 075); public data tags only playable ones. */
-export type LinkRole = "ITEM" | "TARGET" | "INPUT";
+export type LinkRole = "ITEM" | "TARGET" | "INPUT" | "BLANK";
 
 export interface ButtonBlock {
   id: string;
@@ -306,11 +306,68 @@ export function linkedDragDropMissing(
   return missing;
 }
 
+// Multi-blank blocks (spec 076-multi-blank): a top-level, childless activity that LINKS existing TEXT_INPUT blocks of
+// the page as its blanks (anywhere in the layout — typically beside text blocks forming the sentence), each with the
+// answers accepted for it, in check order. The limits mirror the server's MultiBlankContent.java — keep identical.
+// The public lesson JSON carries `prompt` and `blankIds` (the existing linked boxes, in check order); `blanks` and
+// `explanation` exist only in admin responses (the server checks, see checkMultiBlank), and a block with no
+// existing linked box is not delivered at all. Each linked box carries `activityId` + `activityRole: "BLANK"`.
+export const MULTI_BLANK_PROMPT_MAX_LENGTH = 300;
+export const MULTI_BLANK_MAX_BLANKS = 10;
+export const MULTI_BLANK_MAX_ACCEPTED = 10;
+export const MULTI_BLANK_ANSWER_MAX_LENGTH = 100;
+export const MULTI_BLANK_EXPLANATION_MAX_LENGTH = 300;
+
+export interface MultiBlankBlank {
+  inputId: string;
+  acceptedAnswers: string[];
+}
+
+export interface MultiBlankPublicContent {
+  prompt: string;
+  /** Public only: the existing linked boxes, in check order. */
+  blankIds?: string[];
+  /** Admin only — never present in public lesson data. */
+  blanks?: MultiBlankBlank[];
+  /** Admin only — never present in public lesson data. */
+  explanation?: string;
+}
+
+export interface MultiBlankContent extends MultiBlankPublicContent {
+  blanks: MultiBlankBlank[];
+  explanation: string;
+}
+
+export const DEFAULT_MULTI_BLANK: MultiBlankContent = {
+  prompt: "",
+  blanks: [],
+  explanation: "",
+};
+
+export interface MultiBlankBlock {
+  id: string;
+  type: "MULTI_BLANK";
+  row: number;
+  content: MultiBlankPublicContent;
+}
+
+/** Why a multi-blank block cannot be shown to visitors yet; empty when it is playable. */
+export function multiBlankMissing(
+  content: MultiBlankContent,
+  textInputIds: Set<string>,
+): ("blanks" | "inputs")[] {
+  if (content.blanks.length === 0) return ["blanks"];
+  return content.blanks.some((b) => textInputIds.has(b.inputId))
+    ? []
+    : ["inputs"];
+}
+
 export type PageBlock =
   | LeafBlock
   | GroupBlock
   | ActivityBlock
   | FillAnswerBlock
+  | MultiBlankBlock
   | LinkedDragDropBlock;
 
 interface AdminBlockFields {
@@ -336,6 +393,8 @@ export type AdminActivityBlock = Omit<ActivityBlock, "content"> &
   AdminBlockFields & { content: ActivityContent };
 export type AdminFillAnswerBlock = Omit<FillAnswerBlock, "content"> &
   AdminBlockFields & { content: FillAnswerContent };
+export type AdminMultiBlankBlock = Omit<MultiBlankBlock, "content"> &
+  AdminBlockFields & { content: MultiBlankContent };
 export type AdminLinkedDragDropBlock = Omit<LinkedDragDropBlock, "content"> &
   AdminBlockFields & { content: LinkedDragDropContent };
 export type AdminPageBlock =
@@ -343,6 +402,7 @@ export type AdminPageBlock =
   | AdminGroupBlock
   | AdminActivityBlock
   | AdminFillAnswerBlock
+  | AdminMultiBlankBlock
   | AdminLinkedDragDropBlock;
 
 /** Same rule as the server's RichTextDocument.isSafeHref. */
@@ -687,4 +747,65 @@ export function linkedDragDropChecker(
         ? { correct: true, ...withExplanation }
         : { correct: false },
     );
+}
+
+/** Appends a multi-blank activity (an empty draft with nothing linked — visitors do not see it). */
+export const createMultiBlankBlock = (
+  pageId: string,
+  content: MultiBlankContent = DEFAULT_MULTI_BLANK,
+) =>
+  apiCall<AdminMultiBlankBlock>(`/admin/lesson-pages/${pageId}/blocks`, {
+    method: "POST",
+    body: JSON.stringify({ type: "MULTI_BLANK", content }),
+  });
+
+export const updateMultiBlankBlock = (id: string, content: MultiBlankContent) =>
+  apiCall<AdminMultiBlankBlock>(`/admin/lesson-page-blocks/${id}`, {
+    method: "PUT",
+    body: JSON.stringify({ content }),
+  });
+
+export interface MultiBlankResult {
+  correct: boolean;
+  /** Right/wrong per linked box, in `blankIds` order. */
+  results: boolean[];
+  /** Present only when every box is right and the teacher wrote one. */
+  explanation?: string;
+}
+
+/** Asks the server which of the typed answers (one per linked box, in order) are right. */
+export const checkMultiBlank = (blockId: string, answers: string[]) =>
+  apiCall<MultiBlankResult>(`/lesson-page-blocks/${blockId}/check`, {
+    method: "POST",
+    body: JSON.stringify({ answers }),
+  });
+
+/**
+ * The check for a multi-blank block: against the server for public content, or locally when the
+ * content carries `blanks` (admin content, i.e. the builder preview — no request; the caller has
+ * already dropped the blanks whose box no longer exists).
+ */
+export function multiBlankCheck(
+  blockId: string,
+  content: MultiBlankPublicContent,
+): (answers: string[]) => Promise<MultiBlankResult> {
+  const blanks = content.blanks;
+  if (!blanks) return (answers) => checkMultiBlank(blockId, answers);
+  const explanation = content.explanation ?? "";
+  return (answers) => {
+    const results = blanks.map((blank, i) => {
+      const key = normalizeAnswer(answers[i] ?? "");
+      return (
+        key !== "" &&
+        (answers[i] ?? "").length <= 500 &&
+        blank.acceptedAnswers.some((a) => normalizeAnswer(a) === key)
+      );
+    });
+    const correct = results.length > 0 && results.every(Boolean);
+    return Promise.resolve({
+      correct,
+      results,
+      ...(correct && explanation ? { explanation } : {}),
+    });
+  };
 }

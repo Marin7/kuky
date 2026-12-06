@@ -48,6 +48,7 @@ public class PageBlockService {
     static final String TYPE_ACTIVITY = "ACTIVITY";
     static final String TYPE_FILL_ANSWER = "FILL_ANSWER";
     static final String TYPE_DRAG_DROP_LINKED = "DRAG_DROP_LINKED";
+    static final String TYPE_MULTI_BLANK = "MULTI_BLANK";
     static final String TYPE_GROUP = "GROUP";
     static final int MAX_GROUP_CHILDREN = PageLayout.MAX_GROUP_CHILDREN;
     private static final ObjectMapper MAPPER = new ObjectMapper();
@@ -78,10 +79,13 @@ public class PageBlockService {
      */
     @Transactional(readOnly = true)
     public CheckAnswerResponse check(UUID activityId, UUID buttonId, String answer,
-                                      List<String> placements) {
+                                      List<String> placements, List<String> typedAnswers) {
         PageBlock activity = blocks.findById(activityId).orElseThrow(PageBlockNotFoundException::new);
         if (TYPE_FILL_ANSWER.equals(activity.type())) {
             return checkTyped(activity, answer);
+        }
+        if (TYPE_MULTI_BLANK.equals(activity.type())) {
+            return checkMultiBlank(activity, typedAnswers);
         }
         if (TYPE_DRAG_DROP_LINKED.equals(activity.type())) {
             return checkLinkedPlacements(activity, placements);
@@ -119,6 +123,24 @@ public class PageBlockService {
         return new CheckAnswerResponse(true, explanation.isEmpty() ? null : explanation);
     }
 
+
+    /** A multi-blank activity (spec 076-multi-blank): per-box results; right when every linked box is. */
+    private CheckAnswerResponse checkMultiBlank(PageBlock block, List<String> answers) {
+        List<PageBlock> page = blocks.findByPage(block.lessonPageId());
+        if (!MultiBlankContent.isPlayable(block.content(), page)) {
+            throw new PageBlockNotFoundException();
+        }
+        if (answers == null
+                || answers.size() != MultiBlankContent.existingInputIds(block.content(), page).size()) {
+            throw new IllegalArgumentException("Rellena todos los huecos de la actividad.");
+        }
+        List<Boolean> results = MultiBlankContent.check(block.content(), page, answers);
+        if (results.contains(false)) {
+            return new CheckAnswerResponse(false, null, results);
+        }
+        String explanation = MultiBlankContent.explanation(block.content());
+        return new CheckAnswerResponse(true, explanation.isEmpty() ? null : explanation, results);
+    }
 
     /**
      * A linked drag-and-drop activity (spec 075): right when every target holds one of its accepted
@@ -173,6 +195,12 @@ public class PageBlockService {
             if (parentId != null) {
                 throw new IllegalArgumentException("Una actividad de arrastrar con bloques solo puede estar en la página, no dentro de un grupo.");
             }
+            requireLinks(pageId, null, type, normalized);
+        }
+        if (TYPE_MULTI_BLANK.equals(type) && parentId != null) {
+            throw new IllegalArgumentException("Una actividad de huecos solo puede estar en la página, no dentro de un grupo.");
+        }
+        if (TYPE_MULTI_BLANK.equals(type)) {
             requireLinks(pageId, null, type, normalized);
         }
         if (TYPE_FILL_ANSWER.equals(type) && parentId != null) {
@@ -232,7 +260,8 @@ public class PageBlockService {
         }
         JsonNode normalized = normalizeContent(block.type(), content, false);
         if (TYPE_ACTIVITY.equals(block.type()) || TYPE_DRAG_DROP_LINKED.equals(block.type())
-                || TYPE_FILL_ANSWER.equals(block.type())) {
+                || TYPE_FILL_ANSWER.equals(block.type())
+                || TYPE_MULTI_BLANK.equals(block.type())) {
             requireLinks(block.lessonPageId(), id, block.type(), normalized);
         }
         blocks.updateContent(id, normalized);
@@ -360,11 +389,13 @@ public class PageBlockService {
         }
         boolean linkedDrag = TYPE_DRAG_DROP_LINKED.equals(type);
         boolean fill = TYPE_FILL_ANSWER.equals(type);
-        List<UUID> buttons = fill ? List.of()
+        boolean multi = TYPE_MULTI_BLANK.equals(type);
+        List<UUID> buttons = fill || multi ? List.of()
                 : linkedDrag ? LinkedDragDropContent.itemIds(normalized)
                 : ActivityContent.answerIds(normalized);
         UUID fillInput = fill ? FillAnswerContent.inputId(normalized) : null;
-        List<UUID> textInputs = fill ? (fillInput == null ? List.of() : List.of(fillInput))
+        List<UUID> textInputs = multi ? MultiBlankContent.inputIds(normalized)
+                : fill ? (fillInput == null ? List.of() : List.of(fillInput))
                 : linkedDrag ? LinkedDragDropContent.targetIds(normalized) : List.of();
         for (UUID id : buttons) {
             PageBlock b = byId.get(id);
@@ -377,7 +408,9 @@ public class PageBlockService {
         for (UUID id : textInputs) {
             PageBlock b = byId.get(id);
             if (b == null || !TYPE_TEXT_INPUT.equals(b.type())) {
-                throw new IllegalArgumentException(fill
+                throw new IllegalArgumentException(multi
+                        ? "Un hueco debe ser un cuadro de texto de esta página."
+                        : fill
                         ? "La casilla de respuesta debe ser un cuadro de texto de esta página."
                         : "Un destino debe ser un cuadro de texto de esta página.");
             }
@@ -389,6 +422,7 @@ public class PageBlockService {
                 continue;
             }
             List<UUID> theirs = TYPE_ACTIVITY.equals(other.type()) ? ActivityContent.answerIds(other.content())
+                    : TYPE_MULTI_BLANK.equals(other.type()) ? MultiBlankContent.inputIds(other.content())
                     : TYPE_DRAG_DROP_LINKED.equals(other.type())
                             ? concat(LinkedDragDropContent.itemIds(other.content()),
                                     LinkedDragDropContent.targetIds(other.content()))
@@ -397,12 +431,12 @@ public class PageBlockService {
                                             : List.of(FillAnswerContent.inputId(other.content())))
                                     : List.<UUID>of();
             if (theirs.stream().anyMatch(mine::contains)) {
-                throw new IllegalArgumentException(linkedDrag || fill
+                throw new IllegalArgumentException(linkedDrag || fill || multi
                         ? "Un bloque ya forma parte de otra actividad."
                         : "Un botón ya es respuesta de otra actividad.");
             }
         }
-        if (!linkedDrag && !fill) {
+        if (!linkedDrag && !fill && !multi) {
             UUID correct = ActivityContent.correctButtonId(normalized);
             if (correct != null && !buttons.contains(correct)) {
                 throw new IllegalArgumentException(
@@ -431,6 +465,13 @@ public class PageBlockService {
                         LinkedDragDropContent.targetIds(b.content()));
                 if (linked.stream().anyMatch(removed::contains)) {
                     blocks.updateContent(b.id(), LinkedDragDropContent.without(b.content(), removed));
+                }
+                continue;
+            }
+            if (TYPE_MULTI_BLANK.equals(b.type())) {
+                JsonNode cleared = MultiBlankContent.without(b.content(), removed);
+                if (cleared != b.content()) {
+                    blocks.updateContent(b.id(), cleared);
                 }
                 continue;
             }
@@ -521,6 +562,9 @@ public class PageBlockService {
         }
         if (TYPE_FILL_ANSWER.equals(type)) {
             return FillAnswerContent.normalize(content, allowEmptyAnswers);
+        }
+        if (TYPE_MULTI_BLANK.equals(type)) {
+            return MultiBlankContent.normalize(content, allowEmptyAnswers);
         }
         if (TYPE_GROUP.equals(type)) {
             return MAPPER.createObjectNode();

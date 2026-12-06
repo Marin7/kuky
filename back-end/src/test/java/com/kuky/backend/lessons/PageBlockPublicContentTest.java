@@ -50,6 +50,18 @@ class PageBlockPublicContentTest {
     }
 
     @Test
+    void multiBlankHidesBlanksAndExplanationFromThePublic_butNotFromAdmins() throws Exception {
+        PageBlock b = block("MULTI_BLANK",
+                "{\"prompt\":\"Yo ___\",\"blanks\":[{\"acceptedAnswers\":[\"soy\"]}],\"explanation\":\"ser\"}");
+        JsonNode pub = b.publicContent();
+        assertEquals(M.readTree("{\"prompt\":\"Yo ___\"}"), pub);
+        assertFalse(pub.has("blanks"));
+        assertFalse(pub.has("explanation"));
+        assertTrue(b.viewContent().has("blanks"));
+        assertTrue(b.viewContent().has("explanation"));
+    }
+
+    @Test
     void otherTypesAreUnchanged() throws Exception {
         for (String type : new String[] {"TEXT", "BUTTON", "TEXT_INPUT", "GROUP"}) {
             PageBlock b = block(type, "{\"label\":\"x\"}");

@@ -218,6 +218,14 @@ class PageLayoutTest {
     }
 
     @Test
+    void multiBlankIsTopLevelOnly_neverInAGroup() {
+        assertDoesNotThrow(() -> PageLayout.validate(List.of(List.of(a, b)), Map.of(),
+                types(a, "MULTI_BLANK", b, "TEXT")));
+        assertThrows(IllegalArgumentException.class, () -> PageLayout.validate(List.of(List.of(a)),
+                Map.of(a, List.of(List.of(b))), types(a, "GROUP", b, "MULTI_BLANK")));
+    }
+
+    @Test
     void linkedDragDropIsTopLevelOnly_butItsLinkedBlocksMayBeGrouped() {
         assertDoesNotThrow(() -> PageLayout.validate(List.of(List.of(a, b)), Map.of(),
                 types(a, "DRAG_DROP_LINKED", b, "TEXT")));

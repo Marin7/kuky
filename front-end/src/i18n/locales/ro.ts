@@ -1419,6 +1419,31 @@ export const roDict = {
     deleteLinkedDragDropBody:
       "Activitatea va fi ștearsă. Butoanele și casetele ei de text rămân ca blocuri obișnuite. Acțiunea nu poate fi anulată.",
     deleteFillAnswerTitle: "Ștergi această activitate?",
+    addMultiBlank: "Adaugă activitate cu spații goale",
+    deleteMultiBlankTitle: "Ștergi această activitate?",
+    multiBlankLabel: "Spații goale · {{count}}/{{max}} casete de text",
+    multiBlankPromptLabel: "Instrucțiune (opțional)",
+    multiBlankPromptHelp:
+      "Spațiile goale sunt casete de text din pagină: construiește propoziția cu blocuri de text și casete de text, apoi leagă casetele aici.",
+    multiBlankInputsLabel: "Casete de text (spații goale), în ordine",
+    multiBlankInputsEmpty: "Nu ai legat încă nicio casetă de text.",
+    multiBlankInputsAvailable: "Casete de text pe care le poți lega",
+    multiBlankGapLabel: "Răspunsuri acceptate pentru spațiul {{n}}{{name}}",
+    multiBlankGapShort: "Spațiul {{n}}",
+    multiBlankAnswerAria: "Spațiul {{gap}}, răspuns acceptat {{n}}",
+    multiBlankRemoveAnswer:
+      "Elimină răspunsul acceptat {{n}} al spațiului {{gap}}",
+    multiBlankInputMissing: "caseta de text nu mai există",
+    multiBlankNeedBlanks: "Leagă cel puțin o casetă de text ca spațiu gol.",
+    multiBlankNeedInputs:
+      "Niciuna dintre casetele de text legate nu mai există.",
+    multiBlankNeedAnswers:
+      "Fiecare spațiu are nevoie de cel puțin un răspuns acceptat.",
+    multiBlankBlankBadge: "Spațiu gol al unei activități",
+    multiBlankBoxAria: "Spațiu gol al activității",
+    multiBlankEmpty: "Completează toate spațiile înainte de verificare.",
+    multiBlankIncorrect:
+      "Un spațiu nu este corect. Corectează-l și încearcă din nou.",
     deleteFillAnswerBody:
       "Activitatea de completat va fi ștearsă. Acțiunea nu poate fi anulată.",
     activityLabel: "Activitate · {{count}}/{{max}} răspunsuri",

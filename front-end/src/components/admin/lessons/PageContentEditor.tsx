@@ -25,6 +25,7 @@ import {
   ImagePlus,
   Link2,
   ListChecks,
+  Brackets,
   PenLine,
   MousePointerClick,
   TextCursorInput,
@@ -43,8 +44,11 @@ import {
   createGroupBlock,
   createActivityBlock,
   createFillAnswerBlock,
+  createMultiBlankBlock,
+  updateMultiBlankBlock,
   updateFillAnswerBlock,
   fillAnswerMissing,
+  multiBlankMissing,
   createLinkedDragDropBlock,
   updateLinkedDragDropBlock,
   linkedDragDropChecker,
@@ -52,6 +56,8 @@ import {
   type AdminLinkedDragDropBlock,
   type LinkedDragDropContent,
   type AdminFillAnswerBlock,
+  type AdminMultiBlankBlock,
+  type MultiBlankContent,
   type FillAnswerContent,
   createTextInputBlock,
   createImageBlock,
@@ -130,6 +136,9 @@ import { ActivityDetailsEditor } from "./ActivityDetailsEditor";
 import { FillAnswerBlockCard } from "./FillAnswerBlockCard";
 import { FillAnswerEditor } from "./FillAnswerEditor";
 import { FillAnswerPreview } from "./FillAnswerPreview";
+import { MultiBlankBlockCard } from "./MultiBlankBlockCard";
+import { MultiBlankEditor } from "./MultiBlankEditor";
+import { MultiBlankPreview } from "./MultiBlankPreview";
 import { LinkedDragDropBlockCard } from "./LinkedDragDropBlockCard";
 import { LinkedDragDropEditor } from "./LinkedDragDropEditor";
 import { LinkedDragDropPreview } from "./LinkedDragDropPreview";
@@ -378,6 +387,10 @@ export function PageContentEditor({ pageId, onDirtyChange }: Props) {
   const addFillAnswer = () =>
     addBlock(() => createFillAnswerBlock(pageId), true);
 
+  /** Appends an empty multi-blank activity (no gaps yet) and opens it for editing. */
+  const addMultiBlank = () =>
+    addBlock(() => createMultiBlankBlock(pageId), true);
+
   /** Appends an empty linked drag-and-drop activity (nothing linked yet) and opens it for editing. */
   const addLinkedDragDrop = () =>
     addBlock(() => createLinkedDragDropBlock(pageId), true);
@@ -453,6 +466,21 @@ export function PageContentEditor({ pageId, onDirtyChange }: Props) {
     }
   };
 
+  const saveMultiBlank = async (value: MultiBlankContent) => {
+    if (!editing || editing === NEW) return;
+    setSaving(true);
+    setSaveError(null);
+    try {
+      await updateMultiBlankBlock(editing, value);
+      await load();
+      stopEditing();
+    } catch (e) {
+      setSaveError(errorMessage(e, t("pageBlocks.saveError")));
+    } finally {
+      setSaving(false);
+    }
+  };
+
   const saveFillAnswer = async (value: FillAnswerContent) => {
     if (!editing || editing === NEW) return;
     setSaving(true);
@@ -506,6 +534,7 @@ export function PageContentEditor({ pageId, onDirtyChange }: Props) {
           (b) =>
             b.type === "ACTIVITY" ||
             b.type === "FILL_ANSWER" ||
+            b.type === "MULTI_BLANK" ||
             b.type === "DRAG_DROP_LINKED",
         )
         .map((b) => b.id),
@@ -631,7 +660,12 @@ export function PageContentEditor({ pageId, onDirtyChange }: Props) {
   /** The activity a linked button belongs to, as a short name for the badge. */
   const activityName = (activityId: string): string => {
     const a = blocks.find((b) => b.id === activityId);
-    if (!a || (a.type !== "ACTIVITY" && a.type !== "DRAG_DROP_LINKED"))
+    if (
+      !a ||
+      (a.type !== "ACTIVITY" &&
+        a.type !== "DRAG_DROP_LINKED" &&
+        a.type !== "MULTI_BLANK")
+    )
       return "";
     return a.content.prompt
       ? a.content.prompt.length > 40
@@ -653,9 +687,11 @@ export function PageContentEditor({ pageId, onDirtyChange }: Props) {
                     ? t("pageBlocks.linkedDragDropItemBadge")
                     : block.activityRole === "INPUT"
                       ? t("pageBlocks.fillAnswerInputBadge")
-                      : block.activityRole === "TARGET"
-                        ? t("pageBlocks.linkedDragDropTargetBadge")
-                        : t("pageBlocks.activityLinkedBadge")}
+                      : block.activityRole === "BLANK"
+                        ? t("pageBlocks.multiBlankBlankBadge")
+                        : block.activityRole === "TARGET"
+                          ? t("pageBlocks.linkedDragDropTargetBadge")
+                          : t("pageBlocks.activityLinkedBadge")}
                 </span>
                 <span className="text-muted-foreground">
                   {activityName(block.activityId)}
@@ -760,6 +796,7 @@ export function PageContentEditor({ pageId, onDirtyChange }: Props) {
       ...(block.type === "GROUP" ||
       block.type === "ACTIVITY" ||
       block.type === "FILL_ANSWER" ||
+      block.type === "MULTI_BLANK" ||
       block.type === "DRAG_DROP_LINKED"
         ? []
         : [
@@ -1075,6 +1112,48 @@ export function PageContentEditor({ pageId, onDirtyChange }: Props) {
     );
   };
 
+  const renderMultiBlank = (block: AdminMultiBlankBlock) => {
+    const boxes = new Map(
+      pageTextInputBlocks.map((b) => [b.id, b.content] as const),
+    );
+    const missing = multiBlankMissing(block.content, new Set(boxes.keys()));
+    return (
+      <MultiBlankBlockCard
+        prompt={block.content.prompt}
+        explanation={block.content.explanation}
+        blanks={block.content.blanks.map((b) => ({
+          label: boxes.has(b.inputId) ? boxes.get(b.inputId)!.label : null,
+          answers: b.acceptedAnswers,
+        }))}
+        missing={missing}
+        details={
+          editing === block.id ? (
+            <MultiBlankEditor
+              activityId={block.id}
+              textInputs={pageTextInputs}
+              initial={block.content}
+              saving={saving}
+              error={saveError}
+              onSave={saveMultiBlank}
+              onCancel={cancelEditing}
+              onDirtyChange={handleDirty}
+            />
+          ) : undefined
+        }
+        preview={
+          missing.length === 0 ? (
+            <MultiBlankPreview
+              key={JSON.stringify(block.content)}
+              activityId={block.id}
+              content={block.content}
+              inputs={boxes}
+            />
+          ) : undefined
+        }
+      />
+    );
+  };
+
   const renderLinkedDragDrop = (block: AdminLinkedDragDropBlock) => {
     const buttonsById = new Map(
       blocks
@@ -1190,6 +1269,14 @@ export function PageContentEditor({ pageId, onDirtyChange }: Props) {
             </Button>
             <Button
               variant="outline"
+              onClick={() => void addMultiBlank()}
+              disabled={busy || atLimit}
+            >
+              <Brackets className="mr-2 h-4 w-4" />
+              {t("pageBlocks.addMultiBlank")}
+            </Button>
+            <Button
+              variant="outline"
               onClick={() => void addLinkedDragDrop()}
               disabled={busy || atLimit}
             >
@@ -1285,9 +1372,11 @@ export function PageContentEditor({ pageId, onDirtyChange }: Props) {
                           ? renderActivity(block)
                           : block.type === "FILL_ANSWER"
                             ? renderFillAnswer(block)
-                            : block.type === "DRAG_DROP_LINKED"
-                              ? renderLinkedDragDrop(block)
-                              : renderLeafBody(block)}
+                            : block.type === "MULTI_BLANK"
+                              ? renderMultiBlank(block)
+                              : block.type === "DRAG_DROP_LINKED"
+                                ? renderLinkedDragDrop(block)
+                                : renderLeafBody(block)}
                     </div>
                   ))}
                 </div>
@@ -1348,9 +1437,11 @@ export function PageContentEditor({ pageId, onDirtyChange }: Props) {
                   ? t("pageBlocks.deleteActivityTitle")
                   : toDelete?.type === "FILL_ANSWER"
                     ? t("pageBlocks.deleteFillAnswerTitle")
-                    : toDelete?.type === "DRAG_DROP_LINKED"
-                      ? t("pageBlocks.deleteLinkedDragDropTitle")
-                      : t("pageBlocks.deleteTitle")}
+                    : toDelete?.type === "MULTI_BLANK"
+                      ? t("pageBlocks.deleteMultiBlankTitle")
+                      : toDelete?.type === "DRAG_DROP_LINKED"
+                        ? t("pageBlocks.deleteLinkedDragDropTitle")
+                        : t("pageBlocks.deleteTitle")}
             </AlertDialogTitle>
             <AlertDialogDescription>
               {toDelete?.type === "GROUP"

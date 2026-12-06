@@ -1,6 +1,7 @@
 import { useMemo } from "react";
 import {
   fillAnswerActions,
+  multiBlankCheck,
   groupIntoRows,
   type PageBlock,
 } from "@/lib/pageBlocks";
@@ -16,6 +17,12 @@ import { LinkedDragDropBlockView } from "./LinkedDragDropBlockView";
 import { LinkedItemButton } from "./LinkedItemButton";
 import { LinkedTargetBox } from "./LinkedTargetBox";
 import { FillAnswerBlockView } from "./FillAnswerBlockView";
+import { MultiBlankBlockView } from "./MultiBlankBlockView";
+import { LinkedBlankBox } from "./LinkedBlankBox";
+import {
+  MultiBlankProvider,
+  useHasMultiBlankProvider,
+} from "./MultiBlankContext";
 import {
   FillAnswerProvider,
   useHasFillAnswerProvider,
@@ -61,6 +68,8 @@ export function BlockView({ block }: { block: PageBlock }) {
   const linked = useLinkedDragDropContext();
   // A fill-in activity's answer box is interactive only inside the page-level provider (spec 076).
   const fill = useHasFillAnswerProvider();
+  // A multi-blank activity's blanks are interactive only inside the page-level provider.
+  const multi = useHasMultiBlankProvider();
   if (block.type === "TEXT") return <RichTextDocument doc={block.content} />;
   if (block.type === "IMAGE") return <ImageBlockView content={block.content} />;
   if (block.type === "BUTTON") {
@@ -97,6 +106,15 @@ export function BlockView({ block }: { block: PageBlock }) {
         />
       );
     }
+    if (block.activityId && block.activityRole === "BLANK" && multi) {
+      return (
+        <LinkedBlankBox
+          activityId={block.activityId}
+          blockId={block.id}
+          content={block.content}
+        />
+      );
+    }
     return <TextInputBlockView content={block.content} />;
   }
   if (block.type === "ACTIVITY") {
@@ -111,6 +129,16 @@ export function BlockView({ block }: { block: PageBlock }) {
         content={block.content}
         check={actions.check}
         reveal={actions.reveal}
+      />
+    );
+  }
+  if (block.type === "MULTI_BLANK") {
+    // Public content is checked by the server; admin content (builder) is checked locally.
+    return (
+      <MultiBlankBlockView
+        activityId={block.id}
+        content={block.content}
+        check={multiBlankCheck(block.id, block.content)}
       />
     );
   }
@@ -160,19 +188,21 @@ export function BlockRenderer({ blocks }: { blocks: PageBlock[] }) {
   return (
     <ActivityProvider>
       <FillAnswerProvider>
-        <LinkedDragDropProvider labels={labels}>
-          <div className="mt-6 space-y-6 border-t pt-6">
-            {groupIntoRows(blocks).map((row) => (
-              <div key={row[0].id} className={ROW_GRID_CLASSES[row.length]}>
-                {row.map((block) => (
-                  <div key={block.id}>
-                    <BlockView block={block} />
-                  </div>
-                ))}
-              </div>
-            ))}
-          </div>
-        </LinkedDragDropProvider>
+        <MultiBlankProvider>
+          <LinkedDragDropProvider labels={labels}>
+            <div className="mt-6 space-y-6 border-t pt-6">
+              {groupIntoRows(blocks).map((row) => (
+                <div key={row[0].id} className={ROW_GRID_CLASSES[row.length]}>
+                  {row.map((block) => (
+                    <div key={block.id}>
+                      <BlockView block={block} />
+                    </div>
+                  ))}
+                </div>
+              ))}
+            </div>
+          </LinkedDragDropProvider>
+        </MultiBlankProvider>
       </FillAnswerProvider>
     </ActivityProvider>
   );

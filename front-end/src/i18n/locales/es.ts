@@ -1422,6 +1422,31 @@ export const esDict = {
     deleteLinkedDragDropBody:
       "Se eliminará la actividad. Sus botones y cuadros de texto se conservan como bloques normales. Esta acción no se puede deshacer.",
     deleteFillAnswerTitle: "¿Eliminar esta actividad?",
+    addMultiBlank: "Añadir actividad de huecos",
+    deleteMultiBlankTitle: "¿Eliminar esta actividad?",
+    multiBlankLabel: "Huecos · {{count}}/{{max}} cuadros de texto",
+    multiBlankPromptLabel: "Instrucción (opcional)",
+    multiBlankPromptHelp:
+      "Los huecos son cuadros de texto de la página: construye la frase con bloques de texto y cuadros de texto, y vincúlalos aquí.",
+    multiBlankInputsLabel: "Cuadros de texto (huecos), en orden",
+    multiBlankInputsEmpty: "Todavía no has vinculado ningún cuadro de texto.",
+    multiBlankInputsAvailable: "Cuadros de texto que puedes vincular",
+    multiBlankGapLabel: "Respuestas aceptadas del hueco {{n}}{{name}}",
+    multiBlankGapShort: "Hueco {{n}}",
+    multiBlankAnswerAria: "Hueco {{gap}}, respuesta aceptada {{n}}",
+    multiBlankRemoveAnswer:
+      "Quitar la respuesta aceptada {{n}} del hueco {{gap}}",
+    multiBlankInputMissing: "el cuadro de texto ya no existe",
+    multiBlankNeedBlanks: "Vincula al menos un cuadro de texto como hueco.",
+    multiBlankNeedInputs:
+      "Ninguno de los cuadros de texto vinculados existe ya.",
+    multiBlankNeedAnswers:
+      "Cada hueco necesita al menos una respuesta aceptada.",
+    multiBlankBlankBadge: "Hueco de una actividad",
+    multiBlankBoxAria: "Hueco de la actividad",
+    multiBlankEmpty: "Rellena todos los huecos antes de comprobar.",
+    multiBlankIncorrect:
+      "Algún hueco no es correcto. Corrígelo e inténtalo de nuevo.",
     deleteFillAnswerBody:
       "Se eliminará la actividad de completar. Esta acción no se puede deshacer.",
     activityLabel: "Actividad · {{count}}/{{max}} respuestas",
