@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useTranslation } from "react-i18next";
 import { seo } from "@/lib/seo";
+import { LessonKindBadge } from "@/components/lessons/LessonKindBadge";
 import { getUnitLessons, type ApiError, type UnitLessons } from "@/lib/lessons";
 
 export const Route = createFileRoute("/unidades/$unitId")({
@@ -93,8 +94,9 @@ function UnidadPage() {
                       {index + 1}
                     </span>
                     <div className="min-w-0">
-                      <h3 className="font-semibold break-words">
+                      <h3 className="flex flex-wrap items-center gap-2 font-semibold break-words">
                         {lesson.title}
+                        <LessonKindBadge kind={lesson.kind} />
                       </h3>
                       <p className="mt-1 text-sm text-muted-foreground break-words">
                         {lesson.description}

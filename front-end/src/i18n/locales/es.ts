@@ -586,6 +586,13 @@ export const esDict = {
       unitHasLessons:
         "No se puede eliminar la unidad: mueve o elimina primero sus lecciones.",
       pagesButton: "Páginas",
+      kindLabel: "Tipo de lección",
+      kindRegular: "Normal",
+      kindTheory: "Teoría",
+      kindHelp:
+        "Una lección de teoría tiene una sola página, larga, con texto, imágenes y grupos; sin actividades. El tipo no se puede cambiar después.",
+      theoryNote:
+        "Lección de teoría: tiene una sola página (no se pueden añadir ni eliminar páginas).",
       pagesTitle: "Páginas de «{{title}}»",
       pagesDescription:
         "Crea las páginas de la lección una a una; se añaden al final. Cada página tiene un título y una descripción breve.",
@@ -1279,6 +1286,7 @@ export const esDict = {
     lessonsEmpty: "Las lecciones de esta unidad estarán disponibles pronto.",
   },
   lessonView: {
+    theoryBadge: "Teoría",
     notFound: "No hemos encontrado esta lección.",
     loadError: "No se pudo cargar la lección.",
     empty: "Esta lección todavía no tiene contenido.",

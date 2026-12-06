@@ -2,7 +2,7 @@
 // inside every lesson. The public view comes from one endpoint that returns the lesson plus all
 // its pages; the admin calls are teacher-only (/api/v1/admin/**), cookie-authenticated.
 import { API_ORIGIN } from "@/lib/api";
-import type { ApiError } from "@/lib/lessons";
+import type { ApiError, LessonKind } from "@/lib/lessons";
 import type { PageBlock } from "@/lib/pageBlocks";
 
 const API_BASE = `${API_ORIGIN}/api/v1`;
@@ -24,6 +24,7 @@ export interface LessonView {
     id: string;
     title: string;
     description: string;
+    kind: LessonKind;
     unitId: string;
     unitTitle: string;
     courseId: string;
@@ -37,6 +38,7 @@ export interface AdminLessonPage {
   title: string;
   description: string;
   lessonId: string;
+  lessonKind: LessonKind;
   /** 1-based. */
   position: number;
   createdAt: string;

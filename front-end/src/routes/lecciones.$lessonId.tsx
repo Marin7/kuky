@@ -6,6 +6,7 @@ import { seo } from "@/lib/seo";
 import type { ApiError } from "@/lib/lessons";
 import { getLessonView, type LessonView } from "@/lib/lessonPages";
 import { Button } from "@/components/ui/button";
+import { LessonKindBadge } from "@/components/lessons/LessonKindBadge";
 import { BlockRenderer } from "@/components/lessons/BlockRenderer";
 
 export const Route = createFileRoute("/lecciones/$lessonId")({
@@ -44,6 +45,8 @@ function LeccionPage() {
       );
   }, [lessonId]);
 
+  // A theory lesson is one long page: no page numbers, navigation or page title.
+  const isTheory = data?.lesson.kind === "THEORY";
   const total = data?.pages.length ?? 0;
   // Out-of-range or missing page numbers fall back to the nearest valid page.
   // The search value may arrive unvalidated (e.g. "abc"), so only trust real integers.
@@ -53,15 +56,20 @@ function LeccionPage() {
 
   // Keep the address in step with the page actually shown (no extra history entry).
   useEffect(() => {
+    if (state === "ready" && isTheory && pagina !== undefined) {
+      navigate({ search: {}, replace: true });
+      return;
+    }
     if (
       state === "ready" &&
+      !isTheory &&
       total > 0 &&
       pagina !== undefined &&
       pagina !== current
     ) {
       navigate({ search: { pagina: current }, replace: true });
     }
-  }, [state, total, pagina, current, navigate]);
+  }, [state, isTheory, total, pagina, current, navigate]);
 
   const goTo = (n: number) => navigate({ search: { pagina: n } });
   const page = current > 0 ? data?.pages[current - 1] : undefined;
@@ -100,9 +108,15 @@ function LeccionPage() {
       )}
       {state === "ready" && data && (
         <>
-          <h1 className="mt-8 font-display text-3xl font-semibold break-words md:text-4xl">
+          <h1 className="mt-8 flex flex-wrap items-center gap-3 font-display text-3xl font-semibold break-words md:text-4xl">
             {data.lesson.title}
+            <LessonKindBadge kind={data.lesson.kind} />
           </h1>
+          {isTheory && data.lesson.description && (
+            <p className="mt-3 whitespace-pre-line text-muted-foreground break-words">
+              {data.lesson.description}
+            </p>
+          )}
 
           {total === 0 && (
             <p className="mt-6 text-muted-foreground">
@@ -110,7 +124,7 @@ function LeccionPage() {
             </p>
           )}
 
-          {total > 1 && (
+          {!isTheory && total > 1 && (
             <nav
               aria-label={t("lessonView.pagesNav")}
               className="mt-6 flex flex-wrap gap-2"
@@ -135,7 +149,17 @@ function LeccionPage() {
             </nav>
           )}
 
-          {page && (
+          {isTheory && page && (
+            <section className="mt-6" aria-label={data.lesson.title}>
+              {(page.blocks ?? []).length === 0 ? (
+                <p className="text-muted-foreground">{t("lessonView.empty")}</p>
+              ) : (
+                <BlockRenderer blocks={page.blocks ?? []} />
+              )}
+            </section>
+          )}
+
+          {!isTheory && page && (
             <section
               className="mt-6 rounded-lg border bg-card p-6"
               aria-live="polite"
@@ -152,7 +176,7 @@ function LeccionPage() {
             </section>
           )}
 
-          {total > 1 && (
+          {!isTheory && total > 1 && (
             <div className="mt-6 flex items-center justify-between gap-3">
               <div className="min-w-24">
                 {current > 1 && (

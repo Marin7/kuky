@@ -11,10 +11,13 @@ export interface ApiError {
 }
 
 /** Public view of a lesson (title + description). */
+export type LessonKind = "REGULAR" | "THEORY";
+
 export interface Lesson {
   id: string;
   title: string;
   description: string;
+  kind: LessonKind;
 }
 
 export interface AdminLesson extends Lesson {
@@ -57,12 +60,17 @@ export interface LessonInput {
   description: string;
 }
 
+/** Creation also picks the kind; it can never be changed afterwards. */
+export interface CreateLessonInput extends LessonInput {
+  kind?: LessonKind;
+}
+
 export const getUnitLessons = (unitId: string) =>
   apiCall<UnitLessons>(`/units/${unitId}/lessons`);
 
 export const getAdminLessons = () => apiCall<AdminLesson[]>("/admin/lessons");
 
-export const createLesson = (unitId: string, input: LessonInput) =>
+export const createLesson = (unitId: string, input: CreateLessonInput) =>
   apiCall<AdminLesson>(`/admin/units/${unitId}/lessons`, {
     method: "POST",
     body: JSON.stringify(input),

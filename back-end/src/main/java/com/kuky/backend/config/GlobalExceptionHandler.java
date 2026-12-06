@@ -339,6 +339,13 @@ public class GlobalExceptionHandler {
                 .body(Map.of("error", "LESSON_PAGE_LIMIT_REACHED", "message", ex.getMessage()));
     }
 
+    @ExceptionHandler(com.kuky.backend.lessons.exception.TheoryLessonPageException.class)
+    public ResponseEntity<Map<String, String>> handleTheoryLessonPage(
+            com.kuky.backend.lessons.exception.TheoryLessonPageException ex) {
+        return ResponseEntity.status(HttpStatus.CONFLICT)
+                .body(Map.of("error", "THEORY_LESSON_SINGLE_PAGE", "message", ex.getMessage()));
+    }
+
     @ExceptionHandler(PageBlockNotFoundException.class)
     public ResponseEntity<Map<String, String>> handlePageBlockNotFound(PageBlockNotFoundException ex) {
         return ResponseEntity.status(HttpStatus.NOT_FOUND)

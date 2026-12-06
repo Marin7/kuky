@@ -574,6 +574,13 @@ export const enDict = {
       unitHasLessons:
         "The unit cannot be deleted: move or delete its lessons first.",
       pagesButton: "Pages",
+      kindLabel: "Lesson type",
+      kindRegular: "Regular",
+      kindTheory: "Theory",
+      kindHelp:
+        "A theory lesson has a single, long page with text, images and groups; no activities. The type cannot be changed afterwards.",
+      theoryNote:
+        "Theory lesson: it has a single page (pages cannot be added or deleted).",
       pagesTitle: "Pages of “{{title}}”",
       pagesDescription:
         "Create the lesson's pages one by one; each is added at the end. Every page has a title and a short description.",
@@ -1231,6 +1238,7 @@ export const enDict = {
     lessonsEmpty: "This unit's lessons will be available soon.",
   },
   lessonView: {
+    theoryBadge: "Theory",
     notFound: "We could not find this lesson.",
     loadError: "Could not load the lesson.",
     empty: "This lesson has no content yet.",

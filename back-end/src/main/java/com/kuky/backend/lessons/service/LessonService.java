@@ -11,6 +11,8 @@ import com.kuky.backend.lessons.dto.UpdateLessonRequest;
 import com.kuky.backend.lessons.exception.DuplicateLessonTitleException;
 import com.kuky.backend.lessons.exception.LessonNotFoundException;
 import com.kuky.backend.lessons.model.Lesson;
+import com.kuky.backend.lessons.model.LessonKind;
+import com.kuky.backend.lessons.repository.LessonPageRepository;
 import com.kuky.backend.lessons.repository.LessonRepository;
 import com.kuky.backend.units.exception.UnitNotFoundException;
 import com.kuky.backend.units.model.Unit;
@@ -34,11 +36,14 @@ public class LessonService {
     private final LessonRepository lessons;
     private final UnitRepository units;
     private final CourseRepository courses;
+    private final LessonPageRepository pages;
 
-    public LessonService(LessonRepository lessons, UnitRepository units, CourseRepository courses) {
+    public LessonService(LessonRepository lessons, UnitRepository units, CourseRepository courses,
+                         LessonPageRepository pages) {
         this.lessons = lessons;
         this.units = units;
         this.courses = courses;
+        this.pages = pages;
     }
 
     @Transactional(readOnly = true)
@@ -54,7 +59,7 @@ public class LessonService {
                 new UnitLessonsResponse.UnitInfo(unit.id(), unit.title(), unit.description(),
                         course.id(), course.name()),
                 lessons.findByUnit(unitId).stream()
-                        .map(l -> new LessonResponse(l.id(), l.title(), l.description()))
+                        .map(l -> new LessonResponse(l.id(), l.title(), l.description(), l.kind()))
                         .toList());
     }
 
@@ -66,8 +71,14 @@ public class LessonService {
         if (lessons.existsTitleInUnit(unitId, title, null)) {
             throw new DuplicateLessonTitleException();
         }
+        LessonKind kind = LessonKind.parse(req.kind());
         try {
-            return toAdmin(lessons.insert(unitId, title, description, lessons.countByUnit(unitId)));
+            Lesson lesson = lessons.insert(unitId, title, description, kind, lessons.countByUnit(unitId));
+            if (kind == LessonKind.THEORY) {
+                // A theory lesson is exactly one page, there from the start.
+                pages.insert(lesson.id(), title, "", 0);
+            }
+            return toAdmin(lesson);
         } catch (DuplicateKeyException e) {
             throw new DuplicateLessonTitleException();
         }
@@ -160,6 +171,6 @@ public class LessonService {
 
     private static LessonAdminResponse toAdmin(Lesson l) {
         return new LessonAdminResponse(l.id(), l.unitId(), l.title(), l.description(),
-                l.displayOrder(), l.createdAt(), l.updatedAt());
+                l.kind(), l.displayOrder(), l.createdAt(), l.updatedAt());
     }
 }

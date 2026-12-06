@@ -12,7 +12,9 @@ import com.kuky.backend.lessons.exception.LessonImageNotFoundException;
 import com.kuky.backend.lessons.exception.LessonPageNotFoundException;
 import com.kuky.backend.lessons.exception.PageBlockLimitException;
 import com.kuky.backend.lessons.exception.PageBlockNotFoundException;
+import com.kuky.backend.lessons.model.LessonKind;
 import com.kuky.backend.lessons.model.PageBlock;
+import com.kuky.backend.lessons.repository.LessonRepository;
 import com.kuky.backend.lessons.repository.LessonImageRepository;
 import com.kuky.backend.lessons.repository.LessonPageRepository;
 import com.kuky.backend.lessons.repository.PageBlockRepository;
@@ -55,12 +57,14 @@ public class PageBlockService {
     private final PageBlockRepository blocks;
     private final LessonPageRepository pages;
     private final LessonImageRepository images;
+    private final LessonRepository lessons;
 
     public PageBlockService(PageBlockRepository blocks, LessonPageRepository pages,
-                            LessonImageRepository images) {
+                            LessonImageRepository images, LessonRepository lessons) {
         this.blocks = blocks;
         this.pages = pages;
         this.images = images;
+        this.lessons = lessons;
     }
 
     @Transactional(readOnly = true)
@@ -166,8 +170,16 @@ public class PageBlockService {
 
     public PageBlockAdminResponse create(UUID pageId, String type, JsonNode content, UUID imageId,
                                          UUID parentId) {
-        pages.findById(pageId).orElseThrow(LessonPageNotFoundException::new);
+        var page = pages.findById(pageId).orElseThrow(LessonPageNotFoundException::new);
         pages.lockPage(pageId);
+        if (lessons.findById(page.lessonId()).map(l -> l.kind() == LessonKind.THEORY).orElse(false)) {
+            String parentType = parentId == null ? null
+                    : blocks.findById(parentId).orElseThrow(PageBlockNotFoundException::new).type();
+            if (!TheoryBlocks.isAllowed(type, parentType)) {
+                throw new IllegalArgumentException(
+                        "Las lecciones de teoría solo admiten texto, imágenes y grupos.");
+            }
+        }
         JsonNode normalized = normalizeContent(type, content, true);
         if (TYPE_DRAG_DROP.equals(type) && parentId != null) {
             throw new IllegalArgumentException("Una actividad de arrastrar solo puede estar en la página, no dentro de un grupo.");

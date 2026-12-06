@@ -1,6 +1,7 @@
 package com.kuky.backend.lessons.repository;
 
 import com.kuky.backend.lessons.model.Lesson;
+import com.kuky.backend.lessons.model.LessonKind;
 import org.springframework.jdbc.core.RowMapper;
 import org.springframework.jdbc.core.namedparam.MapSqlParameterSource;
 import org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate;
@@ -28,6 +29,7 @@ public class LessonRepository {
             rs.getObject("unit_id", UUID.class),
             rs.getString("title"),
             rs.getString("description"),
+            LessonKind.valueOf(rs.getString("kind")),
             rs.getInt("display_order"),
             rs.getObject("created_at", OffsetDateTime.class).toInstant(),
             rs.getObject("updated_at", OffsetDateTime.class).toInstant());
@@ -72,14 +74,16 @@ public class LessonRepository {
         return Boolean.TRUE.equals(exists);
     }
 
-    public Lesson insert(UUID unitId, String title, String description, int displayOrder) {
+    public Lesson insert(UUID unitId, String title, String description, LessonKind kind,
+                         int displayOrder) {
         return jdbc.queryForObject(
-                "INSERT INTO lessons (unit_id, title, description, display_order) "
-                        + "VALUES (:u, :t, :d, :o) RETURNING *",
+                "INSERT INTO lessons (unit_id, title, description, kind, display_order) "
+                        + "VALUES (:u, :t, :d, :k, :o) RETURNING *",
                 new MapSqlParameterSource()
                         .addValue("u", unitId)
                         .addValue("t", title)
                         .addValue("d", description)
+                        .addValue("k", kind.name())
                         .addValue("o", displayOrder),
                 MAPPER);
     }

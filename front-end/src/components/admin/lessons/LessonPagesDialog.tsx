@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Link, useNavigate } from "@tanstack/react-router";
 import { ArrowDown, ArrowUp, Pencil, Plus, Trash2 } from "lucide-react";
-import type { ApiError } from "@/lib/lessons";
+import type { ApiError, LessonKind } from "@/lib/lessons";
 import {
   LESSON_PAGE_MAX,
   createLessonPage,
@@ -33,7 +33,7 @@ import {
 
 interface Props {
   /** The lesson whose pages are managed; null closes the dialog. */
-  lesson: { id: string; title: string } | null;
+  lesson: { id: string; title: string; kind: LessonKind } | null;
   onClose: () => void;
 }
 
@@ -53,6 +53,7 @@ export function LessonPagesDialog({ lesson, onClose }: Props) {
   const [toDelete, setToDelete] = useState<AdminLessonPage | null>(null);
 
   const lessonId = lesson?.id ?? null;
+  const isTheory = lesson?.kind === "THEORY";
 
   const errorMessage = (e: unknown): string => {
     const code = (e as ApiError | undefined)?.error;
@@ -153,22 +154,28 @@ export function LessonPagesDialog({ lesson, onClose }: Props) {
             </DialogDescription>
           </DialogHeader>
 
-          <div className="flex items-center justify-between gap-3">
+          {isTheory ? (
             <p className="text-sm text-muted-foreground">
-              {t("admin.lessons.pagesCount", {
-                count: pages.length,
-                max: LESSON_PAGE_MAX,
-              })}
+              {t("admin.lessons.theoryNote")}
             </p>
-            <Button
-              onClick={createPage}
-              disabled={loading || creating || atLimit}
-            >
-              <Plus className="mr-2 h-4 w-4" />
-              {t("admin.lessons.pagesAdd")}
-            </Button>
-          </div>
-          {atLimit && (
+          ) : (
+            <div className="flex items-center justify-between gap-3">
+              <p className="text-sm text-muted-foreground">
+                {t("admin.lessons.pagesCount", {
+                  count: pages.length,
+                  max: LESSON_PAGE_MAX,
+                })}
+              </p>
+              <Button
+                onClick={createPage}
+                disabled={loading || creating || atLimit}
+              >
+                <Plus className="mr-2 h-4 w-4" />
+                {t("admin.lessons.pagesAdd")}
+              </Button>
+            </div>
+          )}
+          {!isTheory && atLimit && (
             <p className="text-sm text-muted-foreground">
               {t("admin.lessons.pagesLimit", { max: LESSON_PAGE_MAX })}
             </p>
@@ -202,26 +209,30 @@ export function LessonPagesDialog({ lesson, onClose }: Props) {
                     )}
                   </div>
                   <div className="flex shrink-0 gap-1">
-                    <Button
-                      variant="ghost"
-                      size="icon"
-                      aria-label={t("admin.lessons.moveUp")}
-                      title={t("admin.lessons.moveUp")}
-                      disabled={index === 0 || moving}
-                      onClick={() => move(index, -1)}
-                    >
-                      <ArrowUp className="h-4 w-4" />
-                    </Button>
-                    <Button
-                      variant="ghost"
-                      size="icon"
-                      aria-label={t("admin.lessons.moveDown")}
-                      title={t("admin.lessons.moveDown")}
-                      disabled={index === pages.length - 1 || moving}
-                      onClick={() => move(index, 1)}
-                    >
-                      <ArrowDown className="h-4 w-4" />
-                    </Button>
+                    {!isTheory && (
+                      <>
+                        <Button
+                          variant="ghost"
+                          size="icon"
+                          aria-label={t("admin.lessons.moveUp")}
+                          title={t("admin.lessons.moveUp")}
+                          disabled={index === 0 || moving}
+                          onClick={() => move(index, -1)}
+                        >
+                          <ArrowUp className="h-4 w-4" />
+                        </Button>
+                        <Button
+                          variant="ghost"
+                          size="icon"
+                          aria-label={t("admin.lessons.moveDown")}
+                          title={t("admin.lessons.moveDown")}
+                          disabled={index === pages.length - 1 || moving}
+                          onClick={() => move(index, 1)}
+                        >
+                          <ArrowDown className="h-4 w-4" />
+                        </Button>
+                      </>
+                    )}
                     <Button variant="ghost" size="icon" asChild>
                       <Link
                         to="/panel/paginas/$pageId"
@@ -232,15 +243,17 @@ export function LessonPagesDialog({ lesson, onClose }: Props) {
                         <Pencil className="h-4 w-4" />
                       </Link>
                     </Button>
-                    <Button
-                      variant="ghost"
-                      size="icon"
-                      aria-label={t("admin.lessons.delete")}
-                      title={t("admin.lessons.delete")}
-                      onClick={() => setToDelete(page)}
-                    >
-                      <Trash2 className="h-4 w-4" />
-                    </Button>
+                    {!isTheory && (
+                      <Button
+                        variant="ghost"
+                        size="icon"
+                        aria-label={t("admin.lessons.delete")}
+                        title={t("admin.lessons.delete")}
+                        onClick={() => setToDelete(page)}
+                      >
+                        <Trash2 className="h-4 w-4" />
+                      </Button>
+                    )}
                   </div>
                 </li>
               ))}

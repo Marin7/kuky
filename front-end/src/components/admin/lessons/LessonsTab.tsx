@@ -22,7 +22,10 @@ import {
   updateLesson,
   type AdminLesson,
   type ApiError,
+  type LessonKind,
 } from "@/lib/lessons";
+import { LessonKindBadge } from "@/components/lessons/LessonKindBadge";
+import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { LessonPagesDialog } from "@/components/admin/lessons/LessonPagesDialog";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
@@ -59,6 +62,8 @@ interface FormState {
   lesson: AdminLesson | null;
   title: string;
   description: string;
+  /** Only chosen when creating; fixed afterwards. */
+  kind: LessonKind;
 }
 
 interface MoveState {
@@ -154,7 +159,7 @@ export function LessonsTab() {
   const openCreate = () => {
     if (!unitId) return;
     setFormError(null);
-    setForm({ lesson: null, title: "", description: "" });
+    setForm({ lesson: null, title: "", description: "", kind: "REGULAR" });
   };
 
   const openEdit = (lesson: AdminLesson) => {
@@ -163,6 +168,7 @@ export function LessonsTab() {
       lesson,
       title: lesson.title,
       description: lesson.description,
+      kind: lesson.kind,
     });
   };
 
@@ -182,7 +188,11 @@ export function LessonsTab() {
     setFormError(null);
     try {
       if (form.lesson === null) {
-        await createLesson(unitId as string, { title, description });
+        await createLesson(unitId as string, {
+          title,
+          description,
+          kind: form.kind,
+        });
       } else if (
         title !== form.lesson.title ||
         description !== form.lesson.description
@@ -343,8 +353,9 @@ export function LessonsTab() {
                         {index + 1}
                       </span>
                       <div className="min-w-0 flex-1">
-                        <p className="font-medium break-words">
+                        <p className="flex flex-wrap items-center gap-2 font-medium break-words">
                           {lesson.title}
+                          <LessonKindBadge kind={lesson.kind} />
                         </p>
                         <p className="mt-1 text-sm text-muted-foreground break-words">
                           {lesson.description}
@@ -433,6 +444,37 @@ export function LessonsTab() {
                   onChange={(e) => setForm({ ...form, title: e.target.value })}
                 />
               </div>
+              {form.lesson === null && (
+                <div className="space-y-1.5">
+                  <Label>{t("admin.lessons.kindLabel")}</Label>
+                  <RadioGroup
+                    value={form.kind}
+                    onValueChange={(v) =>
+                      setForm({ ...form, kind: v as LessonKind })
+                    }
+                    className="flex gap-6"
+                  >
+                    <div className="flex items-center gap-2">
+                      <RadioGroupItem
+                        value="REGULAR"
+                        id="lesson-kind-regular"
+                      />
+                      <Label htmlFor="lesson-kind-regular">
+                        {t("admin.lessons.kindRegular")}
+                      </Label>
+                    </div>
+                    <div className="flex items-center gap-2">
+                      <RadioGroupItem value="THEORY" id="lesson-kind-theory" />
+                      <Label htmlFor="lesson-kind-theory">
+                        {t("admin.lessons.kindTheory")}
+                      </Label>
+                    </div>
+                  </RadioGroup>
+                  <p className="text-xs text-muted-foreground">
+                    {t("admin.lessons.kindHelp")}
+                  </p>
+                </div>
+              )}
               <div className="space-y-1.5">
                 <Label htmlFor="lesson-description">
                   {t("admin.lessons.descriptionLabel")}

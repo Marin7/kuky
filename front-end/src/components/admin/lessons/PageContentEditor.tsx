@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { getLessonPage } from "@/lib/lessonPages";
 import { useTranslation } from "react-i18next";
 import {
   DndContext,
@@ -179,6 +180,8 @@ function MoveButton({
 export function PageContentEditor({ pageId, onDirtyChange }: Props) {
   const { t } = useTranslation();
   const [blocks, setBlocks] = useState<AdminPageBlock[]>([]);
+  // Theory lessons are reading-only: no activities, buttons or text boxes (the server enforces it).
+  const [isTheory, setIsTheory] = useState(false);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState(false);
   const [actionError, setActionError] = useState<string | null>(null);
@@ -220,6 +223,12 @@ export function PageContentEditor({ pageId, onDirtyChange }: Props) {
         .catch(() => setLoadError(true)),
     [pageId],
   );
+
+  useEffect(() => {
+    getLessonPage(pageId)
+      .then((p) => setIsTheory(p.lessonKind === "THEORY"))
+      .catch(() => setIsTheory(false));
+  }, [pageId]);
 
   useEffect(() => {
     setLoading(true);
@@ -958,24 +967,28 @@ export function PageContentEditor({ pageId, onDirtyChange }: Props) {
                 <ImagePlus className="mr-1 h-3 w-3" />
                 {t("pageBlocks.addImage")}
               </Button>
-              <Button
-                size="sm"
-                variant="outline"
-                disabled={addDisabled}
-                onClick={() => void addButton(group.id)}
-              >
-                <MousePointerClick className="mr-1 h-3 w-3" />
-                {t("pageBlocks.addButton")}
-              </Button>
-              <Button
-                size="sm"
-                variant="outline"
-                disabled={addDisabled}
-                onClick={() => void addTextInput(group.id)}
-              >
-                <TextCursorInput className="mr-1 h-3 w-3" />
-                {t("pageBlocks.addTextInput")}
-              </Button>
+              {!isTheory && (
+                <>
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    disabled={addDisabled}
+                    onClick={() => void addButton(group.id)}
+                  >
+                    <MousePointerClick className="mr-1 h-3 w-3" />
+                    {t("pageBlocks.addButton")}
+                  </Button>
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    disabled={addDisabled}
+                    onClick={() => void addTextInput(group.id)}
+                  >
+                    <TextCursorInput className="mr-1 h-3 w-3" />
+                    {t("pageBlocks.addTextInput")}
+                  </Button>
+                </>
+              )}
             </div>
             {full && (
               <p className="text-xs text-muted-foreground">
@@ -1234,54 +1247,58 @@ export function PageContentEditor({ pageId, onDirtyChange }: Props) {
           <ImagePlus className="mr-2 h-4 w-4" />
           {t("pageBlocks.addImage")}
         </Button>
-        <Button
-          variant="outline"
-          onClick={() => void addButton(null)}
-          disabled={busy || atLimit}
-        >
-          <MousePointerClick className="mr-2 h-4 w-4" />
-          {t("pageBlocks.addButton")}
-        </Button>
-        <Button
-          variant="outline"
-          onClick={() => void addTextInput(null)}
-          disabled={busy || atLimit}
-        >
-          <TextCursorInput className="mr-2 h-4 w-4" />
-          {t("pageBlocks.addTextInput")}
-        </Button>
-        <Button
-          variant="outline"
-          onClick={() => void addActivity()}
-          disabled={busy || atLimit}
-        >
-          <ListChecks className="mr-2 h-4 w-4" />
-          {t("pageBlocks.addActivity")}
-        </Button>
-        <Button
-          variant="outline"
-          onClick={() => void addFillAnswer()}
-          disabled={busy || atLimit}
-        >
-          <PenLine className="mr-2 h-4 w-4" />
-          {t("pageBlocks.addFillAnswer")}
-        </Button>
-        <Button
-          variant="outline"
-          onClick={() => void addTrueFalse()}
-          disabled={busy || atLimit}
-        >
-          <ToggleLeft className="mr-2 h-4 w-4" />
-          {t("pageBlocks.addTrueFalse")}
-        </Button>
-        <Button
-          variant="outline"
-          onClick={() => void addDragDrop()}
-          disabled={busy || atLimit}
-        >
-          <MoveRight className="mr-2 h-4 w-4" />
-          {t("pageBlocks.addDragDrop")}
-        </Button>
+        {!isTheory && (
+          <>
+            <Button
+              variant="outline"
+              onClick={() => void addButton(null)}
+              disabled={busy || atLimit}
+            >
+              <MousePointerClick className="mr-2 h-4 w-4" />
+              {t("pageBlocks.addButton")}
+            </Button>
+            <Button
+              variant="outline"
+              onClick={() => void addTextInput(null)}
+              disabled={busy || atLimit}
+            >
+              <TextCursorInput className="mr-2 h-4 w-4" />
+              {t("pageBlocks.addTextInput")}
+            </Button>
+            <Button
+              variant="outline"
+              onClick={() => void addActivity()}
+              disabled={busy || atLimit}
+            >
+              <ListChecks className="mr-2 h-4 w-4" />
+              {t("pageBlocks.addActivity")}
+            </Button>
+            <Button
+              variant="outline"
+              onClick={() => void addFillAnswer()}
+              disabled={busy || atLimit}
+            >
+              <PenLine className="mr-2 h-4 w-4" />
+              {t("pageBlocks.addFillAnswer")}
+            </Button>
+            <Button
+              variant="outline"
+              onClick={() => void addTrueFalse()}
+              disabled={busy || atLimit}
+            >
+              <ToggleLeft className="mr-2 h-4 w-4" />
+              {t("pageBlocks.addTrueFalse")}
+            </Button>
+            <Button
+              variant="outline"
+              onClick={() => void addDragDrop()}
+              disabled={busy || atLimit}
+            >
+              <MoveRight className="mr-2 h-4 w-4" />
+              {t("pageBlocks.addDragDrop")}
+            </Button>
+          </>
+        )}
         <Button
           variant="outline"
           onClick={() => void addGroup()}

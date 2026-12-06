@@ -585,6 +585,13 @@ export const roDict = {
       unitHasLessons:
         "Unitatea nu poate fi ștearsă: mută sau șterge mai întâi lecțiile ei.",
       pagesButton: "Pagini",
+      kindLabel: "Tipul lecției",
+      kindRegular: "Obișnuită",
+      kindTheory: "Teorie",
+      kindHelp:
+        "O lecție de teorie are o singură pagină, lungă, cu text, imagini și grupuri; fără activități. Tipul nu mai poate fi schimbat ulterior.",
+      theoryNote:
+        "Lecție de teorie: are o singură pagină (paginile nu pot fi adăugate sau șterse).",
       pagesTitle: "Paginile lecției „{{title}}”",
       pagesDescription:
         "Creează paginile lecției una câte una; fiecare se adaugă la sfârșit. Fiecare pagină are un titlu și o scurtă descriere.",
@@ -1274,6 +1281,7 @@ export const roDict = {
     lessonsEmpty: "Lecțiile acestei unități vor fi disponibile în curând.",
   },
   lessonView: {
+    theoryBadge: "Teorie",
     notFound: "Nu am găsit această lecție.",
     loadError: "Lecția nu a putut fi încărcată.",
     empty: "Această lecție nu are încă conținut.",

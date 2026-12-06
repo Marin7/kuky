@@ -11,6 +11,8 @@ import com.kuky.backend.lessons.dto.PageBlockResponse;
 import com.kuky.backend.lessons.model.PageBlock;
 import com.kuky.backend.lessons.repository.PageBlockRepository;
 import com.kuky.backend.lessons.exception.LessonNotFoundException;
+import com.kuky.backend.lessons.exception.TheoryLessonPageException;
+import com.kuky.backend.lessons.model.LessonKind;
 import com.kuky.backend.lessons.exception.LessonPageLimitException;
 import com.kuky.backend.lessons.exception.LessonPageNotFoundException;
 import com.kuky.backend.lessons.model.Lesson;
@@ -123,7 +125,7 @@ public class LessonPageService {
             }
         }
         return new LessonViewResponse(
-                new LessonViewResponse.LessonInfo(lesson.id(), lesson.title(), lesson.description(),
+                new LessonViewResponse.LessonInfo(lesson.id(), lesson.title(), lesson.description(), lesson.kind(),
                         unit.id(), unit.title(), course.id(), course.name()),
                 pages.findByLesson(lessonId).stream()
                         .map(p -> new LessonPageResponse(p.id(), p.title(), p.description(),
@@ -139,12 +141,13 @@ public class LessonPageService {
     @Transactional(readOnly = true)
     public List<LessonPageAdminResponse> listAdmin(UUID lessonId) {
         lessons.findById(lessonId).orElseThrow(LessonNotFoundException::new);
-        return pages.findByLesson(lessonId).stream().map(LessonPageService::toAdmin).toList();
+        return pages.findByLesson(lessonId).stream().map(this::toAdmin).toList();
     }
 
     public LessonPageAdminResponse create(UUID lessonId, LessonPageRequest req) {
         lessons.findById(lessonId).orElseThrow(LessonNotFoundException::new);
         lessons.lockLesson(lessonId);
+        requireRegular(lessonId);
         int count = pages.countByLesson(lessonId);
         if (count >= MAX_PAGES) {
             throw new LessonPageLimitException();
@@ -165,7 +168,7 @@ public class LessonPageService {
         for (int i = 0; i < orderedIds.size(); i++) {
             pages.setOrder(orderedIds.get(i), i);
         }
-        return pages.findByLesson(lessonId).stream().map(LessonPageService::toAdmin).toList();
+        return pages.findByLesson(lessonId).stream().map(this::toAdmin).toList();
     }
 
     public LessonPageAdminResponse update(UUID id, LessonPageRequest req) {
@@ -176,8 +179,17 @@ public class LessonPageService {
 
     public void delete(UUID id) {
         LessonPage page = lockAndReload(id);
+        requireRegular(page.lessonId());
         pages.deleteById(id);
         compact(page.lessonId());
+    }
+
+    /** A theory lesson keeps its single page: pages can be neither added nor removed. */
+    private void requireRegular(UUID lessonId) {
+        if (lessons.findById(lessonId).orElseThrow(LessonNotFoundException::new).kind()
+                == LessonKind.THEORY) {
+            throw new TheoryLessonPageException();
+        }
     }
 
     /** Finds the page, locks its lesson, then re-reads it so decisions use locked state. */
@@ -201,8 +213,9 @@ public class LessonPageService {
         return req.description() == null ? "" : req.description().trim();
     }
 
-    private static LessonPageAdminResponse toAdmin(LessonPage p) {
-        return new LessonPageAdminResponse(p.id(), p.lessonId(), p.title(), p.description(),
-                p.displayOrder() + 1, p.createdAt(), p.updatedAt());
+    private LessonPageAdminResponse toAdmin(LessonPage p) {
+        return new LessonPageAdminResponse(p.id(), p.lessonId(),
+                lessons.findById(p.lessonId()).orElseThrow(LessonNotFoundException::new).kind(),
+                p.title(), p.description(), p.displayOrder() + 1, p.createdAt(), p.updatedAt());
     }
 }
