@@ -1,5 +1,6 @@
 import { useMemo } from "react";
 import {
+  activityChecker,
   fillAnswerActions,
   matchingActions,
   multiBlankCheck,
@@ -216,12 +217,39 @@ function blockLabels(blocks: PageBlock[]): Record<string, string> {
   return out;
 }
 
-/** A page's content blocks as rows. Renders nothing when there are none. */
-export function BlockRenderer({ blocks }: { blocks: PageBlock[] }) {
+/**
+ * A page's content blocks as rows. Renders nothing when there are none.
+ *
+ * `localChecks` (spec 079, the teacher's draft preview): the blocks carry admin content, so every
+ * activity is checked in the browser and nothing calls the public check/reveal endpoints (which
+ * only know the published version). Fill-in, multi-blank, matching and linked drag-and-drop
+ * already check locally when their content carries the key; this adds the button activities.
+ */
+export function BlockRenderer({
+  blocks,
+  localChecks = false,
+}: {
+  blocks: PageBlock[];
+  localChecks?: boolean;
+}) {
   const labels = useMemo(() => blockLabels(blocks), [blocks]);
+  const localActivityCheck = useMemo(() => {
+    if (!localChecks) return undefined;
+    const contents = new Map(
+      blocks.flatMap((b) =>
+        b.type === "ACTIVITY" ? [[b.id, b.content] as const] : [],
+      ),
+    );
+    return (activityId: string, buttonId: string) => {
+      const content = contents.get(activityId);
+      return content && "correctButtonId" in content
+        ? activityChecker(activityId, content)(buttonId)
+        : Promise.reject(new Error("Unknown activity"));
+    };
+  }, [blocks, localChecks]);
   if (blocks.length === 0) return null;
   return (
-    <ActivityProvider>
+    <ActivityProvider check={localActivityCheck}>
       <FillAnswerProvider>
         <MultiBlankProvider>
           <MatchingProvider>

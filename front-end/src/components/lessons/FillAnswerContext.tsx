@@ -7,7 +7,11 @@ import {
   useState,
   type ReactNode,
 } from "react";
-import type { ActivityAnswerResult, FillAnswerReveal } from "@/lib/pageBlocks";
+import {
+  isActivityGone,
+  type ActivityAnswerResult,
+  type FillAnswerReveal,
+} from "@/lib/pageBlocks";
 
 /** What a visitor has done in one fill-in activity. Client state only: a reload resets it. */
 export type FillStatus =
@@ -21,7 +25,7 @@ interface FillState {
   typed: string;
   status: FillStatus;
   wrongTries: number;
-  hint: "empty" | "failed" | null;
+  hint: "empty" | "failed" | "stale" | null;
 }
 
 const FRESH: FillState = {
@@ -106,8 +110,11 @@ export function FillAnswerProvider({ children }: { children: ReactNode }) {
             wrongTries: current.wrongTries + 1,
           });
         }
-      } catch {
-        patch(id, { status: current.status, hint: "failed" });
+      } catch (e) {
+        patch(id, {
+          status: current.status,
+          hint: isActivityGone(e) ? "stale" : "failed",
+        });
       }
     },
     [patch],
@@ -135,8 +142,11 @@ export function FillAnswerProvider({ children }: { children: ReactNode }) {
             explanation: result.explanation,
           },
         });
-      } catch {
-        patch(id, { status: current.status, hint: "failed" });
+      } catch (e) {
+        patch(id, {
+          status: current.status,
+          hint: isActivityGone(e) ? "stale" : "failed",
+        });
       }
     },
     [patch],

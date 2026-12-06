@@ -630,6 +630,14 @@ export interface ActivityAnswerResult {
   explanation?: string;
 }
 
+/**
+ * The activity a visitor is answering is no longer in the published page (spec 079: the teacher
+ * published a version without it, or changed it so it is not playable): the server answers
+ * `LESSON_PAGE_BLOCK_NOT_FOUND`. The views then say the activity changed and suggest a reload.
+ */
+export const isActivityGone = (e: unknown): boolean =>
+  (e as ApiError | null | undefined)?.error === "LESSON_PAGE_BLOCK_NOT_FOUND";
+
 /** Asks the server whether a button is the right answer; a wrong answer reveals nothing else. */
 export const checkActivityAnswer = (activityId: string, buttonId: string) =>
   apiCall<ActivityAnswerResult>(`/lesson-page-blocks/${activityId}/check`, {

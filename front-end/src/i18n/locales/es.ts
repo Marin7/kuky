@@ -1612,6 +1612,39 @@ export const esDict = {
       linkInvalid: "Esa dirección no es válida para un enlace.",
     },
   },
+  pagePublish: {
+    status: {
+      DRAFT: "Borrador",
+      PUBLISHED: "Publicada",
+      CHANGED: "Cambios sin publicar",
+    },
+    statusHint: {
+      DRAFT: "Los alumnos aún no ven esta página.",
+      PUBLISHED: "Los alumnos ven esta versión.",
+      CHANGED: "Los alumnos siguen viendo la versión publicada.",
+    },
+    publish: "Publicar",
+    publishing: "Publicando…",
+    published: "Página publicada.",
+    publishError: "No se pudo publicar la página.",
+    publishBlocked: "Guarda o descarta los cambios abiertos antes de publicar.",
+    discard: "Descartar cambios",
+    discardTitle: "¿Descartar los cambios sin publicar?",
+    discardBody: "La página volverá a ser exactamente lo que ven los alumnos.",
+    discardUnsaved: "También se perderán los cambios que no has guardado.",
+    discardConfirm: "Descartar cambios",
+    discardCancel: "Cancelar",
+    discardError: "No se pudieron descartar los cambios.",
+    preview: "Vista previa",
+    previewBlocked:
+      "Guarda o descarta los cambios abiertos para ver la vista previa.",
+    previewBanner:
+      "Vista previa del borrador — así lo verán los alumnos al publicar. No se guarda ningún progreso.",
+    previewNotFound: "No se encontró la página.",
+    previewError: "No se pudo cargar la vista previa.",
+    previewBack: "Volver al editor",
+    activityChanged: "Esta actividad ha cambiado. Recarga la página.",
+  },
   seo: {
     rootTitle: "Destino: Español — Clases de español para rumanos",
     rootDescription:

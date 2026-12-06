@@ -13,7 +13,8 @@ import java.util.UUID;
 
 /**
  * Page completions (spec 078). Rows are only ever inserted (idempotently) or removed by the FK
- * cascades; every count is computed live over the current lesson_pages → lessons → units chain,
+ * cascades; every count is computed live over the current PUBLISHED lesson_pages (spec 079: never-published
+ * pages do not exist for learners) → lessons → units chain,
  * so added, deleted and moved content is always reflected.
  */
 @Repository
@@ -49,7 +50,7 @@ public class ProgressRepository {
                 "SELECT un.id, count(p.id) AS total, count(c.lesson_page_id) AS completed "
                         + "FROM units un "
                         + "LEFT JOIN lessons l ON l.unit_id = un.id "
-                        + "LEFT JOIN lesson_pages p ON p.lesson_id = l.id "
+                        + "LEFT JOIN lesson_pages p ON p.lesson_id = l.id AND p.published_at IS NOT NULL "
                         + "LEFT JOIN lesson_page_completions c ON c.lesson_page_id = p.id AND c.user_id = :u "
                         + "WHERE un.course_id = :course "
                         + "GROUP BY un.id, un.display_order ORDER BY un.display_order",
@@ -62,7 +63,7 @@ public class ProgressRepository {
         return jdbc.query(
                 "SELECT l.id, count(p.id) AS total, count(c.lesson_page_id) AS completed "
                         + "FROM lessons l "
-                        + "LEFT JOIN lesson_pages p ON p.lesson_id = l.id "
+                        + "LEFT JOIN lesson_pages p ON p.lesson_id = l.id AND p.published_at IS NOT NULL "
                         + "LEFT JOIN lesson_page_completions c ON c.lesson_page_id = p.id AND c.user_id = :u "
                         + "WHERE l.unit_id = :unit "
                         + "GROUP BY l.id, l.display_order ORDER BY l.display_order",
@@ -75,7 +76,7 @@ public class ProgressRepository {
         return jdbc.query(
                 "SELECT p.id FROM lesson_pages p "
                         + "JOIN lesson_page_completions c ON c.lesson_page_id = p.id AND c.user_id = :u "
-                        + "WHERE p.lesson_id = :l ORDER BY p.display_order",
+                        + "WHERE p.lesson_id = :l AND p.published_at IS NOT NULL ORDER BY p.display_order",
                 new MapSqlParameterSource().addValue("u", userId).addValue("l", lessonId),
                 (rs, n) -> rs.getObject("id", UUID.class));
     }

@@ -129,6 +129,7 @@ class PageBlockLayoutIntegrationTest extends AbstractIntegrationTest {
                 .andExpect(jsonPath("$[1].row").value(1))
                 .andExpect(jsonPath("$[2].id").value(b))
                 .andExpect(jsonPath("$[2].row").value(2));
+        publishAll();
         mvc.perform(get("/api/v1/lessons/" + lp[0]))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.pages[0].blocks[0].id").value(c))
@@ -247,5 +248,10 @@ class PageBlockLayoutIntegrationTest extends AbstractIntegrationTest {
         assertEquals(2, jdbc.queryForObject(
                 "SELECT count(DISTINCT row_index) FROM lesson_page_blocks WHERE lesson_page_id = ?::uuid",
                 Integer.class, page));
+    }
+
+    /** Spec 079: visitors see only published pages, so publish what the test built first. */
+    private void publishAll() throws Exception {
+        com.kuky.backend.lessons.PagePublishing.publishAll(mvc, admin, jdbc);
     }
 }

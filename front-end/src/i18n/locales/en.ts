@@ -1556,6 +1556,38 @@ export const enDict = {
       linkInvalid: "That address isn't valid for a link.",
     },
   },
+  pagePublish: {
+    status: {
+      DRAFT: "Draft",
+      PUBLISHED: "Published",
+      CHANGED: "Unpublished changes",
+    },
+    statusHint: {
+      DRAFT: "Students can't see this page yet.",
+      PUBLISHED: "Students see this version.",
+      CHANGED: "Students still see the published version.",
+    },
+    publish: "Publish",
+    publishing: "Publishing…",
+    published: "Page published.",
+    publishError: "The page could not be published.",
+    publishBlocked: "Save or discard your open changes before publishing.",
+    discard: "Discard changes",
+    discardTitle: "Discard unpublished changes?",
+    discardBody: "The page will go back to exactly what students see.",
+    discardUnsaved: "Your unsaved changes will be lost too.",
+    discardConfirm: "Discard changes",
+    discardCancel: "Cancel",
+    discardError: "The changes could not be discarded.",
+    preview: "Preview",
+    previewBlocked: "Save or discard your open changes to see the preview.",
+    previewBanner:
+      "Draft preview — this is what students will see once you publish. No progress is saved.",
+    previewNotFound: "Page not found.",
+    previewError: "The preview could not be loaded.",
+    previewBack: "Back to the editor",
+    activityChanged: "This activity has changed. Reload the page.",
+  },
   seo: {
     rootTitle: "Destino: Español — Spanish Classes for Romanians",
     rootDescription:

@@ -17,7 +17,12 @@ import {
   type DragEndEvent,
   type DragStartEvent,
 } from "@dnd-kit/core";
-import type { ButtonBlockContent } from "@/lib/pageBlocks";
+import {
+  isActivityGone,
+  type ActivityAnswerResult,
+  type ButtonBlockContent,
+  type DragDropPlacements,
+} from "@/lib/pageBlocks";
 import { ButtonBlockView } from "./ButtonBlockView";
 import {
   emptyPlacements,
@@ -25,10 +30,6 @@ import {
   placeChip,
   removeFromBlank,
 } from "@/lib/dragDropPlacement";
-import type {
-  ActivityAnswerResult,
-  DragDropPlacements,
-} from "@/lib/pageBlocks";
 
 /** What a visitor has done in one linked drag-and-drop activity. Client state only: a reload resets it. */
 export type LinkedStatus =
@@ -42,6 +43,8 @@ interface Arrangement {
   selected: string | null;
   status: LinkedStatus;
   failed: boolean;
+  /** The failure is a stale activity (spec 079), not a network/server error. */
+  stale?: boolean;
 }
 
 type Check = (placements: DragDropPlacements) => Promise<ActivityAnswerResult>;
@@ -199,8 +202,12 @@ export function LinkedDragDropProvider({
           : { kind: "wrong" },
         failed: false,
       });
-    } catch {
-      patch(activityId, { status: arr.status, failed: true });
+    } catch (e) {
+      patch(activityId, {
+        status: arr.status,
+        failed: true,
+        stale: isActivityGone(e),
+      });
     }
   };
 
@@ -304,6 +311,7 @@ export function useLinkedActivity(
   return {
     status: arr.status,
     failed: arr.failed,
+    stale: arr.stale ?? false,
     complete: isComplete(arr.placements),
     locked: arr.status.kind === "correct" || arr.status.kind === "checking",
     runCheck: () => ctx.runCheck(activityId),

@@ -8,6 +8,7 @@ import {
 } from "react";
 import {
   checkActivityAnswer,
+  isActivityGone,
   type ActivityAnswerResult,
 } from "@/lib/pageBlocks";
 
@@ -21,6 +22,8 @@ export type ActivityStatus =
 interface ActivityState {
   status: ActivityStatus;
   failed: boolean;
+  /** The failure is a stale activity (spec 079), not a network/server error. */
+  stale?: boolean;
 }
 
 const IDLE: ActivityState = { status: { kind: "idle" }, failed: false };
@@ -71,8 +74,8 @@ export function ActivityProvider({
             : { kind: "wrong", id: buttonId },
           failed: false,
         });
-      } catch {
-        set({ status: current.status, failed: true });
+      } catch (e) {
+        set({ status: current.status, failed: true, stale: isActivityGone(e) });
       }
     },
     [states, check],

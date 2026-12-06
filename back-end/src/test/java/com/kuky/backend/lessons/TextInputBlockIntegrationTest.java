@@ -242,6 +242,7 @@ class TextInputBlockIntegrationTest extends AbstractIntegrationTest {
         create(blocksUrl(ids[1]), textBody("antes"));
         String input = id(create(blocksUrl(ids[1]), inputBody("Tu respuesta")));
         create(blocksUrl(ids[1]), textBody("después"));
+        publishAll();
         mvc.perform(get("/api/v1/lessons/" + ids[0]))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.pages[0].blocks.length()").value(3))
@@ -255,6 +256,7 @@ class TextInputBlockIntegrationTest extends AbstractIntegrationTest {
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"content\":{\"label\":\"Escribe aquí\"}}"))
                 .andExpect(status().isOk());
+        publishAll();
         mvc.perform(get("/api/v1/lessons/" + ids[0]))
                 .andExpect(jsonPath("$.pages[0].blocks[1].content.label").value("Escribe aquí"));
     }
@@ -263,10 +265,16 @@ class TextInputBlockIntegrationTest extends AbstractIntegrationTest {
     void publicView_pageWithoutInputs_isUnchanged() throws Exception {
         String[] ids = firstPage();
         create(blocksUrl(ids[1]), textBody("solo texto"));
+        publishAll();
         mvc.perform(get("/api/v1/lessons/" + ids[0]))
                 .andExpect(jsonPath("$.pages[0].blocks.length()").value(1))
                 .andExpect(jsonPath("$.pages[0].blocks[0].type").value("TEXT"))
                 .andExpect(jsonPath("$.pages[0].blocks[0].content.content[0].content[0].text")
                         .value("solo texto"));
+    }
+
+    /** Spec 079: visitors see only published pages, so publish what the test built first. */
+    private void publishAll() throws Exception {
+        com.kuky.backend.lessons.PagePublishing.publishAll(mvc, admin, jdbc);
     }
 }

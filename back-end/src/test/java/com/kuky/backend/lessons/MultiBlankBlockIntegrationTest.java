@@ -109,6 +109,7 @@ class MultiBlankBlockIntegrationTest extends AbstractIntegrationTest {
     }
 
     private String check(String block, String json) throws Exception {
+        publishAll();
         return mvc.perform(post("/api/v1/lesson-page-blocks/" + block + "/check")
                         .contentType(MediaType.APPLICATION_JSON).content(json))
                 .andReturn().getResponse().getContentAsString();
@@ -207,6 +208,7 @@ class MultiBlankBlockIntegrationTest extends AbstractIntegrationTest {
         String[] lp = firstPage();
         String[] p = playable(lp[1]);
         create(blocksUrl(lp[1]), multi(DRAFT));
+        publishAll();
         mvc.perform(get("/api/v1/lessons/" + lp[0]))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.pages[0].blocks.length()").value(3))
@@ -244,17 +246,26 @@ class MultiBlankBlockIntegrationTest extends AbstractIntegrationTest {
     void check_wrongLength_is422_andUnplayableOrOtherTypes_are404() throws Exception {
         String[] lp = firstPage();
         String block = playable(lp[1])[0];
+        publishAll();
         mvc.perform(post("/api/v1/lesson-page-blocks/" + block + "/check")
                         .contentType(MediaType.APPLICATION_JSON).content("{\"answers\":[\"soy\"]}"))
                 .andExpect(status().isUnprocessableEntity());
+        publishAll();
         mvc.perform(post("/api/v1/lesson-page-blocks/" + block + "/check")
                         .contentType(MediaType.APPLICATION_JSON).content("{}"))
                 .andExpect(status().isUnprocessableEntity());
         String draft = id(create(blocksUrl(lp[1]), multi(DRAFT)));
+        publishAll();
         mvc.perform(post("/api/v1/lesson-page-blocks/" + draft + "/check")
                         .contentType(MediaType.APPLICATION_JSON).content("{\"answers\":[]}"))
                 .andExpect(status().isNotFound());
+        publishAll();
         mvc.perform(post("/api/v1/lesson-page-blocks/" + block + "/reveal"))
                 .andExpect(status().isNotFound());
+    }
+
+    /** Spec 079: visitors see only published pages, so publish what the test built first. */
+    private void publishAll() throws Exception {
+        com.kuky.backend.lessons.PagePublishing.publishAll(mvc, admin, jdbc);
     }
 }

@@ -35,7 +35,9 @@ export function ActivityBlockView({ activityId, content, answers }: Props) {
   const failed = activity?.failed ?? false;
 
   const message = failed
-    ? t("pageBlocks.activityCheckFailed")
+    ? activity?.stale
+      ? t("pagePublish.activityChanged")
+      : t("pageBlocks.activityCheckFailed")
     : status.kind === "correct"
       ? t("pageBlocks.activityCorrect")
       : status.kind === "wrong"

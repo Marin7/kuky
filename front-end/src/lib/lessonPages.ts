@@ -35,6 +35,13 @@ export interface LessonView {
   pages: LessonPage[];
 }
 
+/**
+ * Publication state of a page (spec 079): never published (invisible to visitors), published with
+ * nothing saved since, or published with saved draft changes visitors do not see yet.
+ */
+export type LessonPageStatus = "DRAFT" | "PUBLISHED" | "CHANGED";
+
+/** A page for the teacher: its DRAFT title/description plus its publication state. */
 export interface AdminLessonPage {
   id: string;
   title: string;
@@ -45,6 +52,19 @@ export interface AdminLessonPage {
   position: number;
   createdAt: string;
   updatedAt: string;
+  status: LessonPageStatus;
+  /** Last publish time; null while the page has never been published. */
+  publishedAt: string | null;
+}
+
+/** Teacher-only "Vista previa": one page's draft in the public shape, with full (admin) block content. */
+export interface LessonPagePreview {
+  id: string;
+  title: string;
+  description: string;
+  lessonId: string;
+  lessonTitle: string;
+  blocks: PageBlock[];
 }
 
 export interface LessonPageInput {
@@ -95,3 +115,18 @@ export const reorderLessonPages = (lessonId: string, orderedIds: string[]) =>
 
 export const deleteLessonPage = (id: string) =>
   apiCall<void>(`/admin/lesson-pages/${id}`, { method: "DELETE" });
+
+/** Makes the saved draft the version visitors see (spec 079). */
+export const publishLessonPage = (id: string) =>
+  apiCall<AdminLessonPage>(`/admin/lesson-pages/${id}/publish`, {
+    method: "POST",
+  });
+
+/** Resets the draft to the published version (409 LESSON_PAGE_NOT_PUBLISHED if never published). */
+export const discardLessonPageChanges = (id: string) =>
+  apiCall<AdminLessonPage>(`/admin/lesson-pages/${id}/discard`, {
+    method: "POST",
+  });
+
+export const getLessonPagePreview = (id: string) =>
+  apiCall<LessonPagePreview>(`/admin/lesson-pages/${id}/preview`);

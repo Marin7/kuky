@@ -134,6 +134,7 @@ class ActivityBlockIntegrationTest extends AbstractIntegrationTest {
     }
 
     private String check(String block, String json) throws Exception {
+        publishAll();
         return mvc.perform(post("/api/v1/lesson-page-blocks/" + block + "/check")
                         .contentType(MediaType.APPLICATION_JSON).content(json))
                 .andReturn().getResponse().getContentAsString();
@@ -367,6 +368,7 @@ class ActivityBlockIntegrationTest extends AbstractIntegrationTest {
         String loose = button(ids[1], "gato");
         String free = button(ids[1], "suelto");
         String act = id(create(blocksUrl(ids[1]), activityBody(inGroup, inGroup, loose)));
+        publishAll();
         String json = mvc.perform(get("/api/v1/lessons/" + ids[0]))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.pages[0].blocks.length()").value(4))
@@ -390,14 +392,17 @@ class ActivityBlockIntegrationTest extends AbstractIntegrationTest {
         String one = button(ids[1], "a");
         String two = button(ids[1], "b");
         String act = id(create(blocksUrl(ids[1]), activityBody(null, one, two))); // no correct answer
+        publishAll();
         mvc.perform(get("/api/v1/lessons/" + ids[0]))
                 .andExpect(jsonPath("$.pages[0].blocks.length()").value(2))
                 .andExpect(jsonPath("$.pages[0].blocks[0].activityId").doesNotExist());
         putActivity(act, one, one, two);
+        publishAll();
         mvc.perform(get("/api/v1/lessons/" + ids[0]))
                 .andExpect(jsonPath("$.pages[0].blocks.length()").value(3))
                 .andExpect(jsonPath("$.pages[0].blocks[0].activityId").value(act));
         putActivity(act, one, one); // one answer only
+        publishAll();
         mvc.perform(get("/api/v1/lessons/" + ids[0]))
                 .andExpect(jsonPath("$.pages[0].blocks.length()").value(2))
                 .andExpect(jsonPath("$.pages[0].blocks[0].activityId").doesNotExist());
@@ -406,6 +411,7 @@ class ActivityBlockIntegrationTest extends AbstractIntegrationTest {
     @Test
     void check_rightAnswer_returnsCorrectAndExplanation_signedOut() throws Exception {
         String[] a = playable(firstPage()[1]);
+        publishAll();
         mvc.perform(post("/api/v1/lesson-page-blocks/" + a[0] + "/check")
                         .contentType(MediaType.APPLICATION_JSON).content("{\"buttonId\":\"" + a[1] + "\"}"))
                 .andExpect(status().isOk())
@@ -436,6 +442,7 @@ class ActivityBlockIntegrationTest extends AbstractIntegrationTest {
         String outside = button(page, "suelto");
         for (String bad : new String[] {"{}", "{\"buttonId\":null}",
                 "{\"buttonId\":\"" + UUID.randomUUID() + "\"}", "{\"buttonId\":\"" + outside + "\"}"}) {
+            publishAll();
             mvc.perform(post("/api/v1/lesson-page-blocks/" + a[0] + "/check")
                             .contentType(MediaType.APPLICATION_JSON).content(bad))
                     .andExpect(status().isUnprocessableEntity())
@@ -449,6 +456,7 @@ class ActivityBlockIntegrationTest extends AbstractIntegrationTest {
         String text = id(create(blocksUrl(page), textBody("hola")));
         String empty = id(create(blocksUrl(page), activityBody(null)));
         for (String id : new String[] {text, empty, UUID.randomUUID().toString()}) {
+            publishAll();
             mvc.perform(post("/api/v1/lesson-page-blocks/" + id + "/check")
                             .contentType(MediaType.APPLICATION_JSON)
                             .content("{\"buttonId\":\"" + UUID.randomUUID() + "\"}"))
@@ -518,5 +526,10 @@ class ActivityBlockIntegrationTest extends AbstractIntegrationTest {
                 .andExpect(jsonPath("$[4].id").value(after))
                 .andExpect(jsonPath("$[4].row").value(5));
         assertEquals(5, blockRows(page));
+    }
+
+    /** Spec 079: visitors see only published pages, so publish what the test built first. */
+    private void publishAll() throws Exception {
+        com.kuky.backend.lessons.PagePublishing.publishAll(mvc, admin, jdbc);
     }
 }

@@ -38,17 +38,19 @@ export function MultiBlankBlockView({ activityId, content, check }: Props) {
   const { status, hint, done, busy } = blank;
   const prompt = content.prompt.trim();
   const message =
-    hint === "failed"
-      ? t("pageBlocks.activityCheckFailed")
-      : hint === "empty"
-        ? t("pageBlocks.multiBlankEmpty")
-        : status.kind === "correct"
-          ? t("pageBlocks.activityCorrect")
-          : status.kind === "wrong"
-            ? t("pageBlocks.multiBlankIncorrect")
-            : status.kind === "checking"
-              ? t("pageBlocks.activityChecking")
-              : "";
+    hint === "stale"
+      ? t("pagePublish.activityChanged")
+      : hint === "failed"
+        ? t("pageBlocks.activityCheckFailed")
+        : hint === "empty"
+          ? t("pageBlocks.multiBlankEmpty")
+          : status.kind === "correct"
+            ? t("pageBlocks.activityCorrect")
+            : status.kind === "wrong"
+              ? t("pageBlocks.multiBlankIncorrect")
+              : status.kind === "checking"
+                ? t("pageBlocks.activityChecking")
+                : "";
   const explanation =
     status.kind === "correct" ? status.explanation : undefined;
 

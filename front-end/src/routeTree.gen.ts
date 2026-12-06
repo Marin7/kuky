@@ -25,6 +25,7 @@ import { Route as UnidadesUnitIdRouteImport } from './routes/unidades.$unitId'
 import { Route as QuizzesQuizIdRouteImport } from './routes/quizzes_.$quizId'
 import { Route as LeccionesLessonIdRouteImport } from './routes/lecciones.$lessonId'
 import { Route as CursosCourseIdRouteImport } from './routes/cursos_.$courseId'
+import { Route as PanelVistaPreviaPageIdRouteImport } from './routes/panel_.vista-previa.$pageId'
 import { Route as PanelTareasNuevaRouteImport } from './routes/panel_.tareas.nueva'
 import { Route as PanelTareasHomeworkIdRouteImport } from './routes/panel_.tareas.$homeworkId'
 import { Route as PanelQuizzesNuevaRouteImport } from './routes/panel_.quizzes.nueva'
@@ -117,6 +118,11 @@ const CursosCourseIdRoute = CursosCourseIdRouteImport.update({
   path: '/cursos/$courseId',
   getParentRoute: () => rootRouteImport,
 } as any)
+const PanelVistaPreviaPageIdRoute = PanelVistaPreviaPageIdRouteImport.update({
+  id: '/panel_/vista-previa/$pageId',
+  path: '/panel/vista-previa/$pageId',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const PanelTareasNuevaRoute = PanelTareasNuevaRouteImport.update({
   id: '/panel_/tareas/nueva',
   path: '/panel/tareas/nueva',
@@ -205,6 +211,7 @@ export interface FileRoutesByFullPath {
   '/panel/quizzes/nueva': typeof PanelQuizzesNuevaRoute
   '/panel/tareas/$homeworkId': typeof PanelTareasHomeworkIdRoute
   '/panel/tareas/nueva': typeof PanelTareasNuevaRoute
+  '/panel/vista-previa/$pageId': typeof PanelVistaPreviaPageIdRoute
   '/aprendizaje/presentacion/$presentationId/archivo/$fileId': typeof AprendizajePresentacionPresentationIdArchivoFileIdRoute
 }
 export interface FileRoutesByTo {
@@ -234,6 +241,7 @@ export interface FileRoutesByTo {
   '/panel/quizzes/nueva': typeof PanelQuizzesNuevaRoute
   '/panel/tareas/$homeworkId': typeof PanelTareasHomeworkIdRoute
   '/panel/tareas/nueva': typeof PanelTareasNuevaRoute
+  '/panel/vista-previa/$pageId': typeof PanelVistaPreviaPageIdRoute
   '/aprendizaje/presentacion/$presentationId/archivo/$fileId': typeof AprendizajePresentacionPresentationIdArchivoFileIdRoute
 }
 export interface FileRoutesById {
@@ -264,6 +272,7 @@ export interface FileRoutesById {
   '/panel_/quizzes/nueva': typeof PanelQuizzesNuevaRoute
   '/panel_/tareas/$homeworkId': typeof PanelTareasHomeworkIdRoute
   '/panel_/tareas/nueva': typeof PanelTareasNuevaRoute
+  '/panel_/vista-previa/$pageId': typeof PanelVistaPreviaPageIdRoute
   '/aprendizaje_/presentacion/$presentationId/archivo/$fileId': typeof AprendizajePresentacionPresentationIdArchivoFileIdRoute
 }
 export interface FileRouteTypes {
@@ -295,6 +304,7 @@ export interface FileRouteTypes {
     | '/panel/quizzes/nueva'
     | '/panel/tareas/$homeworkId'
     | '/panel/tareas/nueva'
+    | '/panel/vista-previa/$pageId'
     | '/aprendizaje/presentacion/$presentationId/archivo/$fileId'
   fileRoutesByTo: FileRoutesByTo
   to:
@@ -324,6 +334,7 @@ export interface FileRouteTypes {
     | '/panel/quizzes/nueva'
     | '/panel/tareas/$homeworkId'
     | '/panel/tareas/nueva'
+    | '/panel/vista-previa/$pageId'
     | '/aprendizaje/presentacion/$presentationId/archivo/$fileId'
   id:
     | '__root__'
@@ -353,6 +364,7 @@ export interface FileRouteTypes {
     | '/panel_/quizzes/nueva'
     | '/panel_/tareas/$homeworkId'
     | '/panel_/tareas/nueva'
+    | '/panel_/vista-previa/$pageId'
     | '/aprendizaje_/presentacion/$presentationId/archivo/$fileId'
   fileRoutesById: FileRoutesById
 }
@@ -383,6 +395,7 @@ export interface RootRouteChildren {
   PanelQuizzesNuevaRoute: typeof PanelQuizzesNuevaRoute
   PanelTareasHomeworkIdRoute: typeof PanelTareasHomeworkIdRoute
   PanelTareasNuevaRoute: typeof PanelTareasNuevaRoute
+  PanelVistaPreviaPageIdRoute: typeof PanelVistaPreviaPageIdRoute
   AprendizajePresentacionPresentationIdArchivoFileIdRoute: typeof AprendizajePresentacionPresentationIdArchivoFileIdRoute
 }
 
@@ -500,6 +513,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof CursosCourseIdRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/panel_/vista-previa/$pageId': {
+      id: '/panel_/vista-previa/$pageId'
+      path: '/panel/vista-previa/$pageId'
+      fullPath: '/panel/vista-previa/$pageId'
+      preLoaderRoute: typeof PanelVistaPreviaPageIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/panel_/tareas/nueva': {
       id: '/panel_/tareas/nueva'
       path: '/panel/tareas/nueva'
@@ -607,6 +627,7 @@ const rootRouteChildren: RootRouteChildren = {
   PanelQuizzesNuevaRoute: PanelQuizzesNuevaRoute,
   PanelTareasHomeworkIdRoute: PanelTareasHomeworkIdRoute,
   PanelTareasNuevaRoute: PanelTareasNuevaRoute,
+  PanelVistaPreviaPageIdRoute: PanelVistaPreviaPageIdRoute,
   AprendizajePresentacionPresentationIdArchivoFileIdRoute:
     AprendizajePresentacionPresentationIdArchivoFileIdRoute,
 }

@@ -28,11 +28,43 @@ public class LessonPageRepository {
             rs.getString("description"),
             rs.getInt("display_order"),
             rs.getObject("created_at", OffsetDateTime.class).toInstant(),
-            rs.getObject("updated_at", OffsetDateTime.class).toInstant());
+            rs.getObject("updated_at", OffsetDateTime.class).toInstant(),
+            rs.getString("published_title"),
+            rs.getString("published_description"),
+            instantOrNull(rs.getObject("published_at", OffsetDateTime.class)),
+            rs.getBoolean("has_unpublished_changes"));
+
+    private static java.time.Instant instantOrNull(OffsetDateTime t) {
+        return t == null ? null : t.toInstant();
+    }
 
     public List<LessonPage> findByLesson(UUID lessonId) {
         return jdbc.query("SELECT * FROM lesson_pages WHERE lesson_id = :l ORDER BY display_order",
                 Map.of("l", lessonId), MAPPER);
+    }
+
+    /** The lesson's pages visitors can see (published at least once), in lesson order. */
+    public List<LessonPage> findPublishedByLesson(UUID lessonId) {
+        return jdbc.query("SELECT * FROM lesson_pages WHERE lesson_id = :l AND published_at IS NOT NULL "
+                + "ORDER BY display_order", Map.of("l", lessonId), MAPPER);
+    }
+
+    /** Records that the page's draft was edited since the last publish or discard (spec 079). */
+    public void markDraftChanged(UUID pageId) {
+        jdbc.update("UPDATE lesson_pages SET has_unpublished_changes = true WHERE id = :id",
+                Map.of("id", pageId));
+    }
+
+    /** Publishes the draft title/description (the blocks are copied separately). */
+    public void publishText(UUID id) {
+        jdbc.update("UPDATE lesson_pages SET published_title = title, published_description = description, "
+                + "published_at = now(), has_unpublished_changes = false WHERE id = :id", Map.of("id", id));
+    }
+
+    /** Resets the draft title/description to the published ones (discard). */
+    public void restoreText(UUID id) {
+        jdbc.update("UPDATE lesson_pages SET title = published_title, description = published_description, "
+                + "has_unpublished_changes = false, updated_at = now() WHERE id = :id", Map.of("id", id));
     }
 
     public Optional<LessonPage> findById(UUID id) {

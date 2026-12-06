@@ -45,17 +45,19 @@ export function FillAnswerBlockView({
   const { status, hint, wrongTries, done, busy } = fill;
 
   const message =
-    hint === "failed"
-      ? t("pageBlocks.activityCheckFailed")
-      : hint === "empty"
-        ? t("pageBlocks.fillAnswerEmpty")
-        : status.kind === "correct"
-          ? t("pageBlocks.activityCorrect")
-          : status.kind === "wrong"
-            ? t("pageBlocks.activityIncorrect")
-            : status.kind === "checking"
-              ? t("pageBlocks.activityChecking")
-              : "";
+    hint === "stale"
+      ? t("pagePublish.activityChanged")
+      : hint === "failed"
+        ? t("pageBlocks.activityCheckFailed")
+        : hint === "empty"
+          ? t("pageBlocks.fillAnswerEmpty")
+          : status.kind === "correct"
+            ? t("pageBlocks.activityCorrect")
+            : status.kind === "wrong"
+              ? t("pageBlocks.activityIncorrect")
+              : status.kind === "checking"
+                ? t("pageBlocks.activityChecking")
+                : "";
   const explanation =
     status.kind === "correct" || status.kind === "revealed"
       ? status.explanation

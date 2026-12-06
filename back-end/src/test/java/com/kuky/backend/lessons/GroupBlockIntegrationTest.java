@@ -299,6 +299,7 @@ class GroupBlockIntegrationTest extends AbstractIntegrationTest {
         String c1 = textBlock(lp[1], "1", g);
         String c2 = create(blocksUrl(lp[1]),
                 "{\"type\":\"TEXT_INPUT\",\"content\":{\"label\":\"Tu respuesta\"},\"parentId\":\"" + g + "\"}");
+        publishAll();
         mvc.perform(get("/api/v1/lessons/" + lp[0]))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.pages[0].blocks.length()").value(2))
@@ -325,5 +326,10 @@ class GroupBlockIntegrationTest extends AbstractIntegrationTest {
                 .andExpect(status().isForbidden());
         mvc.perform(post("/api/v1/admin/lesson-page-blocks/" + g + "/ungroup"))
                 .andExpect(status().isUnauthorized());
+    }
+
+    /** Spec 079: visitors see only published pages, so publish what the test built first. */
+    private void publishAll() throws Exception {
+        com.kuky.backend.lessons.PagePublishing.publishAll(mvc, admin, jdbc);
     }
 }

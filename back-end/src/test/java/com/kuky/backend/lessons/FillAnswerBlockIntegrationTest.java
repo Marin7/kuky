@@ -111,6 +111,7 @@ class FillAnswerBlockIntegrationTest extends AbstractIntegrationTest {
     }
 
     private String check(String block, String json) throws Exception {
+        publishAll();
         return mvc.perform(post("/api/v1/lesson-page-blocks/" + block + "/check")
                         .contentType(MediaType.APPLICATION_JSON).content(json))
                 .andReturn().getResponse().getContentAsString();
@@ -215,6 +216,7 @@ class FillAnswerBlockIntegrationTest extends AbstractIntegrationTest {
         String[] lp = firstPage();
         playable(lp[1]);
         create(blocksUrl(lp[1]), fillBody("Borrador ___", "[]", ""));
+        publishAll();
         mvc.perform(get("/api/v1/lessons/" + lp[0]))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.pages[0].blocks.length()").value(2))
@@ -255,6 +257,7 @@ class FillAnswerBlockIntegrationTest extends AbstractIntegrationTest {
     void check_missingAnswer_is422() throws Exception {
         String fill = playable(firstPage()[1]);
         for (String json : new String[] {"{}", "{\"answer\":null}"}) {
+            publishAll();
             mvc.perform(post("/api/v1/lesson-page-blocks/" + fill + "/check")
                             .contentType(MediaType.APPLICATION_JSON).content(json))
                     .andExpect(status().isUnprocessableEntity());
@@ -269,10 +272,12 @@ class FillAnswerBlockIntegrationTest extends AbstractIntegrationTest {
                 "{\"type\":\"TEXT\",\"content\":{\"type\":\"doc\",\"content\":[{\"type\":\"paragraph\","
                         + "\"content\":[{\"type\":\"text\",\"text\":\"hola\"}]}]}}"));
         for (String id : new String[] {draft, text, java.util.UUID.randomUUID().toString()}) {
+            publishAll();
             mvc.perform(post("/api/v1/lesson-page-blocks/" + id + "/check")
                             .contentType(MediaType.APPLICATION_JSON).content("{\"answer\":\"soy\"}"))
                     .andExpect(status().isNotFound())
                     .andExpect(jsonPath("$.error").value("LESSON_PAGE_BLOCK_NOT_FOUND"));
+            publishAll();
             mvc.perform(post("/api/v1/lesson-page-blocks/" + id + "/reveal"))
                     .andExpect(status().isNotFound());
         }
@@ -281,6 +286,7 @@ class FillAnswerBlockIntegrationTest extends AbstractIntegrationTest {
     @Test
     void reveal_returnsFirstAnswerAndExplanation_signedOut() throws Exception {
         String fill = playable(firstPage()[1]);
+        publishAll();
         mvc.perform(post("/api/v1/lesson-page-blocks/" + fill + "/reveal"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.answer").value("soy"))
@@ -290,6 +296,7 @@ class FillAnswerBlockIntegrationTest extends AbstractIntegrationTest {
     @Test
     void reveal_omitsAnEmptyExplanation() throws Exception {
         String fill = fillLinked(firstPage()[1], "P ___", "[\"a\"]", "");
+        publishAll();
         assertEquals("{\"answer\":\"a\"}",
                 mvc.perform(post("/api/v1/lesson-page-blocks/" + fill + "/reveal"))
                         .andReturn().getResponse().getContentAsString());
@@ -301,6 +308,7 @@ class FillAnswerBlockIntegrationTest extends AbstractIntegrationTest {
         String fill = playable(page);
         Integer before = jdbc.queryForObject("SELECT count(*) FROM lesson_page_blocks", Integer.class);
         check(fill, "{\"answer\":\"soy\"}");
+        publishAll();
         mvc.perform(post("/api/v1/lesson-page-blocks/" + fill + "/reveal"));
         assertEquals(before, jdbc.queryForObject("SELECT count(*) FROM lesson_page_blocks", Integer.class));
         assertTrue(blockRows(page) == 2);
@@ -320,10 +328,12 @@ class FillAnswerBlockIntegrationTest extends AbstractIntegrationTest {
         String[] lp = firstPage();
         String input = id(create(blocksUrl(lp[1]), "{\"type\":\"TEXT_INPUT\",\"content\":{\"label\":\"\"}}"));
         String fill = id(create(blocksUrl(lp[1]), fillBody("", "[\"a\"]", "")));
+        publishAll();
         mvc.perform(get("/api/v1/lessons/" + lp[0]))
                 .andExpect(jsonPath("$.pages[0].blocks.length()").value(1))
                 .andExpect(jsonPath("$.pages[0].blocks[0].id").value(input))
                 .andExpect(jsonPath("$.pages[0].blocks[0].activityId").doesNotExist());
+        publishAll();
         mvc.perform(post("/api/v1/lesson-page-blocks/" + fill + "/check")
                         .contentType(MediaType.APPLICATION_JSON).content("{\"answer\":\"a\"}"))
                 .andExpect(status().isNotFound());
@@ -364,6 +374,7 @@ class FillAnswerBlockIntegrationTest extends AbstractIntegrationTest {
         mvc.perform(get(blocksUrl(page)).with(admin))
                 .andExpect(jsonPath("$[0].id").value(fill))
                 .andExpect(jsonPath("$[0].content.inputId").value((Object) null));
+        publishAll();
         mvc.perform(post("/api/v1/lesson-page-blocks/" + fill + "/check")
                         .contentType(MediaType.APPLICATION_JSON).content("{\"answer\":\"soy\"}"))
                 .andExpect(status().isNotFound());
@@ -377,5 +388,10 @@ class FillAnswerBlockIntegrationTest extends AbstractIntegrationTest {
                 .andExpect(jsonPath("$[0].type").value("TEXT_INPUT"))
                 .andExpect(jsonPath("$[0].activityId").value(fill))
                 .andExpect(jsonPath("$[0].activityRole").value("INPUT"));
+    }
+
+    /** Spec 079: visitors see only published pages, so publish what the test built first. */
+    private void publishAll() throws Exception {
+        com.kuky.backend.lessons.PagePublishing.publishAll(mvc, admin, jdbc);
     }
 }

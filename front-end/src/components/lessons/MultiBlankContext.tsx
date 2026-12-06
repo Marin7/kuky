@@ -7,7 +7,7 @@ import {
   useState,
   type ReactNode,
 } from "react";
-import type { MultiBlankResult } from "@/lib/pageBlocks";
+import { isActivityGone, type MultiBlankResult } from "@/lib/pageBlocks";
 
 /** What a visitor has done in one multi-blank activity. Client state only: a reload resets it. */
 export type MultiBlankStatus =
@@ -22,7 +22,7 @@ interface BlankState {
   /** Right/wrong per linked box id from the last check; edited boxes are cleared. */
   results: Record<string, boolean>;
   status: MultiBlankStatus;
-  hint: "empty" | "failed" | null;
+  hint: "empty" | "failed" | "stale" | null;
 }
 
 const FRESH: BlankState = {
@@ -114,8 +114,11 @@ export function MultiBlankProvider({ children }: { children: ReactNode }) {
             ? { kind: "correct", explanation: result.explanation }
             : { kind: "wrong" },
         });
-      } catch {
-        patch(id, { status: current.status, hint: "failed" });
+      } catch (e) {
+        patch(id, {
+          status: current.status,
+          hint: isActivityGone(e) ? "stale" : "failed",
+        });
       }
     },
     [patch],

@@ -1,0 +1,148 @@
+package com.kuky.backend.lessons.service;
+
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.node.ObjectNode;
+import com.kuky.backend.lessons.dto.PageBlockResponse;
+import com.kuky.backend.lessons.model.PageBlock;
+
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.UUID;
+
+/**
+ * Turns page blocks into the page shape visitors get: top-level blocks with their group children,
+ * activities nobody can play yet left out, and every block linked to a playable activity tagged with
+ * the activity's id and its role. Shared by the public lesson (published blocks, public content) and
+ * the teacher's draft preview (spec 079: draft blocks, admin content), so the two cannot drift.
+ */
+final class PublicPageAssembler {
+
+    private PublicPageAssembler() {
+    }
+
+    /**
+     * Top-level blocks per page id, in order.
+     *
+     * @param all          every block of the pages, as {@code PageBlockRepository.findByLesson/findByPage}
+     *                     return them (each page's top-level blocks first, then the children of its groups)
+     * @param adminContent false: public content only (answers never leave the server); true (draft preview):
+     *                     full content, plus the derived lists the public view adds ({@code targetIds},
+     *                     {@code blankIds}, {@code leftIds}/{@code rightIds}) so the activity views work
+     *                     while checking locally
+     */
+    static Map<UUID, List<PageBlockResponse>> blocksByPage(List<PageBlock> all, boolean adminContent) {
+        // Buttons that are answers of a PLAYABLE activity carry its id (spec 074); the correct one is never named.
+        // Spec 075: blocks linked to a PLAYABLE linked drag-and-drop activity carry its id and their role
+        // (item or target); the page order of the targets goes out as `targetIds`, never the accepted items.
+        Map<UUID, UUID> activityOfButton = new HashMap<>();
+        Map<UUID, String> roleOf = new HashMap<>();
+        Map<UUID, JsonNode> linkedPublic = new HashMap<>();
+        Set<UUID> hiddenActivities = new HashSet<>();
+        for (PageBlock b : all) {
+            if ("ACTIVITY".equals(b.type())) {
+                List<UUID> answers = ActivityContent.existingAnswers(b.content(), all);
+                if (ActivityContent.isPlayable(b.content(), answers)) {
+                    answers.forEach(a -> activityOfButton.putIfAbsent(a, b.id()));
+                } else {
+                    hiddenActivities.add(b.id());
+                }
+            } else if ("FILL_ANSWER".equals(b.type())) {
+                UUID input = FillAnswerContent.existingInput(b.content(), all);
+                if (input != null && FillAnswerContent.isPlayable(b.content(), all)) {
+                    activityOfButton.putIfAbsent(input, b.id());
+                    roleOf.putIfAbsent(input, "INPUT");
+                } else {
+                    hiddenActivities.add(b.id());
+                }
+            } else if ("MULTI_BLANK".equals(b.type())) {
+                List<PageBlock> samePage = samePage(all, b);
+                if (MultiBlankContent.isPlayable(b.content(), samePage)) {
+                    MultiBlankContent.existingInputIds(b.content(), samePage).forEach(i -> {
+                        activityOfButton.putIfAbsent(i, b.id());
+                        roleOf.putIfAbsent(i, "BLANK");
+                    });
+                    linkedPublic.put(b.id(), MultiBlankContent.publicView(b.content(), samePage));
+                } else {
+                    hiddenActivities.add(b.id());
+                }
+            } else if ("MATCHING".equals(b.type())) {
+                List<PageBlock> samePage = samePage(all, b);
+                if (MatchingContent.isPlayable(b.content(), samePage)) {
+                    MatchingContent.existingLeft(b.content(), samePage).forEach(i -> {
+                        activityOfButton.putIfAbsent(i, b.id());
+                        roleOf.putIfAbsent(i, "LEFT");
+                    });
+                    MatchingContent.existingRight(b.content(), samePage).forEach(i -> {
+                        activityOfButton.putIfAbsent(i, b.id());
+                        roleOf.putIfAbsent(i, "RIGHT");
+                    });
+                    linkedPublic.put(b.id(), MatchingContent.publicView(b.content(), samePage));
+                } else {
+                    hiddenActivities.add(b.id());
+                }
+            } else if ("DRAG_DROP_LINKED".equals(b.type())) {
+                List<PageBlock> samePage = samePage(all, b);
+                if (LinkedDragDropContent.isPlayable(b.content(), samePage)) {
+                    LinkedDragDropContent.existingItems(b.content(), samePage).forEach(i -> {
+                        activityOfButton.putIfAbsent(i, b.id());
+                        roleOf.putIfAbsent(i, "ITEM");
+                    });
+                    LinkedDragDropContent.existingTargets(b.content(), samePage).forEach(t -> {
+                        activityOfButton.putIfAbsent(t, b.id());
+                        roleOf.putIfAbsent(t, "TARGET");
+                    });
+                    linkedPublic.put(b.id(), LinkedDragDropContent.publicView(b.content(), samePage));
+                } else {
+                    hiddenActivities.add(b.id());
+                }
+            }
+        }
+        Map<UUID, List<PageBlockResponse>> childrenByGroup = new HashMap<>();
+        for (PageBlock b : all) {
+            if (b.parentBlockId() != null) {
+                childrenByGroup.computeIfAbsent(b.parentBlockId(), k -> new ArrayList<>())
+                        .add(new PageBlockResponse(b.id(), b.type(), content(b, null, adminContent),
+                                b.rowIndex() + 1, null, activityOfButton.get(b.id()), roleOf.get(b.id())));
+            }
+        }
+        Map<UUID, List<PageBlockResponse>> blocksByPage = new HashMap<>();
+        for (PageBlock b : all) {
+            if (b.parentBlockId() == null) {
+                // An activity visitors cannot play yet (under 2 answers, or none marked correct) is hidden.
+                if (hiddenActivities.contains(b.id())) {
+                    continue;
+                }
+                List<PageBlockResponse> children = "GROUP".equals(b.type())
+                        ? childrenByGroup.getOrDefault(b.id(), List.of()) : null;
+                blocksByPage.computeIfAbsent(b.lessonPageId(), k -> new ArrayList<>())
+                        .add(new PageBlockResponse(b.id(), b.type(),
+                                content(b, linkedPublic.get(b.id()), adminContent),
+                                b.rowIndex() + 1, children, activityOfButton.get(b.id()),
+                                roleOf.get(b.id())));
+            }
+        }
+        return blocksByPage;
+    }
+
+    /** Public: the derived public view when there is one, else the public content. Admin: full content + derived lists. */
+    private static JsonNode content(PageBlock b, JsonNode derived, boolean adminContent) {
+        if (!adminContent) {
+            return derived != null ? derived : b.publicContent();
+        }
+        JsonNode full = b.viewContent();
+        if (derived == null || !full.isObject()) {
+            return full;
+        }
+        ObjectNode merged = ((ObjectNode) full).deepCopy();
+        merged.setAll((ObjectNode) derived);
+        return merged;
+    }
+
+    private static List<PageBlock> samePage(List<PageBlock> all, PageBlock b) {
+        return all.stream().filter(o -> o.lessonPageId().equals(b.lessonPageId())).toList();
+    }
+}

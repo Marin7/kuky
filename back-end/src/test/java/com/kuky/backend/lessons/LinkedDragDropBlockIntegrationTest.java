@@ -155,6 +155,7 @@ class LinkedDragDropBlockIntegrationTest extends AbstractIntegrationTest {
     }
 
     private String check(String block, String json) throws Exception {
+        publishAll();
         return mvc.perform(post("/api/v1/lesson-page-blocks/" + block + "/check")
                         .contentType(MediaType.APPLICATION_JSON).content(json))
                 .andReturn().getResponse().getContentAsString();
@@ -274,6 +275,7 @@ class LinkedDragDropBlockIntegrationTest extends AbstractIntegrationTest {
         String[] ids = firstPage();
         Setup s = playable(ids[1]);
         String free = button(ids[1], "suelto");
+        publishAll();
         String json = mvc.perform(get("/api/v1/lessons/" + ids[0]))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.pages[0].blocks.length()").value(7))
@@ -300,14 +302,17 @@ class LinkedDragDropBlockIntegrationTest extends AbstractIntegrationTest {
         String la = button(ids[1], "la");
         String t1 = box(ids[1], "1");
         String act = id(create(blocksUrl(ids[1]), activityBody(content(List.of(el, la), target(t1)))));
+        publishAll();
         mvc.perform(get("/api/v1/lessons/" + ids[0]))
                 .andExpect(jsonPath("$.pages[0].blocks.length()").value(3))
                 .andExpect(jsonPath("$.pages[0].blocks[0].activityId").doesNotExist())
                 .andExpect(jsonPath("$.pages[0].blocks[2].activityRole").doesNotExist());
+        publishAll();
         mvc.perform(post("/api/v1/lesson-page-blocks/" + act + "/check")
                         .contentType(MediaType.APPLICATION_JSON).content("{\"placements\":[\"" + el + "\"]}"))
                 .andExpect(status().isNotFound());
         putContent(act, content(List.of(el, la), target(t1, el)), 200);
+        publishAll();
         mvc.perform(get("/api/v1/lessons/" + ids[0]))
                 .andExpect(jsonPath("$.pages[0].blocks.length()").value(4))
                 .andExpect(jsonPath("$.pages[0].blocks[0].activityRole").value("ITEM"));
@@ -327,12 +332,15 @@ class LinkedDragDropBlockIntegrationTest extends AbstractIntegrationTest {
         assertFalse(wrong.contains("explanation"), wrong);
         String empty = check(s.act(), "{\"placements\":[" + q(s.el()) + ",null]}");
         assertEquals(false, JsonPath.read(empty, "$.correct"));
+        publishAll();
         mvc.perform(post("/api/v1/lesson-page-blocks/" + s.act() + "/check")
                         .contentType(MediaType.APPLICATION_JSON).content("{\"placements\":[" + q(s.el()) + "]}"))
                 .andExpect(status().isUnprocessableEntity());
+        publishAll();
         mvc.perform(post("/api/v1/lesson-page-blocks/" + s.act() + "/check")
                         .contentType(MediaType.APPLICATION_JSON).content("{}"))
                 .andExpect(status().isUnprocessableEntity());
+        publishAll();
         mvc.perform(post("/api/v1/lesson-page-blocks/" + s.act() + "/reveal"))
                 .andExpect(status().isNotFound());
     }
@@ -400,6 +408,7 @@ class LinkedDragDropBlockIntegrationTest extends AbstractIntegrationTest {
         mvc.perform(delete("/api/v1/admin/lesson-page-blocks/" + s.act()).with(admin))
                 .andExpect(status().isNoContent());
         assertEquals(5, blockRows(ids[1]));
+        publishAll();
         mvc.perform(get("/api/v1/lessons/" + ids[0]))
                 .andExpect(jsonPath("$.pages[0].blocks.length()").value(5))
                 .andExpect(jsonPath("$.pages[0].blocks[0].activityId").doesNotExist());
@@ -411,8 +420,14 @@ class LinkedDragDropBlockIntegrationTest extends AbstractIntegrationTest {
         Setup s = playable(ids[1]);
         mvc.perform(delete("/api/v1/admin/lesson-page-blocks/" + s.la()).with(admin));
         mvc.perform(delete("/api/v1/admin/lesson-page-blocks/" + s.los()).with(admin));
+        publishAll();
         mvc.perform(get("/api/v1/lessons/" + ids[0]))
                 .andExpect(jsonPath("$.pages[0].blocks.length()").value(3))
                 .andExpect(jsonPath("$.pages[0].blocks[0].activityId").doesNotExist());
+    }
+
+    /** Spec 079: visitors see only published pages, so publish what the test built first. */
+    private void publishAll() throws Exception {
+        com.kuky.backend.lessons.PagePublishing.publishAll(mvc, admin, jdbc);
     }
 }

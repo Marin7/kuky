@@ -259,6 +259,7 @@ class PageBlockIntegrationTest extends AbstractIntegrationTest {
         createPage(lesson, "Segunda");
         createBlock(p1, "uno");
         createBlock(p1, "dos");
+        publishAll();
         mvc.perform(get("/api/v1/lessons/" + lesson))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.pages[0].blocks.length()").value(2))
@@ -275,6 +276,7 @@ class PageBlockIntegrationTest extends AbstractIntegrationTest {
         String p1 = createPage(lesson, "Primera");
         String p2 = createPage(lesson, "Segunda");
         createBlock(p2, "solo segunda");
+        publishAll();
         mvc.perform(get("/api/v1/lessons/" + lesson))
                 .andExpect(jsonPath("$.pages[0].blocks.length()").value(0))
                 .andExpect(jsonPath("$.pages[1].blocks.length()").value(1))
@@ -299,6 +301,7 @@ class PageBlockIntegrationTest extends AbstractIntegrationTest {
                 .andExpect(jsonPath("$[0].id").value(c))
                 .andExpect(jsonPath("$[0].position").value(1))
                 .andExpect(jsonPath("$[2].id").value(b));
+        publishAll();
         mvc.perform(get("/api/v1/lessons/" + lesson))
                 .andExpect(jsonPath("$.pages[0].blocks[0].content.content[0].content[0].text").value("C"))
                 .andExpect(jsonPath("$.pages[0].blocks[1].content.content[0].content[0].text").value("A"))
@@ -351,6 +354,7 @@ class PageBlockIntegrationTest extends AbstractIntegrationTest {
         mvc.perform(put("/api/v1/admin/lessons/" + lesson + "/unit").with(admin)
                         .contentType(MediaType.APPLICATION_JSON).content("{\"unitId\":\"" + unit2 + "\"}"))
                 .andExpect(status().isOk());
+        publishAll();
         mvc.perform(get("/api/v1/lessons/" + lesson))
                 .andExpect(jsonPath("$.lesson.unitId").value(unit2))
                 .andExpect(jsonPath("$.pages[0].blocks[0].content.content[0].content[0].text").value("sigue aquí"));
@@ -378,8 +382,14 @@ class PageBlockIntegrationTest extends AbstractIntegrationTest {
             org.junit.jupiter.api.Assertions.assertFalse(s.contains("onclick"), s);
             org.junit.jupiter.api.Assertions.assertFalse(s.contains("script\""), s);
         }
+        publishAll();
         mvc.perform(get("/api/v1/lessons/" + lesson))
                 .andExpect(jsonPath("$.pages[0].blocks[0].content.content[0].content[0].text").value("alert(1)"))
                 .andExpect(jsonPath("$.pages[0].blocks[0].content.content[2].content[0].text").value("mal"));
+    }
+
+    /** Spec 079: visitors see only published pages, so publish what the test built first. */
+    private void publishAll() throws Exception {
+        com.kuky.backend.lessons.PagePublishing.publishAll(mvc, admin, jdbc);
     }
 }

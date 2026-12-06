@@ -26,8 +26,13 @@ public class PageBlockRepository {
         this.jdbc = jdbc;
     }
 
-    private static final String SELECT_BLOCK = "SELECT b.*, i.version AS image_version "
-            + "FROM lesson_page_blocks b LEFT JOIN lesson_images i ON i.id = b.image_id ";
+    /** Blocks of the given version joined with their library image's version. */
+    private static String selectBlock(BlockSet set) {
+        return "SELECT b.*, i.version AS image_version "
+                + "FROM " + set.table() + " b LEFT JOIN lesson_images i ON i.id = b.image_id ";
+    }
+
+    private static final String SELECT_BLOCK = selectBlock(BlockSet.DRAFT);
 
     private static final RowMapper<PageBlock> BLOCK_MAPPER = (rs, n) -> new PageBlock(
             rs.getObject("id", UUID.class),
@@ -42,9 +47,14 @@ public class PageBlockRepository {
             rs.getInt("row_index"),
             rs.getObject("parent_block_id", UUID.class));
 
-    /** Every block of the page: top-level ones first (in order), then children by group and position. */
+    /** Every block of the page's draft: top-level ones first (in order), then children by group and position. */
     public List<PageBlock> findByPage(UUID pageId) {
-        return jdbc.query(SELECT_BLOCK + "WHERE b.lesson_page_id = :p "
+        return findByPage(pageId, BlockSet.DRAFT);
+    }
+
+    /** Every block of the given version of the page, ordered like {@link #findByPage(UUID)}. */
+    public List<PageBlock> findByPage(UUID pageId, BlockSet set) {
+        return jdbc.query(selectBlock(set) + "WHERE b.lesson_page_id = :p "
                 + "ORDER BY b.parent_block_id NULLS FIRST, b.display_order", Map.of("p", pageId), BLOCK_MAPPER);
     }
 
@@ -58,10 +68,9 @@ public class PageBlockRepository {
                 Map.of("g", groupId), BLOCK_MAPPER);
     }
 
-    /** Every block of every page of a lesson, ordered by page then block position. */
-    public List<PageBlock> findByLesson(UUID lessonId) {
-        return jdbc.query("SELECT b.*, i.version AS image_version FROM lesson_page_blocks b "
-                + "LEFT JOIN lesson_images i ON i.id = b.image_id "
+    /** Every block of the given version of every page of a lesson, ordered by page then block position. */
+    public List<PageBlock> findByLesson(UUID lessonId, BlockSet set) {
+        return jdbc.query(selectBlock(set)
                 + "JOIN lesson_pages p ON p.id = b.lesson_page_id "
                 + "WHERE p.lesson_id = :l "
                 + "ORDER BY p.display_order, b.parent_block_id NULLS FIRST, b.display_order",
@@ -69,8 +78,35 @@ public class PageBlockRepository {
     }
 
     public Optional<PageBlock> findById(UUID id) {
-        return jdbc.query(SELECT_BLOCK + "WHERE b.id = :id", Map.of("id", id),
+        return findById(id, BlockSet.DRAFT);
+    }
+
+    public Optional<PageBlock> findById(UUID id, BlockSet set) {
+        return jdbc.query(selectBlock(set) + "WHERE b.id = :id", Map.of("id", id),
                 BLOCK_MAPPER).stream().findFirst();
+    }
+
+    private static final String BLOCK_COLUMNS = "id, lesson_page_id, parent_block_id, type, content, image_id, "
+            + "display_order, row_index, created_at, updated_at";
+
+    /**
+     * Replaces the page's published blocks with a copy of its draft blocks, ids kept (spec 079).
+     * One INSERT … SELECT satisfies the parent self-FK: it is checked at the end of the statement.
+     */
+    public void copyDraftToPublished(UUID pageId) {
+        copy(pageId, BlockSet.DRAFT, BlockSet.PUBLISHED);
+    }
+
+    /** Replaces the page's draft blocks with a copy of its published blocks, ids kept (discard). */
+    public void copyPublishedToDraft(UUID pageId) {
+        copy(pageId, BlockSet.PUBLISHED, BlockSet.DRAFT);
+    }
+
+    private void copy(UUID pageId, BlockSet from, BlockSet to) {
+        Map<String, UUID> p = Map.of("p", pageId);
+        jdbc.update("DELETE FROM " + to.table() + " WHERE lesson_page_id = :p", p);
+        jdbc.update("INSERT INTO " + to.table() + " (" + BLOCK_COLUMNS + ") SELECT " + BLOCK_COLUMNS
+                + " FROM " + from.table() + " WHERE lesson_page_id = :p", p);
     }
 
     public int countTopLevel(UUID pageId) {

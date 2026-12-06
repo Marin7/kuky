@@ -1609,6 +1609,40 @@ export const roDict = {
       linkInvalid: "Această adresă nu este validă pentru un link.",
     },
   },
+  pagePublish: {
+    status: {
+      DRAFT: "Ciornă",
+      PUBLISHED: "Publicată",
+      CHANGED: "Modificări nepublicate",
+    },
+    statusHint: {
+      DRAFT: "Elevii nu văd încă această pagină.",
+      PUBLISHED: "Elevii văd această versiune.",
+      CHANGED: "Elevii văd în continuare versiunea publicată.",
+    },
+    publish: "Publică",
+    publishing: "Se publică…",
+    published: "Pagina a fost publicată.",
+    publishError: "Pagina nu a putut fi publicată.",
+    publishBlocked:
+      "Salvează sau renunță la modificările deschise înainte de publicare.",
+    discard: "Renunță la modificări",
+    discardTitle: "Renunți la modificările nepublicate?",
+    discardBody: "Pagina va reveni exact la ce văd elevii.",
+    discardUnsaved: "Se vor pierde și modificările nesalvate.",
+    discardConfirm: "Renunță la modificări",
+    discardCancel: "Anulează",
+    discardError: "Modificările nu au putut fi anulate.",
+    preview: "Previzualizare",
+    previewBlocked:
+      "Salvează sau renunță la modificările deschise pentru a vedea previzualizarea.",
+    previewBanner:
+      "Previzualizarea ciornei — așa o vor vedea elevii după publicare. Nu se salvează niciun progres.",
+    previewNotFound: "Pagina nu a fost găsită.",
+    previewError: "Previzualizarea nu a putut fi încărcată.",
+    previewBack: "Înapoi la editor",
+    activityChanged: "Această activitate s-a schimbat. Reîncarcă pagina.",
+  },
   seo: {
     rootTitle: "Destino: Español — Cursuri de spaniolă pentru români",
     rootDescription:

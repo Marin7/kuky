@@ -122,6 +122,7 @@ class MatchingBlockIntegrationTest extends AbstractIntegrationTest {
     }
 
     private String check(String block, String json) throws Exception {
+        publishAll();
         return mvc.perform(post("/api/v1/lesson-page-blocks/" + block + "/check")
                         .contentType(MediaType.APPLICATION_JSON).content(json))
                 .andReturn().getResponse().getContentAsString();
@@ -215,10 +216,12 @@ class MatchingBlockIntegrationTest extends AbstractIntegrationTest {
     void publicLesson_hasNoPairsOrExplanation_andTagsTheLinkedBlocks() throws Exception {
         String[] lp = firstPage();
         String[] p = playable(lp[1]);
+        publishAll();
         String json = mvc.perform(get("/api/v1/lessons/" + lp[0])).andExpect(status().isOk())
                 .andReturn().getResponse().getContentAsString();
         assertFalse(json.contains("\"pairs\""));
         assertFalse(json.contains("Bien."));
+        publishAll();
         mvc.perform(get("/api/v1/lessons/" + lp[0]))
                 .andExpect(jsonPath("$.pages[0].blocks[?(@.id=='" + p[0] + "')].content.leftIds.length()").value(2))
                 .andExpect(jsonPath("$.pages[0].blocks[?(@.id=='" + p[0] + "')].content.rightIds.length()").value(3))
@@ -237,9 +240,11 @@ class MatchingBlockIntegrationTest extends AbstractIntegrationTest {
         assertFalse(wrong.contains("Bien."));
         assertFalse((Boolean) JsonPath.read(wrong, "$.results[0]"));
         assertTrue((Boolean) JsonPath.read(wrong, "$.results[1]"));
+        publishAll();
         mvc.perform(post("/api/v1/lesson-page-blocks/" + p[0] + "/check")
                         .contentType(MediaType.APPLICATION_JSON).content("{\"pairs\":[\"" + p[3] + "\"]}"))
                 .andExpect(status().isUnprocessableEntity());
+        publishAll();
         mvc.perform(post("/api/v1/lesson-page-blocks/" + UUID_NONE + "/check")
                         .contentType(MediaType.APPLICATION_JSON).content("{\"pairs\":[]}"))
                 .andExpect(status().isNotFound());
@@ -248,6 +253,7 @@ class MatchingBlockIntegrationTest extends AbstractIntegrationTest {
     @Test
     void reveal_givesThePairsAndExplanation() throws Exception {
         String[] p = playable(firstPage()[1]);
+        publishAll();
         mvc.perform(post("/api/v1/lesson-page-blocks/" + p[0] + "/reveal"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.pairs[0]").value(p[3]))
@@ -262,12 +268,20 @@ class MatchingBlockIntegrationTest extends AbstractIntegrationTest {
         String l2 = button(lp[1], "b");
         String r1 = button(lp[1], "c");
         String block = id(create(blocksUrl(lp[1]), matching(content(ids(l1, l2), ids(r1), pair(l1, r1)))));
+        publishAll();
         mvc.perform(get("/api/v1/lessons/" + lp[0]))
                 .andExpect(jsonPath("$.pages[0].blocks[?(@.id=='" + block + "')]").isEmpty())
                 .andExpect(jsonPath("$.pages[0].blocks[?(@.id=='" + l1 + "')].activityId").isEmpty());
+        publishAll();
         mvc.perform(post("/api/v1/lesson-page-blocks/" + block + "/check")
                         .contentType(MediaType.APPLICATION_JSON).content("{\"pairs\":[null,null]}"))
                 .andExpect(status().isNotFound());
+        publishAll();
         mvc.perform(post("/api/v1/lesson-page-blocks/" + block + "/reveal")).andExpect(status().isNotFound());
+    }
+
+    /** Spec 079: visitors see only published pages, so publish what the test built first. */
+    private void publishAll() throws Exception {
+        com.kuky.backend.lessons.PagePublishing.publishAll(mvc, admin, jdbc);
     }
 }

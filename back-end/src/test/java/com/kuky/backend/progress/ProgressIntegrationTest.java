@@ -92,6 +92,7 @@ class ProgressIntegrationTest extends AbstractIntegrationTest {
     }
 
     private String complete(RequestPostProcessor who, String page) throws Exception {
+        publishAll();
         return mvc.perform(put("/api/v1/me/progress/pages/" + page).with(who))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.pageId").value(page))
@@ -111,6 +112,7 @@ class ProgressIntegrationTest extends AbstractIntegrationTest {
         String again = JsonPath.read(complete(learnerA, p), "$.completedAt");
         assertEquals(first, again);
         assertEquals(1, completions());
+        publishAll();
         mvc.perform(get("/api/v1/me/progress/lessons/" + l).with(learnerA))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.completedPageIds.length()").value(1))
@@ -119,18 +121,25 @@ class ProgressIntegrationTest extends AbstractIntegrationTest {
 
     @Test
     void unknownOrMalformedIdsAre404AndSignedOutIs401() throws Exception {
+        publishAll();
         mvc.perform(put("/api/v1/me/progress/pages/00000000-0000-0000-0000-000000000001").with(learnerA))
                 .andExpect(status().isNotFound()).andExpect(jsonPath("$.error").value("LESSON_PAGE_NOT_FOUND"));
+        publishAll();
         mvc.perform(put("/api/v1/me/progress/pages/not-a-uuid").with(learnerA))
                 .andExpect(status().isNotFound()).andExpect(jsonPath("$.error").value("LESSON_PAGE_NOT_FOUND"));
+        publishAll();
         mvc.perform(get("/api/v1/me/progress/courses/zz").with(learnerA))
                 .andExpect(status().isNotFound()).andExpect(jsonPath("$.error").value("COURSE_NOT_FOUND"));
+        publishAll();
         mvc.perform(get("/api/v1/me/progress/units/nope").with(learnerA))
                 .andExpect(status().isNotFound()).andExpect(jsonPath("$.error").value("UNIT_NOT_FOUND"));
+        publishAll();
         mvc.perform(get("/api/v1/me/progress/lessons/nope").with(learnerA))
                 .andExpect(status().isNotFound()).andExpect(jsonPath("$.error").value("LESSON_NOT_FOUND"));
+        publishAll();
         mvc.perform(get("/api/v1/me/progress/courses/" + COURSE))
                 .andExpect(status().isUnauthorized()).andExpect(jsonPath("$.error").value("UNAUTHENTICATED"));
+        publishAll();
         mvc.perform(put("/api/v1/me/progress/pages/00000000-0000-0000-0000-000000000001"))
                 .andExpect(status().isUnauthorized());
     }
@@ -141,11 +150,14 @@ class ProgressIntegrationTest extends AbstractIntegrationTest {
         String p1 = page(l, "P1");
         page(l, "P2");
         complete(learnerA, p1);
+        publishAll();
         mvc.perform(get("/api/v1/me/progress/lessons/" + l).with(learnerB))
                 .andExpect(jsonPath("$.completedPageIds.length()").value(0));
+        publishAll();
         mvc.perform(get("/api/v1/me/progress/courses/" + COURSE).with(learnerB))
                 .andExpect(jsonPath("$.completedPages").value(0))
                 .andExpect(jsonPath("$.totalPages").value(2));
+        publishAll();
         mvc.perform(get("/api/v1/me/progress/courses/" + COURSE).with(learnerA))
                 .andExpect(jsonPath("$.completedPages").value(1));
     }
@@ -164,6 +176,7 @@ class ProgressIntegrationTest extends AbstractIntegrationTest {
         complete(learnerA, p1);
         complete(learnerA, p2);
 
+        publishAll();
         mvc.perform(get("/api/v1/me/progress/courses/" + COURSE).with(learnerA))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.courseId").value(COURSE))
@@ -178,6 +191,7 @@ class ProgressIntegrationTest extends AbstractIntegrationTest {
                 .andExpect(jsonPath("$.units[2].unitId").value(uEmpty))
                 .andExpect(jsonPath("$.units[2].totalPages").value(0));
 
+        publishAll();
         mvc.perform(get("/api/v1/me/progress/units/" + u1).with(learnerA))
                 .andExpect(jsonPath("$.completedPages").value(2))
                 .andExpect(jsonPath("$.lessons.length()").value(2))
@@ -187,9 +201,11 @@ class ProgressIntegrationTest extends AbstractIntegrationTest {
 
         // A new page raises the total; deleting it lowers it again.
         String extra = page(l1, "P-extra");
+        publishAll();
         mvc.perform(get("/api/v1/me/progress/units/" + u1).with(learnerA))
                 .andExpect(jsonPath("$.totalPages").value(3));
         mvc.perform(delete("/api/v1/admin/lesson-pages/" + extra).with(admin)).andExpect(status().isNoContent());
+        publishAll();
         mvc.perform(get("/api/v1/me/progress/units/" + u1).with(learnerA))
                 .andExpect(jsonPath("$.totalPages").value(2));
 
@@ -197,6 +213,7 @@ class ProgressIntegrationTest extends AbstractIntegrationTest {
         mvc.perform(put("/api/v1/admin/lessons/" + l1 + "/unit").with(admin)
                         .contentType(MediaType.APPLICATION_JSON).content("{\"unitId\":\"" + u2 + "\"}"))
                 .andExpect(status().isOk());
+        publishAll();
         mvc.perform(get("/api/v1/me/progress/courses/" + COURSE).with(learnerA))
                 .andExpect(jsonPath("$.units[0].totalPages").value(0))
                 .andExpect(jsonPath("$.units[1].completedPages").value(2))
@@ -234,10 +251,56 @@ class ProgressIntegrationTest extends AbstractIntegrationTest {
         String l3 = lesson(u, "L3");
         page(l3, "P1");
 
+        publishAll();
         mvc.perform(get("/api/v1/lessons/" + l1))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.lesson.nextLessonId").value(l3));
+        publishAll();
         mvc.perform(get("/api/v1/lessons/" + l3))
                 .andExpect(jsonPath("$.lesson.nextLessonId").value(org.hamcrest.Matchers.nullValue()));
+    }
+
+    // ---- Spec 079: never-published pages do not exist for learners -------------------------
+
+    @Test
+    void draftPagesAreLeftOutOfTotals_andCannotBeCompleted() throws Exception {
+        String u = unit("U");
+        String l = lesson(u, "L");
+        String published = page(l, "Publicada");
+        publishAll();
+        String draft = page(l, "Borrador"); // created after publishAll: never published
+        mvc.perform(get("/api/v1/me/progress/courses/" + COURSE).with(learnerA))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.totalPages").value(1));
+        mvc.perform(get("/api/v1/me/progress/units/" + u).with(learnerA))
+                .andExpect(jsonPath("$.lessons[0].totalPages").value(1));
+        mvc.perform(put("/api/v1/me/progress/pages/" + draft).with(learnerA))
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.error").value("LESSON_PAGE_NOT_FOUND"));
+        mvc.perform(put("/api/v1/me/progress/pages/" + published).with(learnerA))
+                .andExpect(status().isOk());
+        assertEquals(1, completions());
+    }
+
+    @Test
+    void aCompletionSurvivesRepublishingAndDiscarding() throws Exception {
+        String l = lesson(unit("U"), "L");
+        String p = page(l, "P1");
+        complete(learnerA, p);
+        mvc.perform(put("/api/v1/admin/lesson-pages/" + p).with(admin).contentType(MediaType.APPLICATION_JSON)
+                        .content(body("P1 nueva"))).andExpect(status().isOk());
+        mvc.perform(post("/api/v1/admin/lesson-pages/" + p + "/publish").with(admin)).andExpect(status().isOk());
+        mvc.perform(put("/api/v1/admin/lesson-pages/" + p).with(admin).contentType(MediaType.APPLICATION_JSON)
+                        .content(body("P1 otra"))).andExpect(status().isOk());
+        mvc.perform(post("/api/v1/admin/lesson-pages/" + p + "/discard").with(admin)).andExpect(status().isOk());
+        mvc.perform(get("/api/v1/me/progress/lessons/" + l).with(learnerA))
+                .andExpect(jsonPath("$.completedPageIds.length()").value(1))
+                .andExpect(jsonPath("$.completedPageIds[0]").value(p));
+        assertEquals(1, completions());
+    }
+
+    /** Spec 079: visitors see only published pages, so publish what the test built first. */
+    private void publishAll() throws Exception {
+        com.kuky.backend.lessons.PagePublishing.publishAll(mvc, admin, jdbc);
     }
 }

@@ -7,7 +7,11 @@ import {
   useState,
   type ReactNode,
 } from "react";
-import type { MatchingResult, MatchingReveal } from "@/lib/pageBlocks";
+import {
+  isActivityGone,
+  type MatchingResult,
+  type MatchingReveal,
+} from "@/lib/pageBlocks";
 
 export type MatchingSide = "LEFT" | "RIGHT";
 
@@ -16,7 +20,7 @@ export type MatchingStatus =
   | { kind: "idle" }
   | { kind: "checking" }
   | { kind: "wrong" }
-  | { kind: "failed" }
+  | { kind: "failed"; stale?: boolean }
   | { kind: "correct"; explanation?: string }
   | { kind: "revealed"; explanation?: string };
 
@@ -169,8 +173,8 @@ export function MatchingProvider({ children }: { children: ReactNode }) {
                 wrongTries: (statesRef.current[id] ?? FRESH).wrongTries + 1,
               },
         );
-      } catch {
-        patch(id, { status: { kind: "failed" } });
+      } catch (e) {
+        patch(id, { status: { kind: "failed", stale: isActivityGone(e) } });
       }
     },
     [patch],
@@ -195,8 +199,8 @@ export function MatchingProvider({ children }: { children: ReactNode }) {
           marks,
           status: { kind: "revealed", explanation: res.explanation },
         });
-      } catch {
-        patch(id, { status: { kind: "failed" } });
+      } catch (e) {
+        patch(id, { status: { kind: "failed", stale: isActivityGone(e) } });
       }
     },
     [patch],

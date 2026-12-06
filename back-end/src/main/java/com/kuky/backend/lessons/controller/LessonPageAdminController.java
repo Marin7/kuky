@@ -1,6 +1,7 @@
 package com.kuky.backend.lessons.controller;
 
 import com.kuky.backend.lessons.dto.LessonPageAdminResponse;
+import com.kuky.backend.lessons.dto.LessonPagePreviewResponse;
 import com.kuky.backend.lessons.dto.LessonPageRequest;
 import com.kuky.backend.lessons.dto.ReorderLessonPagesRequest;
 import com.kuky.backend.lessons.service.LessonPageService;
@@ -56,6 +57,24 @@ public class LessonPageAdminController {
     public LessonPageAdminResponse update(@PathVariable UUID id,
                                           @Valid @RequestBody LessonPageRequest req) {
         return service.update(id, req);
+    }
+
+    /** Spec 079: makes the saved draft the version visitors see. */
+    @PostMapping("/lesson-pages/{id}/publish")
+    public LessonPageAdminResponse publish(@PathVariable UUID id) {
+        return service.publish(id);
+    }
+
+    /** Spec 079: resets the draft to the published version (409 if never published). */
+    @PostMapping("/lesson-pages/{id}/discard")
+    public LessonPageAdminResponse discard(@PathVariable UUID id) {
+        return service.discard(id);
+    }
+
+    /** Spec 079: the draft in the public page shape, for "Vista previa". */
+    @GetMapping("/lesson-pages/{id}/preview")
+    public LessonPagePreviewResponse preview(@PathVariable UUID id) {
+        return service.preview(id);
     }
 
     @DeleteMapping("/lesson-pages/{id}")

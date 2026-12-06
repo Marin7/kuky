@@ -156,6 +156,7 @@ class LessonImageIntegrationTest extends AbstractIntegrationTest {
                 .andExpect(jsonPath("$.contentType").value("image/jpeg"));
 
         for (String p : new String[]{p1, p2}) {
+            publishAll();
             mvc.perform(get("/api/v1/lessons/" + lessonOf(p)))
                     .andExpect(status().isOk())
                     .andExpect(jsonPath("$.pages[0].blocks[0].type").value("IMAGE"))
@@ -184,6 +185,29 @@ class LessonImageIntegrationTest extends AbstractIntegrationTest {
     }
 
     @Test
+    void anImageUsedOnlyByThePublishedVersion_staysInUseUntilTheRemovalIsPublished() throws Exception {
+        String page = createPage("U", "L", "P");
+        String img = upload(PNG, "a.png");
+        String block = imageBlock(page, img, "", "");
+        mvc.perform(post("/api/v1/admin/lesson-pages/" + page + "/publish").with(admin))
+                .andExpect(status().isOk());
+        // removed from the draft only: visitors still see it, so the library keeps it
+        mvc.perform(delete("/api/v1/admin/lesson-page-blocks/" + block).with(admin))
+                .andExpect(status().isNoContent());
+        mvc.perform(get("/api/v1/admin/lesson-images").with(admin))
+                .andExpect(jsonPath("$.items[0].usageCount").value(1));
+        mvc.perform(delete("/api/v1/admin/lesson-images/" + img).with(admin))
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.error").value("LESSON_IMAGE_IN_USE"))
+                .andExpect(jsonPath("$.message").value(org.hamcrest.Matchers.containsString("L › P")));
+        mvc.perform(post("/api/v1/admin/lesson-pages/" + page + "/publish").with(admin))
+                .andExpect(status().isOk());
+        mvc.perform(delete("/api/v1/admin/lesson-images/" + img).with(admin))
+                .andExpect(status().isNoContent());
+        assertEquals(0, imageRows());
+    }
+
+    @Test
     void imageBlocksShareLimitAndSwapKeepsPosition() throws Exception {
         String page = createPage("U", "L", "P");
         String a = upload(PNG, "a.png");
@@ -209,6 +233,7 @@ class LessonImageIntegrationTest extends AbstractIntegrationTest {
         String page = createPage("U", "L", "P");
         String img = upload(PNG, "a.png");
         String block = imageBlock(page, img, "Una bandera", "Pie");
+        publishAll();
         mvc.perform(get("/api/v1/lessons/" + lessonOf(page)))
                 .andExpect(jsonPath("$.pages[0].blocks[0].content.alt").value("Una bandera"))
                 .andExpect(jsonPath("$.pages[0].blocks[0].content.caption").value("Pie"))
@@ -270,5 +295,10 @@ class LessonImageIntegrationTest extends AbstractIntegrationTest {
                 .andExpect(status().isForbidden());
         mvc.perform(delete("/api/v1/admin/lesson-images/" + img).with(student)).andExpect(status().isForbidden());
         mvc.perform(delete("/api/v1/admin/lesson-images/" + img)).andExpect(status().isUnauthorized());
+    }
+
+    /** Spec 079: visitors see only published pages, so publish what the test built first. */
+    private void publishAll() throws Exception {
+        com.kuky.backend.lessons.PagePublishing.publishAll(mvc, admin, jdbc);
     }
 }

@@ -36,7 +36,9 @@ export function LinkedDragDropBlockView({
   const locked = activity?.locked ?? false;
 
   const message = failed
-    ? t("pageBlocks.linkedDragDropCheckFailed")
+    ? activity?.stale
+      ? t("pagePublish.activityChanged")
+      : t("pageBlocks.linkedDragDropCheckFailed")
     : status.kind === "correct"
       ? t("pageBlocks.linkedDragDropCorrect")
       : status.kind === "wrong"

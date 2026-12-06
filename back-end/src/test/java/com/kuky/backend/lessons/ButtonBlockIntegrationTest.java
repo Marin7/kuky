@@ -242,6 +242,7 @@ class ButtonBlockIntegrationTest extends AbstractIntegrationTest {
         create(blocksUrl(ids[1]), textBody("antes"));
         String button = id(create(blocksUrl(ids[1]), buttonBody("Empezar", "green", "LARGE")));
         create(blocksUrl(ids[1]), textBody("después"));
+        publishAll();
         mvc.perform(get("/api/v1/lessons/" + ids[0]))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.pages[0].blocks.length()").value(3))
@@ -257,6 +258,7 @@ class ButtonBlockIntegrationTest extends AbstractIntegrationTest {
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"content\":{\"label\":\"Seguir\",\"color\":\"red\",\"size\":\"SMALL\"}}"))
                 .andExpect(status().isOk());
+        publishAll();
         mvc.perform(get("/api/v1/lessons/" + ids[0]))
                 .andExpect(jsonPath("$.pages[0].blocks[1].content.label").value("Seguir"))
                 .andExpect(jsonPath("$.pages[0].blocks[1].content.color").value("red"))
@@ -267,10 +269,16 @@ class ButtonBlockIntegrationTest extends AbstractIntegrationTest {
     void publicView_pageWithoutButtons_isUnchanged() throws Exception {
         String[] ids = firstPage();
         create(blocksUrl(ids[1]), textBody("solo texto"));
+        publishAll();
         mvc.perform(get("/api/v1/lessons/" + ids[0]))
                 .andExpect(jsonPath("$.pages[0].blocks.length()").value(1))
                 .andExpect(jsonPath("$.pages[0].blocks[0].type").value("TEXT"))
                 .andExpect(jsonPath("$.pages[0].blocks[0].content.content[0].content[0].text")
                         .value("solo texto"));
+    }
+
+    /** Spec 079: visitors see only published pages, so publish what the test built first. */
+    private void publishAll() throws Exception {
+        com.kuky.backend.lessons.PagePublishing.publishAll(mvc, admin, jdbc);
     }
 }

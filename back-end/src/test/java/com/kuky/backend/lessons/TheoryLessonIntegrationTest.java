@@ -187,8 +187,14 @@ class TheoryLessonIntegrationTest extends AbstractIntegrationTest {
                 .andExpect(jsonPath("$.lessons[1].kind").value("REGULAR"))
                 .andExpect(jsonPath("$.lessons[1].id").value(regular));
         String theory = jdbc.queryForObject("SELECT id::text FROM lessons WHERE kind = 'THEORY'", String.class);
+        publishAll();
         mvc.perform(get("/api/v1/lessons/" + theory))
                 .andExpect(jsonPath("$.lesson.kind").value("THEORY"))
                 .andExpect(jsonPath("$.pages.length()").value(1));
+    }
+
+    /** Spec 079: visitors see only published pages, so publish what the test built first. */
+    private void publishAll() throws Exception {
+        com.kuky.backend.lessons.PagePublishing.publishAll(mvc, admin, jdbc);
     }
 }

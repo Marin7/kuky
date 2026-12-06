@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { getLessonPage } from "@/lib/lessonPages";
 import { useTranslation } from "react-i18next";
 import {
@@ -167,6 +167,11 @@ interface Props {
   pageId: string;
   /** Reports whether the block being edited has unsaved changes. Must be a stable callback. */
   onDirtyChange: (dirty: boolean) => void;
+  /**
+   * Called after the block list is reloaded or an arrangement is saved — i.e. after every draft
+   * change (spec 079), and harmlessly after a failed one too — so the page can refresh its status.
+   */
+  onContentSaved?: () => void;
 }
 
 function MoveButton({
@@ -194,7 +199,11 @@ function MoveButton({
   );
 }
 
-export function PageContentEditor({ pageId, onDirtyChange }: Props) {
+export function PageContentEditor({
+  pageId,
+  onDirtyChange,
+  onContentSaved,
+}: Props) {
   const { t } = useTranslation();
   const [blocks, setBlocks] = useState<AdminPageBlock[]>([]);
   // Theory lessons are reading-only: no activities, buttons or text boxes (the server enforces it).
@@ -222,6 +231,12 @@ export function PageContentEditor({ pageId, onDirtyChange }: Props) {
     useSensor(PointerSensor, { activationConstraint: { distance: 6 } }),
   );
 
+  // Kept in a ref so a new callback identity never re-runs the initial load.
+  const contentSaved = useRef(onContentSaved);
+  useEffect(() => {
+    contentSaved.current = onContentSaved;
+  }, [onContentSaved]);
+
   const handleDirty = useCallback(
     (value: boolean) => {
       setDirty(value);
@@ -236,6 +251,7 @@ export function PageContentEditor({ pageId, onDirtyChange }: Props) {
         .then((list) => {
           setBlocks(list);
           setLoadError(false);
+          contentSaved.current?.();
         })
         .catch(() => setLoadError(true)),
     [pageId],
@@ -637,6 +653,7 @@ export function PageContentEditor({ pageId, onDirtyChange }: Props) {
     onDirtyChange(true);
     try {
       setBlocks(await saveLayout(pageId, next.rows, next.groups));
+      contentSaved.current?.();
     } catch (e) {
       setActionError(errorMessage(e, t("pageBlocks.layoutError")));
       await load();
@@ -654,6 +671,7 @@ export function PageContentEditor({ pageId, onDirtyChange }: Props) {
     onDirtyChange(true);
     try {
       setBlocks(await ungroupBlock(group.id));
+      contentSaved.current?.();
     } catch (e) {
       setActionError(errorMessage(e, t("pageBlocks.actionError")));
       await load();

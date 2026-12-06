@@ -16,6 +16,7 @@ import com.kuky.backend.lessons.model.PageBlock;
 import com.kuky.backend.lessons.repository.LessonRepository;
 import com.kuky.backend.lessons.repository.LessonImageRepository;
 import com.kuky.backend.lessons.repository.LessonPageRepository;
+import com.kuky.backend.lessons.repository.BlockSet;
 import com.kuky.backend.lessons.repository.PageBlockRepository;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Service;
@@ -77,12 +78,14 @@ public class PageBlockService {
      * Public, read-only: is {@code buttonId} the correct answer of an activity? A wrong answer
      * reveals nothing else; the explanation is returned only with a correct one. An activity that
      * visitors cannot see yet (fewer than 2 answers, or none marked correct) is "not found".
+     * Always evaluated against the PUBLISHED version of the page (spec 079): a block that exists only
+     * in the teacher's draft is "not found", and draft answer keys never decide a visitor's answer.
      */
     @Transactional(readOnly = true)
     public CheckAnswerResponse check(UUID activityId, UUID buttonId, String answer,
                                       List<String> placements, List<String> typedAnswers,
                                       List<String> pairs) {
-        PageBlock activity = blocks.findById(activityId).orElseThrow(PageBlockNotFoundException::new);
+        PageBlock activity = blocks.findById(activityId, BlockSet.PUBLISHED).orElseThrow(PageBlockNotFoundException::new);
         if (TYPE_FILL_ANSWER.equals(activity.type())) {
             return checkTyped(activity, answer);
         }
@@ -99,7 +102,7 @@ public class PageBlockService {
             throw new PageBlockNotFoundException();
         }
         List<UUID> answers = ActivityContent.existingAnswers(activity.content(),
-                blocks.findByPage(activity.lessonPageId()));
+                blocks.findByPage(activity.lessonPageId(), BlockSet.PUBLISHED));
         if (!ActivityContent.isPlayable(activity.content(), answers)) {
             throw new PageBlockNotFoundException();
         }
@@ -115,7 +118,7 @@ public class PageBlockService {
 
     /** A fill-in activity: right when the typed text matches an accepted answer. */
     private CheckAnswerResponse checkTyped(PageBlock block, String answer) {
-        if (!FillAnswerContent.isPlayable(block.content(), blocks.findByPage(block.lessonPageId()))) {
+        if (!FillAnswerContent.isPlayable(block.content(), blocks.findByPage(block.lessonPageId(), BlockSet.PUBLISHED))) {
             throw new PageBlockNotFoundException();
         }
         if (answer == null) {
@@ -131,7 +134,7 @@ public class PageBlockService {
 
     /** A multi-blank activity (spec 076-multi-blank): per-box results; right when every linked box is. */
     private CheckAnswerResponse checkMultiBlank(PageBlock block, List<String> answers) {
-        List<PageBlock> page = blocks.findByPage(block.lessonPageId());
+        List<PageBlock> page = blocks.findByPage(block.lessonPageId(), BlockSet.PUBLISHED);
         if (!MultiBlankContent.isPlayable(block.content(), page)) {
             throw new PageBlockNotFoundException();
         }
@@ -149,7 +152,7 @@ public class PageBlockService {
 
     /** A matching activity (spec 077): per-left-item results; right when every pair is. */
     private CheckAnswerResponse checkMatching(PageBlock block, List<String> pairs) {
-        List<PageBlock> page = blocks.findByPage(block.lessonPageId());
+        List<PageBlock> page = blocks.findByPage(block.lessonPageId(), BlockSet.PUBLISHED);
         if (!MatchingContent.isPlayable(block.content(), page)) {
             throw new PageBlockNotFoundException();
         }
@@ -175,7 +178,7 @@ public class PageBlockService {
      * items and no item sits in two targets. Not found while it is not playable.
      */
     private CheckAnswerResponse checkLinkedPlacements(PageBlock block, List<String> placements) {
-        List<PageBlock> page = blocks.findByPage(block.lessonPageId());
+        List<PageBlock> page = blocks.findByPage(block.lessonPageId(), BlockSet.PUBLISHED);
         if (!LinkedDragDropContent.isPlayable(block.content(), page)) {
             throw new PageBlockNotFoundException();
         }
@@ -196,9 +199,9 @@ public class PageBlockService {
      */
     @Transactional(readOnly = true)
     public RevealAnswerResponse reveal(UUID blockId) {
-        PageBlock block = blocks.findById(blockId).orElseThrow(PageBlockNotFoundException::new);
+        PageBlock block = blocks.findById(blockId, BlockSet.PUBLISHED).orElseThrow(PageBlockNotFoundException::new);
         if (TYPE_MATCHING.equals(block.type())) {
-            List<PageBlock> page = blocks.findByPage(block.lessonPageId());
+            List<PageBlock> page = blocks.findByPage(block.lessonPageId(), BlockSet.PUBLISHED);
             if (!MatchingContent.isPlayable(block.content(), page)) {
                 throw new PageBlockNotFoundException();
             }
@@ -207,7 +210,7 @@ public class PageBlockService {
                     MatchingContent.revealPairs(block.content(), page));
         }
         if (!TYPE_FILL_ANSWER.equals(block.type())
-                || !FillAnswerContent.isPlayable(block.content(), blocks.findByPage(block.lessonPageId()))) {
+                || !FillAnswerContent.isPlayable(block.content(), blocks.findByPage(block.lessonPageId(), BlockSet.PUBLISHED))) {
             throw new PageBlockNotFoundException();
         }
         String explanation = FillAnswerContent.explanation(block.content());
@@ -218,7 +221,7 @@ public class PageBlockService {
     public PageBlockAdminResponse create(UUID pageId, String type, JsonNode content, UUID imageId,
                                          UUID parentId) {
         var page = pages.findById(pageId).orElseThrow(LessonPageNotFoundException::new);
-        pages.lockPage(pageId);
+        lockForEdit(pageId);
         if (lessons.findById(page.lessonId()).map(l -> l.kind() == LessonKind.THEORY).orElse(false)) {
             String parentType = parentId == null ? null
                     : blocks.findById(parentId).orElseThrow(PageBlockNotFoundException::new).type();
@@ -349,7 +352,7 @@ public class PageBlockService {
     public List<PageBlockAdminResponse> applyLayout(UUID pageId, List<List<UUID>> rows,
                                                     Map<UUID, List<List<UUID>>> groups) {
         pages.findById(pageId).orElseThrow(LessonPageNotFoundException::new);
-        pages.lockPage(pageId);
+        lockForEdit(pageId);
         Map<UUID, String> typeById = new HashMap<>();
         List<PageBlock> existing = blocks.findByPage(pageId);
         for (PageBlock b : existing) {
@@ -593,10 +596,20 @@ public class PageBlockService {
         return TYPE_GROUP.equals(type);
     }
 
-    /** Finds the block, locks its page, then re-reads it so decisions use locked state. */
+    /**
+     * Locks the page for a block mutation and records that its draft changed (spec 079). Every
+     * mutation goes through here, so a page edited since its last publish shows "Cambios sin publicar";
+     * a failed mutation rolls the flag back with it.
+     */
+    private void lockForEdit(UUID pageId) {
+        pages.lockPage(pageId);
+        pages.markDraftChanged(pageId);
+    }
+
+    /** Finds the draft block, locks its page for an edit, then re-reads it so decisions use locked state. */
     private PageBlock lockAndReload(UUID id) {
         PageBlock block = blocks.findById(id).orElseThrow(PageBlockNotFoundException::new);
-        pages.lockPage(block.lessonPageId());
+        lockForEdit(block.lessonPageId());
         return blocks.findById(id).orElseThrow(PageBlockNotFoundException::new);
     }
 

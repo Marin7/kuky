@@ -2,6 +2,7 @@ package com.kuky.backend.progress.service;
 
 import com.kuky.backend.courses.exception.CourseNotFoundException;
 import com.kuky.backend.courses.repository.CourseRepository;
+import com.kuky.backend.lessons.model.LessonPage;
 import com.kuky.backend.lessons.exception.LessonNotFoundException;
 import com.kuky.backend.lessons.exception.LessonPageNotFoundException;
 import com.kuky.backend.lessons.repository.LessonPageRepository;
@@ -48,7 +49,10 @@ public class ProgressService {
     @Transactional
     public PageCompletionResponse markCompleted(String email, String rawPageId) {
         UUID pageId = parse(rawPageId);
-        if (pageId == null || pages.findById(pageId).isEmpty()) throw new LessonPageNotFoundException();
+        if (pageId == null || pages.findById(pageId).filter(LessonPage::isPublished).isEmpty()) {
+            // Spec 079: a page never published does not exist for learners.
+            throw new LessonPageNotFoundException();
+        }
         return new PageCompletionResponse(pageId, progress.markCompleted(userId(email), pageId));
     }
 

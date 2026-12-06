@@ -8,9 +8,15 @@ import {
 import { useTranslation } from "react-i18next";
 import { seo } from "@/lib/seo";
 import { getMe } from "@/lib/auth";
-import { getLessonPage, type AdminLessonPage } from "@/lib/lessonPages";
+import {
+  discardLessonPageChanges,
+  getLessonPage,
+  publishLessonPage,
+  type AdminLessonPage,
+} from "@/lib/lessonPages";
 import { PageContentEditor } from "@/components/admin/lessons/PageContentEditor";
 import { PageDetailsForm } from "@/components/admin/lessons/PageDetailsForm";
+import { PublishBar } from "@/components/admin/lessons/PublishBar";
 
 export const Route = createFileRoute("/panel_/paginas/$pageId")({
   head: () => ({
@@ -43,6 +49,54 @@ function PageContentRoute() {
     [],
   );
   const dirty = blocksDirty || detailsDirty;
+  // Publication (spec 079): which action is running, its error, and a key that remounts the
+  // editors after a discard so they show the restored draft.
+  const [busy, setBusy] = useState<"publish" | "discard" | null>(null);
+  const [publishError, setPublishError] = useState<string | null>(null);
+  const [reloadKey, setReloadKey] = useState(0);
+
+  // After any block save the draft may differ from the published version: re-read the page's
+  // status from the server (the details form keeps its own edits; only status fields change).
+  const refreshStatus = useCallback(() => {
+    getLessonPage(pageId)
+      .then((p) =>
+        setPage((current) =>
+          current
+            ? { ...current, status: p.status, publishedAt: p.publishedAt }
+            : p,
+        ),
+      )
+      .catch(() => {});
+  }, [pageId]);
+
+  const handlePublish = async () => {
+    if (dirty) return;
+    setBusy("publish");
+    setPublishError(null);
+    try {
+      setPage(await publishLessonPage(pageId));
+    } catch {
+      setPublishError(t("pagePublish.publishError"));
+    } finally {
+      setBusy(null);
+    }
+  };
+
+  const handleDiscard = async () => {
+    setBusy("discard");
+    setPublishError(null);
+    try {
+      const restored = await discardLessonPageChanges(pageId);
+      setBlocksDirty(false);
+      setDetailsDirty(false);
+      setPage(restored);
+      setReloadKey((k) => k + 1);
+    } catch {
+      setPublishError(t("pagePublish.discardError"));
+    } finally {
+      setBusy(null);
+    }
+  };
 
   useEffect(() => {
     getMe()
@@ -107,7 +161,17 @@ function PageContentRoute() {
           <h1 className="mb-4 font-display text-3xl font-semibold break-words">
             {page.title}
           </h1>
+          <PublishBar
+            status={page.status}
+            blocked={dirty}
+            busy={busy}
+            error={publishError}
+            onPublish={handlePublish}
+            onDiscard={handleDiscard}
+            previewHref={`/panel/vista-previa/${pageId}`}
+          />
           <PageDetailsForm
+            key={`details-${reloadKey}`}
             page={page}
             onSaved={setPage}
             onDirtyChange={handleDetailsDirty}
@@ -116,7 +180,9 @@ function PageContentRoute() {
             {t("pageBlocks.contentHeading")}
           </h2>
           <PageContentEditor
+            key={`content-${reloadKey}`}
             pageId={pageId}
+            onContentSaved={refreshStatus}
             onDirtyChange={handleBlocksDirty}
           />
         </>

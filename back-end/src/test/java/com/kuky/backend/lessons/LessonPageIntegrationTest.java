@@ -96,6 +96,7 @@ class LessonPageIntegrationTest extends AbstractIntegrationTest {
         String lesson = createLesson(unit, "Lección uno");
         createPage(lesson, "Primera", "Intro");
         createPage(lesson, "Segunda", "");
+        publishAll();
         mvc.perform(get("/api/v1/lessons/" + lesson))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.lesson.id").value(lesson))
@@ -113,6 +114,7 @@ class LessonPageIntegrationTest extends AbstractIntegrationTest {
     @Test
     void publicView_lessonWithoutPages_hasEmptyList() throws Exception {
         String lesson = createLesson(createUnit("b1", "U1"), "Vacía");
+        publishAll();
         mvc.perform(get("/api/v1/lessons/" + lesson))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.pages.length()").value(0));
@@ -120,6 +122,7 @@ class LessonPageIntegrationTest extends AbstractIntegrationTest {
 
     @Test
     void publicView_unknownLesson_is404() throws Exception {
+        publishAll();
         mvc.perform(get("/api/v1/lessons/" + UUID.randomUUID()))
                 .andExpect(status().isNotFound())
                 .andExpect(jsonPath("$.error").value("LESSON_NOT_FOUND"));
@@ -268,6 +271,7 @@ class LessonPageIntegrationTest extends AbstractIntegrationTest {
                 .andExpect(jsonPath("$[0].position").value(1))
                 .andExpect(jsonPath("$[1].id").value(a))
                 .andExpect(jsonPath("$[2].id").value(b));
+        publishAll();
         mvc.perform(get("/api/v1/lessons/" + lesson))
                 .andExpect(jsonPath("$.pages[0].title").value("C"))
                 .andExpect(jsonPath("$.pages[1].title").value("A"))
@@ -312,6 +316,7 @@ class LessonPageIntegrationTest extends AbstractIntegrationTest {
         mvc.perform(put("/api/v1/admin/lessons/" + lesson + "/unit").with(admin)
                         .contentType(MediaType.APPLICATION_JSON).content("{\"unitId\":\"" + u2 + "\"}"))
                 .andExpect(status().isOk());
+        publishAll();
         mvc.perform(get("/api/v1/lessons/" + lesson))
                 .andExpect(jsonPath("$.lesson.unitId").value(u2))
                 .andExpect(jsonPath("$.pages.length()").value(2))
@@ -327,6 +332,12 @@ class LessonPageIntegrationTest extends AbstractIntegrationTest {
         mvc.perform(delete("/api/v1/admin/lessons/" + lesson).with(admin))
                 .andExpect(status().isNoContent());
         assertEquals(0, pageRows(lesson));
+        publishAll();
         mvc.perform(get("/api/v1/lessons/" + lesson)).andExpect(status().isNotFound());
+    }
+
+    /** Spec 079: visitors see only published pages, so publish what the test built first. */
+    private void publishAll() throws Exception {
+        com.kuky.backend.lessons.PagePublishing.publishAll(mvc, admin, jdbc);
     }
 }

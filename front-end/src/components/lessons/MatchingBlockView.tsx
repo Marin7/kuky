@@ -50,7 +50,9 @@ export function MatchingBlockView({
   const rightCount = Object.values(state.marks).filter(Boolean).length;
   const message =
     status.kind === "failed"
-      ? t("pageBlocks.activityCheckFailed")
+      ? status.stale
+        ? t("pagePublish.activityChanged")
+        : t("pageBlocks.activityCheckFailed")
       : status.kind === "checking"
         ? t("pageBlocks.activityChecking")
         : status.kind === "correct"
