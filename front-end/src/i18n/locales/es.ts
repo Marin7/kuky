@@ -1422,6 +1422,46 @@ export const esDict = {
     deleteLinkedDragDropBody:
       "Se eliminará la actividad. Sus botones y cuadros de texto se conservan como bloques normales. Esta acción no se puede deshacer.",
     deleteFillAnswerTitle: "¿Eliminar esta actividad?",
+    addMatching: "Añadir actividad de emparejar",
+    matchingLabel:
+      "Emparejar · {{left}} a la izquierda · {{right}} a la derecha (máx. {{max}} por lado)",
+    matchingPromptLabel: "Instrucción (opcional)",
+    matchingExplanationLabel: "Explicación (opcional)",
+    matchingLeftTitle: "Elementos de la izquierda ({{count}}/{{max}})",
+    matchingRightTitle: "Elementos de la derecha ({{count}}/{{max}})",
+    matchingNoLeft:
+      "Aún no hay elementos a la izquierda. Añade botones, textos o imágenes a la página y enlázalos aquí.",
+    matchingNoRight:
+      "Aún no hay elementos a la derecha. Los elementos sobrantes funcionan como distractores.",
+    matchingAvailableLeft: "Bloques que puedes enlazar a la izquierda",
+    matchingAvailableRight: "Bloques que puedes enlazar a la derecha",
+    matchingPairsTitle: "Parejas correctas",
+    matchingPairFor: "Pareja correcta de {{label}}",
+    matchingNoPair: "(sin pareja)",
+    matchingMissingLeft: "Enlaza al menos {{min}} elementos a la izquierda.",
+    matchingMissingPairs:
+      "Cada elemento de la izquierda necesita una pareja correcta que siga existiendo.",
+    matchingHidden: "Los visitantes aún no ven esta actividad.",
+    matchingReady: "Lista: los visitantes pueden hacerla.",
+    matchingTry: "Probar",
+    matchingReset: "Reiniciar",
+    matchingDistractors: "Distractores",
+    matchingLeftBadge: "Elemento izquierdo de una actividad de emparejar",
+    matchingRightBadge: "Elemento derecho de una actividad de emparejar",
+    matchingFull:
+      "Una actividad de emparejar no puede tener más de {{max}} elementos por lado.",
+    matchingImage: "Imagen",
+    deleteMatchingBody:
+      "Se eliminará la actividad. Los bloques enlazados se conservan como bloques normales. No se puede deshacer.",
+    matchingHint:
+      "Selecciona un elemento y luego uno del otro lado para emparejarlos. Selecciona uno emparejado para deshacer la pareja.",
+    matchingPickOther: "Ahora selecciona un elemento del otro lado.",
+    matchingIncorrect:
+      "{{right}} de {{total}} parejas son correctas. Cambia las incorrectas y vuelve a comprobar.",
+    matchingRevealed: "Estas son las parejas correctas.",
+    matchingPairedAs: "pareja {{n}}",
+    matchingMarkRight: "correcta",
+    matchingMarkWrong: "incorrecta",
     addMultiBlank: "Añadir actividad de huecos",
     deleteMultiBlankTitle: "¿Eliminar esta actividad?",
     multiBlankLabel: "Huecos · {{count}}/{{max}} cuadros de texto",

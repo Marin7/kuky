@@ -36,6 +36,9 @@ export interface TextBlock {
   /** 1-based row; blocks sharing a row sit side by side, in array order. */
   row: number;
   content: RichTextDoc;
+  /** Spec 077: set when the text is an item of a matching activity. */
+  activityId?: string;
+  activityRole?: LinkRole;
 }
 
 export interface ImageBlockContent {
@@ -52,6 +55,9 @@ export interface ImageBlock {
   type: "IMAGE";
   row: number;
   content: ImageBlockContent;
+  /** Spec 077: set when the image is an item of a matching activity. */
+  activityId?: string;
+  activityRole?: LinkRole;
 }
 
 // Button blocks. Color and size ids mirror the server's ButtonContent.java — keep identical.
@@ -81,7 +87,7 @@ export const DEFAULT_BUTTON: ButtonBlockContent = {
 };
 
 /** Role of a block linked to a drag-and-drop activity (spec 075); public data tags only playable ones. */
-export type LinkRole = "ITEM" | "TARGET" | "INPUT" | "BLANK";
+export type LinkRole = "ITEM" | "TARGET" | "INPUT" | "BLANK" | "LEFT" | "RIGHT";
 
 export interface ButtonBlock {
   id: string;
@@ -362,12 +368,89 @@ export function multiBlankMissing(
     : ["inputs"];
 }
 
+// Matching blocks (spec 077): a top-level, childless activity that LINKS existing BUTTON, TEXT and IMAGE blocks of
+// the page as left and right items (a side may mix types), plus a one-to-one answer key (`pairs`). The limits mirror
+// the server's MatchingContent.java — keep identical. The public lesson JSON carries `prompt` and the existing
+// `leftIds` / `rightIds` (in check order); `pairs` and `explanation` exist only in admin responses (the server
+// checks and reveals, see checkMatching / revealMatching), and a non-playable block is not delivered at all. Each
+// linked block carries `activityId` + `activityRole: "LEFT" | "RIGHT"`.
+export const MATCHING_PROMPT_MAX_LENGTH = 300;
+export const MATCHING_EXPLANATION_MAX_LENGTH = 300;
+export const MATCHING_MIN_LEFT = 2;
+export const MATCHING_MAX_ITEMS = 10;
+/** Wrong checks (in the current visit) before "Mostrar respuesta" appears. Page behaviour only. */
+export const MATCHING_WRONG_TRIES_TO_REVEAL = 3;
+/** The block types that can be matching items (the server's MatchingContent.ITEM_TYPES). */
+export const MATCHING_ITEM_TYPES = ["BUTTON", "TEXT", "IMAGE"] as const;
+
+export interface MatchingPair {
+  leftId: string;
+  rightId: string;
+}
+
+export interface MatchingPublicContent {
+  prompt: string;
+  /** Public: the existing left items, in check order. Admin: every linked id. */
+  leftIds?: string[];
+  rightIds?: string[];
+  /** Admin only — never present in public lesson data. */
+  pairs?: MatchingPair[];
+  /** Admin only — never present in public lesson data. */
+  explanation?: string;
+}
+
+export interface MatchingContent extends MatchingPublicContent {
+  leftIds: string[];
+  rightIds: string[];
+  pairs: MatchingPair[];
+  explanation: string;
+}
+
+export const DEFAULT_MATCHING: MatchingContent = {
+  prompt: "",
+  explanation: "",
+  leftIds: [],
+  rightIds: [],
+  pairs: [],
+};
+
+export interface MatchingBlock {
+  id: string;
+  type: "MATCHING";
+  row: number;
+  content: MatchingPublicContent;
+}
+
+/** The right item paired with `leftId` in an admin content, if any. */
+export const pairedRightOf = (content: MatchingContent, leftId: string) =>
+  content.pairs.find((p) => p.leftId === leftId)?.rightId;
+
+/**
+ * Why a matching block cannot be shown to visitors yet; empty when it is playable. `existingIds` are the ids of
+ * the page's BUTTON, TEXT and IMAGE blocks (a deleted item no longer counts).
+ */
+export function matchingMissing(
+  content: MatchingContent,
+  existingIds: Set<string>,
+): ("left" | "pairs")[] {
+  const left = content.leftIds.filter((id) => existingIds.has(id));
+  if (left.length < MATCHING_MIN_LEFT) return ["left"];
+  const right = new Set(content.rightIds.filter((id) => existingIds.has(id)));
+  return left.every((id) => {
+    const r = pairedRightOf(content, id);
+    return r !== undefined && right.has(r);
+  })
+    ? []
+    : ["pairs"];
+}
+
 export type PageBlock =
   | LeafBlock
   | GroupBlock
   | ActivityBlock
   | FillAnswerBlock
   | MultiBlankBlock
+  | MatchingBlock
   | LinkedDragDropBlock;
 
 interface AdminBlockFields {
@@ -397,12 +480,15 @@ export type AdminMultiBlankBlock = Omit<MultiBlankBlock, "content"> &
   AdminBlockFields & { content: MultiBlankContent };
 export type AdminLinkedDragDropBlock = Omit<LinkedDragDropBlock, "content"> &
   AdminBlockFields & { content: LinkedDragDropContent };
+export type AdminMatchingBlock = Omit<MatchingBlock, "content"> &
+  AdminBlockFields & { content: MatchingContent };
 export type AdminPageBlock =
   | AdminLeafBlock
   | AdminGroupBlock
   | AdminActivityBlock
   | AdminFillAnswerBlock
   | AdminMultiBlankBlock
+  | AdminMatchingBlock
   | AdminLinkedDragDropBlock;
 
 /** Same rule as the server's RichTextDocument.isSafeHref. */
@@ -808,4 +894,101 @@ export function multiBlankCheck(
       ...(correct && explanation ? { explanation } : {}),
     });
   };
+}
+
+/** Appends a matching activity (an empty draft with nothing linked — visitors do not see it). */
+export const createMatchingBlock = (
+  pageId: string,
+  content: MatchingContent = DEFAULT_MATCHING,
+) =>
+  apiCall<AdminMatchingBlock>(`/admin/lesson-pages/${pageId}/blocks`, {
+    method: "POST",
+    body: JSON.stringify({ type: "MATCHING", content }),
+  });
+
+export const updateMatchingBlock = (id: string, content: MatchingContent) =>
+  apiCall<AdminMatchingBlock>(`/admin/lesson-page-blocks/${id}`, {
+    method: "PUT",
+    body: JSON.stringify({ content }),
+  });
+
+export interface MatchingResult {
+  correct: boolean;
+  /** Right/wrong per left item, in `leftIds` order. */
+  results: boolean[];
+  /** Present only when every pair is right and the teacher wrote one. */
+  explanation?: string;
+}
+
+export interface MatchingReveal {
+  /** The correct right item per left item, in `leftIds` order. */
+  pairs: string[];
+  explanation?: string;
+}
+
+/** Asks the server which pairs (right item id or null per left item, in order) are right. */
+export const checkMatching = (blockId: string, pairs: (string | null)[]) =>
+  apiCall<MatchingResult>(`/lesson-page-blocks/${blockId}/check`, {
+    method: "POST",
+    body: JSON.stringify({ pairs }),
+  });
+
+export const revealMatching = (blockId: string) =>
+  apiCall<MatchingReveal>(`/lesson-page-blocks/${blockId}/reveal`, {
+    method: "POST",
+  });
+
+/**
+ * The check and reveal for a matching block: against the server for public content, or locally when the
+ * content carries `pairs` (admin content, i.e. the builder preview — no request; the caller has already
+ * dropped the items that no longer exist).
+ */
+export function matchingActions(
+  blockId: string,
+  content: MatchingPublicContent,
+): {
+  check: (pairs: (string | null)[]) => Promise<MatchingResult>;
+  reveal: () => Promise<MatchingReveal>;
+} {
+  const pairs = content.pairs;
+  const left = content.leftIds ?? [];
+  if (!pairs) {
+    return {
+      check: (given) => checkMatching(blockId, given),
+      reveal: () => revealMatching(blockId),
+    };
+  }
+  const key = (leftId: string) =>
+    pairs.find((p) => p.leftId === leftId)?.rightId;
+  const explanation = content.explanation ?? "";
+  const withExplanation = explanation ? { explanation } : {};
+  return {
+    check: (given) => {
+      const results = left.map((l, i) => {
+        const g = given[i];
+        return g != null && g === key(l);
+      });
+      const correct = results.length > 0 && results.every(Boolean);
+      return Promise.resolve({
+        correct,
+        results,
+        ...(correct ? withExplanation : {}),
+      });
+    },
+    reveal: () =>
+      Promise.resolve({
+        pairs: left.map((l) => key(l) ?? ""),
+        ...withExplanation,
+      }),
+  };
+}
+
+/** The visible text of a rich-text document, paragraphs and lines joined by single spaces. */
+export function richTextPlain(node: RichTextNode | RichTextDoc): string {
+  if (node.type === "text") return node.text ?? "";
+  return (node.content ?? [])
+    .map(richTextPlain)
+    .join(node.type === "doc" || node.type.endsWith("List") ? " " : "")
+    .replace(/\s+/g, " ")
+    .trim();
 }

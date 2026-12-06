@@ -26,6 +26,7 @@ import {
   Link2,
   ListChecks,
   Brackets,
+  ArrowLeftRight,
   PenLine,
   MousePointerClick,
   TextCursorInput,
@@ -46,6 +47,13 @@ import {
   createFillAnswerBlock,
   createMultiBlankBlock,
   updateMultiBlankBlock,
+  createMatchingBlock,
+  updateMatchingBlock,
+  matchingMissing,
+  richTextPlain,
+  MATCHING_MAX_ITEMS,
+  type AdminMatchingBlock,
+  type MatchingContent,
   updateFillAnswerBlock,
   fillAnswerMissing,
   multiBlankMissing,
@@ -139,6 +147,10 @@ import { FillAnswerPreview } from "./FillAnswerPreview";
 import { MultiBlankBlockCard } from "./MultiBlankBlockCard";
 import { MultiBlankEditor } from "./MultiBlankEditor";
 import { MultiBlankPreview } from "./MultiBlankPreview";
+import { MatchingBlockCard } from "./MatchingBlockCard";
+import { MatchingEditor } from "./MatchingEditor";
+import { MatchingPreview } from "./MatchingPreview";
+import type { MatchingItemBlock } from "@/components/lessons/MatchingItem";
 import { LinkedDragDropBlockCard } from "./LinkedDragDropBlockCard";
 import { LinkedDragDropEditor } from "./LinkedDragDropEditor";
 import { LinkedDragDropPreview } from "./LinkedDragDropPreview";
@@ -267,6 +279,26 @@ export function PageContentEditor({ pageId, onDirtyChange }: Props) {
         : [],
     ),
   );
+  /** Every button, text and image block of the page (top level and inside groups): the pool matching items come from. */
+  const pageItemBlocks = blocks.flatMap((b) =>
+    (b.type === "GROUP" ? b.children : [b]).flatMap((c) =>
+      c.type === "BUTTON" || c.type === "TEXT" || c.type === "IMAGE" ? [c] : [],
+    ),
+  );
+  const itemLabel = (c: (typeof pageItemBlocks)[number]): string => {
+    if (c.type === "BUTTON") return c.content.label;
+    if (c.type === "IMAGE")
+      return (
+        c.content.alt || c.content.caption || t("pageBlocks.matchingImage")
+      );
+    const text = richTextPlain(c.content);
+    return text.length > 40 ? `${text.slice(0, 40)}…` : text;
+  };
+  const pageItemOptions: LinkableBlock[] = pageItemBlocks.map((c) => ({
+    id: c.id,
+    label: itemLabel(c),
+    activityId: c.activityId,
+  }));
   const atLimit = totalBlocks >= PAGE_BLOCK_MAX;
   const errorMessage = (e: unknown, fallback: string): string => {
     const err = e as ApiError | undefined;
@@ -395,6 +427,9 @@ export function PageContentEditor({ pageId, onDirtyChange }: Props) {
   const addLinkedDragDrop = () =>
     addBlock(() => createLinkedDragDropBlock(pageId), true);
 
+  /** Appends an empty matching activity (nothing linked yet) and opens it for editing. */
+  const addMatching = () => addBlock(() => createMatchingBlock(pageId), true);
+
   const addGroup = () => addBlock(() => createGroupBlock(pageId), false);
 
   const saveButton = async (value: ButtonBlockContent) => {
@@ -459,6 +494,26 @@ export function PageContentEditor({ pageId, onDirtyChange }: Props) {
           ? t("pageBlocks.linkedDragDropFull", {
               max: LINKED_DRAG_DROP_MAX_ITEMS,
             })
+          : errorMessage(e, t("pageBlocks.saveError")),
+      );
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const saveMatching = async (value: MatchingContent) => {
+    if (!editing || editing === NEW) return;
+    setSaving(true);
+    setSaveError(null);
+    try {
+      await updateMatchingBlock(editing, value);
+      await load();
+      stopEditing();
+    } catch (e) {
+      const err = e as ApiError | undefined;
+      setSaveError(
+        err?.error === "ACTIVITY_FULL"
+          ? t("pageBlocks.matchingFull", { max: MATCHING_MAX_ITEMS })
           : errorMessage(e, t("pageBlocks.saveError")),
       );
     } finally {
@@ -535,6 +590,7 @@ export function PageContentEditor({ pageId, onDirtyChange }: Props) {
             b.type === "ACTIVITY" ||
             b.type === "FILL_ANSWER" ||
             b.type === "MULTI_BLANK" ||
+            b.type === "MATCHING" ||
             b.type === "DRAG_DROP_LINKED",
         )
         .map((b) => b.id),
@@ -664,6 +720,7 @@ export function PageContentEditor({ pageId, onDirtyChange }: Props) {
       !a ||
       (a.type !== "ACTIVITY" &&
         a.type !== "DRAG_DROP_LINKED" &&
+        a.type !== "MATCHING" &&
         a.type !== "MULTI_BLANK")
     )
       return "";
@@ -679,25 +736,28 @@ export function PageContentEditor({ pageId, onDirtyChange }: Props) {
     if (editing !== block.id) {
       return (
         <>
-          {(block.type === "BUTTON" || block.type === "TEXT_INPUT") &&
-            block.activityId && (
-              <p className="mb-2 flex flex-wrap items-center gap-1 text-xs">
-                <span className="rounded bg-blue-100 px-1.5 py-0.5 font-semibold text-blue-800 dark:bg-blue-950 dark:text-blue-200">
-                  {block.activityRole === "ITEM"
-                    ? t("pageBlocks.linkedDragDropItemBadge")
-                    : block.activityRole === "INPUT"
-                      ? t("pageBlocks.fillAnswerInputBadge")
-                      : block.activityRole === "BLANK"
-                        ? t("pageBlocks.multiBlankBlankBadge")
-                        : block.activityRole === "TARGET"
-                          ? t("pageBlocks.linkedDragDropTargetBadge")
-                          : t("pageBlocks.activityLinkedBadge")}
-                </span>
-                <span className="text-muted-foreground">
-                  {activityName(block.activityId)}
-                </span>
-              </p>
-            )}
+          {block.activityId && (
+            <p className="mb-2 flex flex-wrap items-center gap-1 text-xs">
+              <span className="rounded bg-blue-100 px-1.5 py-0.5 font-semibold text-blue-800 dark:bg-blue-950 dark:text-blue-200">
+                {block.activityRole === "LEFT"
+                  ? t("pageBlocks.matchingLeftBadge")
+                  : block.activityRole === "RIGHT"
+                    ? t("pageBlocks.matchingRightBadge")
+                    : block.activityRole === "ITEM"
+                      ? t("pageBlocks.linkedDragDropItemBadge")
+                      : block.activityRole === "INPUT"
+                        ? t("pageBlocks.fillAnswerInputBadge")
+                        : block.activityRole === "BLANK"
+                          ? t("pageBlocks.multiBlankBlankBadge")
+                          : block.activityRole === "TARGET"
+                            ? t("pageBlocks.linkedDragDropTargetBadge")
+                            : t("pageBlocks.activityLinkedBadge")}
+              </span>
+              <span className="text-muted-foreground">
+                {activityName(block.activityId)}
+              </span>
+            </p>
+          )}
           <BlockView block={block} />
         </>
       );
@@ -797,6 +857,7 @@ export function PageContentEditor({ pageId, onDirtyChange }: Props) {
       block.type === "ACTIVITY" ||
       block.type === "FILL_ANSWER" ||
       block.type === "MULTI_BLANK" ||
+      block.type === "MATCHING" ||
       block.type === "DRAG_DROP_LINKED"
         ? []
         : [
@@ -1154,6 +1215,63 @@ export function PageContentEditor({ pageId, onDirtyChange }: Props) {
     );
   };
 
+  const renderMatching = (block: AdminMatchingBlock) => {
+    const byId = new Map(pageItemBlocks.map((b) => [b.id, b] as const));
+    const missing = matchingMissing(block.content, new Set(byId.keys()));
+    const nameOf = (id: string) => itemLabel(byId.get(id)!);
+    const leftExisting = block.content.leftIds.filter((id) => byId.has(id));
+    const rightExisting = block.content.rightIds.filter((id) => byId.has(id));
+    const paired = new Set(block.content.pairs.map((p) => p.rightId));
+    const items = new Map<string, MatchingItemBlock>();
+    byId.forEach((b, id) => {
+      if (b.type === "BUTTON")
+        items.set(id, { type: "BUTTON", content: b.content });
+      else if (b.type === "TEXT")
+        items.set(id, { type: "TEXT", content: b.content });
+      else items.set(id, { type: "IMAGE", content: b.content });
+    });
+    return (
+      <MatchingBlockCard
+        prompt={block.content.prompt}
+        explanation={block.content.explanation}
+        pairs={leftExisting.map((l) => {
+          const r = block.content.pairs.find((p) => p.leftId === l)?.rightId;
+          return {
+            left: nameOf(l),
+            right: r !== undefined && byId.has(r) ? nameOf(r) : null,
+          };
+        })}
+        distractors={rightExisting.filter((r) => !paired.has(r)).map(nameOf)}
+        rightCount={rightExisting.length}
+        missing={missing}
+        details={
+          editing === block.id ? (
+            <MatchingEditor
+              activityId={block.id}
+              initial={block.content}
+              options={pageItemOptions}
+              saving={saving}
+              error={saveError}
+              onSave={saveMatching}
+              onCancel={cancelEditing}
+              onDirtyChange={handleDirty}
+            />
+          ) : undefined
+        }
+        preview={
+          missing.length === 0 ? (
+            <MatchingPreview
+              key={JSON.stringify(block.content)}
+              activityId={block.id}
+              content={block.content}
+              items={items}
+            />
+          ) : undefined
+        }
+      />
+    );
+  };
+
   const renderLinkedDragDrop = (block: AdminLinkedDragDropBlock) => {
     const buttonsById = new Map(
       blocks
@@ -1277,6 +1395,14 @@ export function PageContentEditor({ pageId, onDirtyChange }: Props) {
             </Button>
             <Button
               variant="outline"
+              onClick={() => void addMatching()}
+              disabled={busy || atLimit}
+            >
+              <ArrowLeftRight className="mr-2 h-4 w-4" />
+              {t("pageBlocks.addMatching")}
+            </Button>
+            <Button
+              variant="outline"
               onClick={() => void addLinkedDragDrop()}
               disabled={busy || atLimit}
             >
@@ -1374,9 +1500,11 @@ export function PageContentEditor({ pageId, onDirtyChange }: Props) {
                             ? renderFillAnswer(block)
                             : block.type === "MULTI_BLANK"
                               ? renderMultiBlank(block)
-                              : block.type === "DRAG_DROP_LINKED"
-                                ? renderLinkedDragDrop(block)
-                                : renderLeafBody(block)}
+                              : block.type === "MATCHING"
+                                ? renderMatching(block)
+                                : block.type === "DRAG_DROP_LINKED"
+                                  ? renderLinkedDragDrop(block)
+                                  : renderLeafBody(block)}
                     </div>
                   ))}
                 </div>
@@ -1437,7 +1565,8 @@ export function PageContentEditor({ pageId, onDirtyChange }: Props) {
                   ? t("pageBlocks.deleteActivityTitle")
                   : toDelete?.type === "FILL_ANSWER"
                     ? t("pageBlocks.deleteFillAnswerTitle")
-                    : toDelete?.type === "MULTI_BLANK"
+                    : toDelete?.type === "MULTI_BLANK" ||
+                        toDelete?.type === "MATCHING"
                       ? t("pageBlocks.deleteMultiBlankTitle")
                       : toDelete?.type === "DRAG_DROP_LINKED"
                         ? t("pageBlocks.deleteLinkedDragDropTitle")
@@ -1450,9 +1579,11 @@ export function PageContentEditor({ pageId, onDirtyChange }: Props) {
                   })
                 : toDelete?.type === "ACTIVITY"
                   ? t("pageBlocks.deleteActivityBody")
-                  : toDelete?.type === "DRAG_DROP_LINKED"
-                    ? t("pageBlocks.deleteLinkedDragDropBody")
-                    : t("pageBlocks.deleteBody")}
+                  : toDelete?.type === "MATCHING"
+                    ? t("pageBlocks.deleteMatchingBody")
+                    : toDelete?.type === "DRAG_DROP_LINKED"
+                      ? t("pageBlocks.deleteLinkedDragDropBody")
+                      : t("pageBlocks.deleteBody")}
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>

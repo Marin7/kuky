@@ -62,6 +62,18 @@ class PageBlockPublicContentTest {
     }
 
     @Test
+    void matchingHidesPairsAndExplanationFromThePublic_butNotFromAdmins() throws Exception {
+        PageBlock b = block("MATCHING",
+                "{\"prompt\":\"Une\",\"explanation\":\"ok\",\"leftIds\":[],\"rightIds\":[],\"pairs\":[]}");
+        JsonNode pub = b.publicContent();
+        assertEquals(M.readTree("{\"prompt\":\"Une\"}"), pub);
+        assertFalse(pub.has("pairs"));
+        assertFalse(pub.has("explanation"));
+        assertTrue(b.viewContent().has("pairs"));
+        assertTrue(b.viewContent().has("explanation"));
+    }
+
+    @Test
     void otherTypesAreUnchanged() throws Exception {
         for (String type : new String[] {"TEXT", "BUTTON", "TEXT_INPUT", "GROUP"}) {
             PageBlock b = block(type, "{\"label\":\"x\"}");

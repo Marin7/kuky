@@ -2,6 +2,18 @@ package com.kuky.backend.lessons.dto;
 
 import com.fasterxml.jackson.annotation.JsonInclude;
 
-/** The solution of a fill-in activity, given on request; {@code explanation} only when non-empty. */
+import java.util.List;
+
+/**
+ * The solution of a fill-in or matching activity, given on request; {@code explanation} only when non-empty.
+ * {@code answer} is set for a fill-in activity, {@code pairs} (right item block id per left item, in order)
+ * for a matching activity.
+ */
 @JsonInclude(JsonInclude.Include.NON_NULL)
-public record RevealAnswerResponse(String answer, String explanation) {}
+public record RevealAnswerResponse(String answer, String explanation, List<String> pairs) {
+
+    /** A fill-in activity's solution carries no pairs. */
+    public RevealAnswerResponse(String answer, String explanation) {
+        this(answer, explanation, null);
+    }
+}

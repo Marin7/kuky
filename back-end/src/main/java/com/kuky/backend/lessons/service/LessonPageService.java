@@ -102,6 +102,22 @@ public class LessonPageService {
                 } else {
                     hiddenActivities.add(b.id());
                 }
+            } else if ("MATCHING".equals(b.type())) {
+                java.util.List<PageBlock> samePage = pageBlocks.stream()
+                        .filter(o -> o.lessonPageId().equals(b.lessonPageId())).toList();
+                if (MatchingContent.isPlayable(b.content(), samePage)) {
+                    MatchingContent.existingLeft(b.content(), samePage).forEach(i -> {
+                        activityOfButton.putIfAbsent(i, b.id());
+                        roleOf.putIfAbsent(i, "LEFT");
+                    });
+                    MatchingContent.existingRight(b.content(), samePage).forEach(i -> {
+                        activityOfButton.putIfAbsent(i, b.id());
+                        roleOf.putIfAbsent(i, "RIGHT");
+                    });
+                    linkedPublic.put(b.id(), MatchingContent.publicView(b.content(), samePage));
+                } else {
+                    hiddenActivities.add(b.id());
+                }
             } else if ("DRAG_DROP_LINKED".equals(b.type())) {
                 java.util.List<PageBlock> samePage = pageBlocks.stream()
                         .filter(o -> o.lessonPageId().equals(b.lessonPageId())).toList();

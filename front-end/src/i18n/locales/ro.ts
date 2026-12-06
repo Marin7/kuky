@@ -1419,6 +1419,46 @@ export const roDict = {
     deleteLinkedDragDropBody:
       "Activitatea va fi ștearsă. Butoanele și casetele ei de text rămân ca blocuri obișnuite. Acțiunea nu poate fi anulată.",
     deleteFillAnswerTitle: "Ștergi această activitate?",
+    addMatching: "Adaugă activitate de asociere",
+    matchingLabel:
+      "Asociere · {{left}} în stânga · {{right}} în dreapta (max. {{max}} pe parte)",
+    matchingPromptLabel: "Instrucțiune (opțional)",
+    matchingExplanationLabel: "Explicație (opțional)",
+    matchingLeftTitle: "Elemente din stânga ({{count}}/{{max}})",
+    matchingRightTitle: "Elemente din dreapta ({{count}}/{{max}})",
+    matchingNoLeft:
+      "Încă nu există elemente în stânga. Adaugă butoane, texte sau imagini în pagină și leagă-le aici.",
+    matchingNoRight:
+      "Încă nu există elemente în dreapta. Elementele în plus funcționează ca distractori.",
+    matchingAvailableLeft: "Blocuri pe care le poți lega în stânga",
+    matchingAvailableRight: "Blocuri pe care le poți lega în dreapta",
+    matchingPairsTitle: "Perechi corecte",
+    matchingPairFor: "Perechea corectă pentru {{label}}",
+    matchingNoPair: "(fără pereche)",
+    matchingMissingLeft: "Leagă cel puțin {{min}} elemente în stânga.",
+    matchingMissingPairs:
+      "Fiecare element din stânga are nevoie de o pereche corectă care există încă.",
+    matchingHidden: "Vizitatorii nu văd încă această activitate.",
+    matchingReady: "Gata: vizitatorii o pot face.",
+    matchingTry: "Încearcă",
+    matchingReset: "Reia",
+    matchingDistractors: "Distractori",
+    matchingLeftBadge: "Element stâng al unei activități de asociere",
+    matchingRightBadge: "Element drept al unei activități de asociere",
+    matchingFull:
+      "O activitate de asociere nu poate avea mai mult de {{max}} elemente pe parte.",
+    matchingImage: "Imagine",
+    deleteMatchingBody:
+      "Activitatea va fi ștearsă. Blocurile legate rămân ca blocuri obișnuite. Acțiunea nu poate fi anulată.",
+    matchingHint:
+      "Selectează un element, apoi unul din cealaltă parte ca să le asociezi. Selectează un element asociat ca să desfaci perechea.",
+    matchingPickOther: "Acum selectează un element din cealaltă parte.",
+    matchingIncorrect:
+      "{{right}} din {{total}} perechi sunt corecte. Schimbă-le pe cele greșite și verifică din nou.",
+    matchingRevealed: "Acestea sunt perechile corecte.",
+    matchingPairedAs: "perechea {{n}}",
+    matchingMarkRight: "corectă",
+    matchingMarkWrong: "greșită",
     addMultiBlank: "Adaugă activitate cu spații goale",
     deleteMultiBlankTitle: "Ștergi această activitate?",
     multiBlankLabel: "Spații goale · {{count}}/{{max}} casete de text",

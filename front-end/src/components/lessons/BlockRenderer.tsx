@@ -1,6 +1,7 @@
 import { useMemo } from "react";
 import {
   fillAnswerActions,
+  matchingActions,
   multiBlankCheck,
   groupIntoRows,
   type PageBlock,
@@ -19,6 +20,9 @@ import { LinkedTargetBox } from "./LinkedTargetBox";
 import { FillAnswerBlockView } from "./FillAnswerBlockView";
 import { MultiBlankBlockView } from "./MultiBlankBlockView";
 import { LinkedBlankBox } from "./LinkedBlankBox";
+import { MatchingBlockView } from "./MatchingBlockView";
+import { MatchingItem } from "./MatchingItem";
+import { MatchingProvider, useHasMatchingProvider } from "./MatchingContext";
 import {
   MultiBlankProvider,
   useHasMultiBlankProvider,
@@ -70,6 +74,25 @@ export function BlockView({ block }: { block: PageBlock }) {
   const fill = useHasFillAnswerProvider();
   // A multi-blank activity's blanks are interactive only inside the page-level provider.
   const multi = useHasMultiBlankProvider();
+  // Matching items (spec 077) are interactive only inside the page-level provider.
+  const matching = useHasMatchingProvider();
+  if (
+    matching &&
+    (block.type === "TEXT" ||
+      block.type === "IMAGE" ||
+      block.type === "BUTTON") &&
+    block.activityId &&
+    (block.activityRole === "LEFT" || block.activityRole === "RIGHT")
+  ) {
+    return (
+      <MatchingItem
+        activityId={block.activityId}
+        blockId={block.id}
+        side={block.activityRole}
+        block={block}
+      />
+    );
+  }
   if (block.type === "TEXT") return <RichTextDocument doc={block.content} />;
   if (block.type === "IMAGE") return <ImageBlockView content={block.content} />;
   if (block.type === "BUTTON") {
@@ -82,7 +105,7 @@ export function BlockView({ block }: { block: PageBlock }) {
         />
       );
     }
-    return block.activityId && block.activityRole !== "ITEM" ? (
+    return block.activityId && !block.activityRole ? (
       <LinkedButton activityId={block.activityId} block={block} />
     ) : (
       <ButtonBlockView content={block.content} />
@@ -142,6 +165,18 @@ export function BlockView({ block }: { block: PageBlock }) {
       />
     );
   }
+  if (block.type === "MATCHING") {
+    // Public content is checked by the server; admin content (builder) is checked locally.
+    const actions = matchingActions(block.id, block.content);
+    return (
+      <MatchingBlockView
+        activityId={block.id}
+        content={block.content}
+        check={actions.check}
+        reveal={actions.reveal}
+      />
+    );
+  }
   if (block.type === "DRAG_DROP_LINKED") {
     return (
       <LinkedDragDropBlockView activityId={block.id} content={block.content} />
@@ -189,19 +224,21 @@ export function BlockRenderer({ blocks }: { blocks: PageBlock[] }) {
     <ActivityProvider>
       <FillAnswerProvider>
         <MultiBlankProvider>
-          <LinkedDragDropProvider labels={labels}>
-            <div className="mt-6 space-y-6 border-t pt-6">
-              {groupIntoRows(blocks).map((row) => (
-                <div key={row[0].id} className={ROW_GRID_CLASSES[row.length]}>
-                  {row.map((block) => (
-                    <div key={block.id}>
-                      <BlockView block={block} />
-                    </div>
-                  ))}
-                </div>
-              ))}
-            </div>
-          </LinkedDragDropProvider>
+          <MatchingProvider>
+            <LinkedDragDropProvider labels={labels}>
+              <div className="mt-6 space-y-6 border-t pt-6">
+                {groupIntoRows(blocks).map((row) => (
+                  <div key={row[0].id} className={ROW_GRID_CLASSES[row.length]}>
+                    {row.map((block) => (
+                      <div key={block.id}>
+                        <BlockView block={block} />
+                      </div>
+                    ))}
+                  </div>
+                ))}
+              </div>
+            </LinkedDragDropProvider>
+          </MatchingProvider>
         </MultiBlankProvider>
       </FillAnswerProvider>
     </ActivityProvider>

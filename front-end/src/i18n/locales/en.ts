@@ -1370,6 +1370,46 @@ export const enDict = {
     deleteLinkedDragDropBody:
       "The activity will be deleted. Its buttons and text boxes are kept as normal blocks. This cannot be undone.",
     deleteFillAnswerTitle: "Delete this activity?",
+    addMatching: "Add matching activity",
+    matchingLabel:
+      "Matching · {{left}} left · {{right}} right (max {{max}} per side)",
+    matchingPromptLabel: "Instruction (optional)",
+    matchingExplanationLabel: "Explanation (optional)",
+    matchingLeftTitle: "Left items ({{count}}/{{max}})",
+    matchingRightTitle: "Right items ({{count}}/{{max}})",
+    matchingNoLeft:
+      "No left items yet. Add buttons, text or images to the page and link them here.",
+    matchingNoRight:
+      "No right items yet. Extra right items work as distractors.",
+    matchingAvailableLeft: "Blocks you can link on the left",
+    matchingAvailableRight: "Blocks you can link on the right",
+    matchingPairsTitle: "Correct pairs",
+    matchingPairFor: "Correct match for {{label}}",
+    matchingNoPair: "(no pair)",
+    matchingMissingLeft: "Link at least {{min}} left items.",
+    matchingMissingPairs:
+      "Every left item needs a correct right item that still exists.",
+    matchingHidden: "Visitors do not see this activity yet.",
+    matchingReady: "Ready: visitors can play it.",
+    matchingTry: "Try it",
+    matchingReset: "Restart",
+    matchingDistractors: "Distractors",
+    matchingLeftBadge: "Left item of a matching activity",
+    matchingRightBadge: "Right item of a matching activity",
+    matchingFull:
+      "A matching activity cannot have more than {{max}} items per side.",
+    matchingImage: "Image",
+    deleteMatchingBody:
+      "The activity will be deleted. The blocks linked to it are kept as normal blocks. This cannot be undone.",
+    matchingHint:
+      "Select an item, then one from the other side to pair them. Select a paired item to unpair it.",
+    matchingPickOther: "Now select an item from the other side.",
+    matchingIncorrect:
+      "{{right}} of {{total}} pairs are right. Change the wrong ones and check again.",
+    matchingRevealed: "These are the correct pairs.",
+    matchingPairedAs: "pair {{n}}",
+    matchingMarkRight: "right",
+    matchingMarkWrong: "wrong",
     addMultiBlank: "Add blanks activity",
     deleteMultiBlankTitle: "Delete this activity?",
     multiBlankLabel: "Blanks · {{count}}/{{max}} text boxes",
