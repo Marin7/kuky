@@ -62,21 +62,6 @@ class PageBlockPublicContentTest {
     }
 
     @Test
-    void dragDropExposesOnlyPromptAndChips_neverAcceptedChipsOrExplanation() throws Exception {
-        PageBlock b = block("DRAG_DROP",
-                "{\"prompt\":\"Yo ___ estudiante\",\"bank\":[{\"id\":\"c1\",\"label\":\"soy\"},"
-                        + "{\"id\":\"c2\",\"label\":\"eres\"}],\"blanks\":[{\"correctBankIds\":[\"c1\"]}],"
-                        + "\"explanation\":\"porque\"}");
-        JsonNode pub = b.publicContent();
-        assertEquals(M.readTree("{\"prompt\":\"Yo ___ estudiante\",\"bank\":[{\"id\":\"c1\",\"label\":\"soy\"},"
-                + "{\"id\":\"c2\",\"label\":\"eres\"}],\"bankReusable\":false}"), pub);
-        assertFalse(pub.has("blanks"));
-        assertFalse(pub.has("explanation"));
-        assertTrue(b.viewContent().has("blanks"));
-        assertTrue(b.viewContent().has("explanation"));
-    }
-
-    @Test
     void otherTypesAreUnchanged() throws Exception {
         for (String type : new String[] {"TEXT", "BUTTON", "TEXT_INPUT", "GROUP"}) {
             PageBlock b = block(type, "{\"label\":\"x\"}");

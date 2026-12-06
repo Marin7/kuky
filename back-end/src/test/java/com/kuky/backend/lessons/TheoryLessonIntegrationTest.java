@@ -157,7 +157,7 @@ class TheoryLessonIntegrationTest extends AbstractIntegrationTest {
         create(blocksUrl(page), block("TEXT", DOC, null));
         create(blocksUrl(page), block("TEXT", DOC, group));
         for (String type : List.of("BUTTON", "TEXT_INPUT", "ACTIVITY", "FILL_ANSWER", "TRUE_FALSE",
-                "DRAG_DROP")) {
+                "DRAG_DROP_LINKED")) {
             mvc.perform(post(blocksUrl(page)).with(admin).contentType(MediaType.APPLICATION_JSON)
                             .content(block(type, "{}", null)))
                     .andExpect(status().isUnprocessableEntity())

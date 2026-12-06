@@ -17,7 +17,6 @@ import com.kuky.backend.lessons.exception.LessonPageLimitException;
 import com.kuky.backend.lessons.exception.LessonPageNotFoundException;
 import com.kuky.backend.lessons.model.Lesson;
 import com.kuky.backend.lessons.model.LessonPage;
-import com.kuky.backend.lessons.repository.LessonImageRepository;
 import com.kuky.backend.lessons.repository.LessonPageRepository;
 import com.kuky.backend.lessons.repository.LessonRepository;
 import com.kuky.backend.units.exception.UnitNotFoundException;
@@ -49,13 +48,11 @@ public class LessonPageService {
     private final UnitRepository units;
     private final CourseRepository courses;
     private final PageBlockRepository blocks;
-    private final LessonImageRepository images;
 
     public LessonPageService(LessonPageRepository pages, LessonRepository lessons,
                              UnitRepository units, CourseRepository courses,
-                             PageBlockRepository blocks, LessonImageRepository images) {
+                             PageBlockRepository blocks) {
         this.blocks = blocks;
-        this.images = images;
         this.pages = pages;
         this.lessons = lessons;
         this.units = units;
@@ -111,14 +108,6 @@ public class LessonPageService {
                                 b.rowIndex() + 1, null, activityOfButton.get(b.id()), roleOf.get(b.id())));
             }
         }
-        // The pictures of picture-layout drag-and-drop activities carry their image version.
-        java.util.Set<UUID> pictureIds = new java.util.HashSet<>();
-        for (PageBlock b : all) {
-            if ("DRAG_DROP".equals(b.type())) {
-                pictureIds.addAll(DragDropContent.imageIds(b.content()));
-            }
-        }
-        Map<UUID, Integer> pictureVersions = images.findVersions(pictureIds);
         Map<UUID, List<PageBlockResponse>> blocksByPage = new HashMap<>();
         for (PageBlock b : all) {
             if (b.parentBlockId() == null) {
@@ -134,19 +123,11 @@ public class LessonPageService {
                 if ("TRUE_FALSE".equals(b.type()) && !TrueFalseContent.isPlayable(b.content())) {
                     continue;
                 }
-                // And a drag-and-drop activity with a blank that has no accepted chip yet.
-                if ("DRAG_DROP".equals(b.type()) && !DragDropContent.isPlayable(b.content())) {
-                    continue;
-                }
                 List<PageBlockResponse> children = "GROUP".equals(b.type())
                         ? childrenByGroup.getOrDefault(b.id(), List.of()) : null;
                 blocksByPage.computeIfAbsent(b.lessonPageId(), k -> new ArrayList<>())
                         .add(new PageBlockResponse(b.id(), b.type(),
-                                "DRAG_DROP".equals(b.type())
-                                        ? DragDropContent.withPictures(b.content(),
-                                                (com.fasterxml.jackson.databind.node.ObjectNode) b.publicContent(),
-                                                pictureVersions)
-                                        : linkedPublic.getOrDefault(b.id(), b.publicContent()),
+                                linkedPublic.getOrDefault(b.id(), b.publicContent()),
                                 b.rowIndex() + 1, children, activityOfButton.get(b.id()),
                                 roleOf.get(b.id())));
             }

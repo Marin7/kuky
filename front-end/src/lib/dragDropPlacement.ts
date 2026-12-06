@@ -2,7 +2,7 @@
 // `null` when empty, in blank order. All return new arrays; used by the public view and the builder
 // preview. Matching is by chip id, never by label.
 
-import type { DragDropPlacements, DragDropPublicContent } from "./pageBlocks";
+import type { DragDropPlacements } from "./pageBlocks";
 
 /** An empty arrangement for `blankCount` blanks. */
 export function emptyPlacements(blankCount: number): DragDropPlacements {
@@ -70,20 +70,4 @@ export function isChipAvailable(
   reusable: boolean,
 ): boolean {
   return reusable || !placements.includes(chipId);
-}
-
-/**
- * Whether chips stay available after being placed: the server tells visitors (`bankReusable`); admin
- * content (builder preview) has no flag, so it is derived — some chip is accepted by two blanks.
- */
-export function isBankReusable(content: DragDropPublicContent): boolean {
-  if (content.bankReusable !== undefined) return content.bankReusable;
-  const seen = new Set<string>();
-  for (const blank of content.blanks ?? []) {
-    for (const id of blank.correctBankIds) {
-      if (seen.has(id)) return true;
-      seen.add(id);
-    }
-  }
-  return false;
 }

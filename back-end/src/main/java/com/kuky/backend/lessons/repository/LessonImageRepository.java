@@ -19,9 +19,7 @@ public class LessonImageRepository {
 
     private static final String META_COLUMNS = "i.id, i.file_name, i.content_type, i.byte_size, "
             + "i.version, i.created_at, i.updated_at, "
-            + "(SELECT count(*) FROM lesson_page_blocks b WHERE b.image_id = i.id OR "
-            + "(b.type = 'DRAG_DROP' AND b.content @> jsonb_build_object('blanks', "
-            + "jsonb_build_array(jsonb_build_object('imageId', i.id::text))))) AS usage_count";
+            + "(SELECT count(*) FROM lesson_page_blocks b WHERE b.image_id = i.id) AS usage_count";
 
     private static final RowMapper<LessonImage> MAPPER = (rs, n) -> new LessonImage(
             rs.getObject("id", UUID.class),
@@ -87,17 +85,6 @@ public class LessonImageRepository {
         jdbc.update("DELETE FROM lesson_images WHERE id = :id", Map.of("id", id));
     }
 
-    /** The current version of each of the given images (the URL of an image carries it). */
-    public Map<UUID, Integer> findVersions(java.util.Collection<UUID> ids) {
-        if (ids.isEmpty()) {
-            return Map.of();
-        }
-        Map<UUID, Integer> out = new java.util.HashMap<>();
-        jdbc.query("SELECT id, version FROM lesson_images WHERE id IN (:ids)",
-                Map.of("ids", ids),
-                rs -> { out.put(rs.getObject("id", UUID.class), rs.getInt("version")); });
-        return out;
-    }
 
     /** Up to {@code limit} places that use the image, as "lesson › page". */
     public List<String> findUsages(UUID id, int limit) {
@@ -105,9 +92,7 @@ public class LessonImageRepository {
                         + "FROM lesson_page_blocks b "
                         + "JOIN lesson_pages p ON p.id = b.lesson_page_id "
                         + "JOIN lessons l ON l.id = p.lesson_id "
-                        + "WHERE (b.image_id = :id OR (b.type = 'DRAG_DROP' AND b.content @> "
-                        + "jsonb_build_object('blanks', jsonb_build_array("
-                        + "jsonb_build_object('imageId', CAST(:id AS text)))))) "
+                        + "WHERE b.image_id = :id "
                         + "ORDER BY l.title, p.display_order LIMIT :lim",
                 new MapSqlParameterSource().addValue("id", id).addValue("lim", limit),
                 (rs, n) -> rs.getString("lesson_title") + " › " + rs.getString("page_title"));

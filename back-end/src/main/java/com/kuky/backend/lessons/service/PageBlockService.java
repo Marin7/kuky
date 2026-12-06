@@ -48,7 +48,6 @@ public class PageBlockService {
     static final String TYPE_ACTIVITY = "ACTIVITY";
     static final String TYPE_FILL_ANSWER = "FILL_ANSWER";
     static final String TYPE_TRUE_FALSE = "TRUE_FALSE";
-    static final String TYPE_DRAG_DROP = "DRAG_DROP";
     static final String TYPE_DRAG_DROP_LINKED = "DRAG_DROP_LINKED";
     static final String TYPE_GROUP = "GROUP";
     static final int MAX_GROUP_CHILDREN = PageLayout.MAX_GROUP_CHILDREN;
@@ -87,9 +86,6 @@ public class PageBlockService {
         }
         if (TYPE_TRUE_FALSE.equals(activity.type())) {
             return checkChoice(activity, choice);
-        }
-        if (TYPE_DRAG_DROP.equals(activity.type())) {
-            return checkPlacements(activity, placements);
         }
         if (TYPE_DRAG_DROP_LINKED.equals(activity.type())) {
             return checkLinkedPlacements(activity, placements);
@@ -142,21 +138,6 @@ public class PageBlockService {
         return new CheckAnswerResponse(true, explanation.isEmpty() ? null : explanation);
     }
 
-    /** A drag-and-drop activity: right when every blank holds one of its accepted chips. */
-    private CheckAnswerResponse checkPlacements(PageBlock block, List<String> placements) {
-        if (!DragDropContent.isPlayable(block.content())) {
-            throw new PageBlockNotFoundException();
-        }
-        if (placements == null || placements.size() != DragDropContent.blankCount(block.content())) {
-            throw new IllegalArgumentException("Rellena los huecos de la actividad.");
-        }
-        if (!DragDropContent.matches(block.content(), placements)) {
-            return new CheckAnswerResponse(false, null);
-        }
-        String explanation = DragDropContent.explanation(block.content());
-        return new CheckAnswerResponse(true, explanation.isEmpty() ? null : explanation);
-    }
-
     /**
      * A linked drag-and-drop activity (spec 075): right when every target holds one of its accepted
      * items and no item sits in two targets. Not found while it is not playable.
@@ -205,9 +186,6 @@ public class PageBlockService {
             }
         }
         JsonNode normalized = normalizeContent(type, content, true);
-        if (TYPE_DRAG_DROP.equals(type) && parentId != null) {
-            throw new IllegalArgumentException("Una actividad de arrastrar solo puede estar en la página, no dentro de un grupo.");
-        }
         if (TYPE_TRUE_FALSE.equals(type) && parentId != null) {
             throw new IllegalArgumentException("Una actividad de verdadero/falso solo puede estar en la página, no dentro de un grupo.");
         }
@@ -226,7 +204,6 @@ public class PageBlockService {
             }
             requireLinks(pageId, null, type, normalized);
         }
-        requirePictureImages(type, normalized);
         if (TYPE_IMAGE.equals(type)) {
             if (imageId == null) {
                 throw new IllegalArgumentException("Falta la imagen del bloque.");
@@ -274,7 +251,6 @@ public class PageBlockService {
         if (TYPE_ACTIVITY.equals(block.type()) || TYPE_DRAG_DROP_LINKED.equals(block.type())) {
             requireLinks(block.lessonPageId(), id, block.type(), normalized);
         }
-        requirePictureImages(block.type(), normalized);
         blocks.updateContent(id, normalized);
         if (imageId != null) {
             try {
@@ -526,15 +502,6 @@ public class PageBlockService {
         }
     }
 
-    /** The pictures of a picture-layout drag-and-drop activity must exist in the image library. */
-    private void requirePictureImages(String type, JsonNode normalized) {
-        if (TYPE_DRAG_DROP.equals(type)) {
-            for (UUID imageId : DragDropContent.imageIds(normalized)) {
-                images.findById(imageId).orElseThrow(LessonImageNotFoundException::new);
-            }
-        }
-    }
-
     /** Per-type validation + normalization; the only way content reaches the database. */
     private static JsonNode normalizeContent(String type, JsonNode content, boolean allowEmptyAnswers) {
         if (TYPE_IMAGE.equals(type)) {
@@ -557,9 +524,6 @@ public class PageBlockService {
         }
         if (TYPE_TRUE_FALSE.equals(type)) {
             return TrueFalseContent.normalize(content, allowEmptyAnswers);
-        }
-        if (TYPE_DRAG_DROP.equals(type)) {
-            return DragDropContent.normalize(content, allowEmptyAnswers);
         }
         if (TYPE_GROUP.equals(type)) {
             return MAPPER.createObjectNode();
@@ -630,16 +594,6 @@ public class PageBlockService {
         return toAdmin(b, isContainer(b.type()) ? blocks.findChildren(b.id()) : null, links);
     }
 
-    /** Admin content: as stored, plus (picture layout) each picture's current image version. */
-    private JsonNode adminContent(PageBlock b) {
-        if (!TYPE_DRAG_DROP.equals(b.type()) || !DragDropContent.isPictures(b.content())) {
-            return b.viewContent();
-        }
-        ObjectNode copy = ((ObjectNode) b.viewContent()).deepCopy();
-        return DragDropContent.withPictures(b.content(), copy,
-                images.findVersions(DragDropContent.imageIds(b.content())));
-    }
-
     /**
      * {@code children} is non-null only for a GROUP (then listed in order); {@code links} maps each
      * linked button to its activity (shown as {@code activityId}).
@@ -647,7 +601,7 @@ public class PageBlockService {
     private PageBlockAdminResponse toAdmin(PageBlock b, List<PageBlock> children,
                                         Map<UUID, BlockLinks.Link> links) {
         BlockLinks.Link link = links.get(b.id());
-        return new PageBlockAdminResponse(b.id(), b.lessonPageId(), b.type(), adminContent(b),
+        return new PageBlockAdminResponse(b.id(), b.lessonPageId(), b.type(), b.viewContent(),
                 b.displayOrder() + 1, b.rowIndex() + 1, b.createdAt(), b.updatedAt(),
                 children == null ? null
                         : children.stream().map(c -> toAdmin(c, null, links)).toList(),

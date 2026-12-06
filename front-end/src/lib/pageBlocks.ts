@@ -247,91 +247,8 @@ export interface TrueFalseBlock {
   content: TrueFalsePublicContent;
 }
 
-// Drag-and-drop blocks (spec 072): a top-level, childless activity where the visitor drags word chips
-// into the `___` blanks of a text. The limits mirror the server's DragDropContent.java — keep identical.
-// The public lesson JSON carries only `prompt`, the chips (id + label) and `bankReusable`; `blanks`
-// (the accepted chips) and `explanation` exist only in admin responses (the server checks, see
-// checkDragDrop), and a block with a blank that has no accepted chip yet is not delivered to visitors.
-export const DRAG_DROP_PROMPT_MAX_LENGTH = 500;
-export const DRAG_DROP_MAX_BLANKS = 10;
-export const DRAG_DROP_MAX_BANK_ITEMS = 30;
-export const DRAG_DROP_LABEL_MAX_LENGTH = 40;
-export const DRAG_DROP_MAX_ACCEPTED_PER_BLANK = 10;
-export const DRAG_DROP_EXPLANATION_MAX_LENGTH = 300;
-export const DRAG_DROP_ALT_MAX_LENGTH = 200;
-
-export interface DragDropChip {
-  id: string;
-  label: string;
-}
-
-/** A library picture a blank is attached to (PICTURES layout): the drop box sits under it. */
-export interface DragDropPicture {
-  imageId: string;
-  alt: string;
-  version: number;
-}
-
-export interface DragDropBlank {
-  correctBankIds: string[];
-  /** PICTURES layout only: the library image this blank belongs to. All blanks have one, or none. */
-  imageId?: string;
-  alt?: string;
-}
-
-export interface DragDropPublicContent {
-  /** Text layout: the passage with `___` blanks. Picture layout: an optional instruction. */
-  prompt: string;
-  bank: DragDropChip[];
-  /** PICTURES layout only: one picture per blank, in blank order (no `___` in the prompt). */
-  pictures?: DragDropPicture[];
-  /** Some chip is accepted by several blanks, so chips stay available once placed. */
-  bankReusable?: boolean;
-  /** Admin only — never present in public lesson data. One entry per blank, in order. */
-  blanks?: DragDropBlank[];
-  /** Admin only — never present in public lesson data. */
-  explanation?: string;
-}
-
-export interface DragDropContent extends DragDropPublicContent {
-  blanks: DragDropBlank[];
-  explanation: string;
-}
-
-export const DEFAULT_DRAG_DROP: DragDropContent = {
-  prompt: "Completa la frase: ___",
-  bank: [],
-  blanks: [{ correctBankIds: [] }],
-  explanation: "",
-};
-
-export interface DragDropBlock {
-  id: string;
-  type: "DRAG_DROP";
-  row: number;
-  content: DragDropPublicContent;
-}
-
-/** The chip placed in each blank (`null` = empty), in blank order. */
+/** The item placed in each target (`null` = empty), in target order. */
 export type DragDropPlacements = (string | null)[];
-
-/** Why a drag-and-drop content cannot be shown to visitors yet; empty when it is playable. */
-export function dragDropMissing(
-  content: DragDropContent,
-): ("chips" | "accepted")[] {
-  const missing: ("chips" | "accepted")[] = [];
-  if (content.bank.length === 0) missing.push("chips");
-  const ids = new Set(content.bank.map((c) => c.id));
-  const incomplete =
-    content.blanks.length === 0 ||
-    content.blanks.some(
-      (b) =>
-        b.correctBankIds.length === 0 ||
-        b.correctBankIds.some((id) => !ids.has(id)),
-    );
-  if (incomplete) missing.push("accepted");
-  return missing;
-}
 
 // Linked drag-and-drop activity (spec 075): a top-level block that LINKS 2-10 existing BUTTON blocks
 // of the page as draggable items (`itemIds`) and 1-10 existing TEXT_INPUT blocks as drop targets
@@ -412,7 +329,6 @@ export type PageBlock =
   | ActivityBlock
   | FillAnswerBlock
   | TrueFalseBlock
-  | DragDropBlock
   | LinkedDragDropBlock;
 
 interface AdminBlockFields {
@@ -440,8 +356,6 @@ export type AdminFillAnswerBlock = Omit<FillAnswerBlock, "content"> &
   AdminBlockFields & { content: FillAnswerContent };
 export type AdminTrueFalseBlock = Omit<TrueFalseBlock, "content"> &
   AdminBlockFields & { content: TrueFalseContent };
-export type AdminDragDropBlock = Omit<DragDropBlock, "content"> &
-  AdminBlockFields & { content: DragDropContent };
 export type AdminLinkedDragDropBlock = Omit<LinkedDragDropBlock, "content"> &
   AdminBlockFields & { content: LinkedDragDropContent };
 export type AdminPageBlock =
@@ -450,7 +364,6 @@ export type AdminPageBlock =
   | AdminActivityBlock
   | AdminFillAnswerBlock
   | AdminTrueFalseBlock
-  | AdminDragDropBlock
   | AdminLinkedDragDropBlock;
 
 /** Same rule as the server's RichTextDocument.isSafeHref. */
@@ -795,58 +708,6 @@ export function trueFalseChecker(
   return (choice) =>
     Promise.resolve(
       content.correct === choice
-        ? { correct: true, ...withExplanation }
-        : { correct: false },
-    );
-}
-
-/** Appends a drag-and-drop activity (no chips yet — a draft visitors do not see). */
-export const createDragDropBlock = (
-  pageId: string,
-  content: DragDropContent = DEFAULT_DRAG_DROP,
-) =>
-  apiCall<AdminDragDropBlock>(`/admin/lesson-pages/${pageId}/blocks`, {
-    method: "POST",
-    body: JSON.stringify({ type: "DRAG_DROP", content }),
-  });
-
-export const updateDragDropBlock = (id: string, content: DragDropContent) =>
-  apiCall<AdminDragDropBlock>(`/admin/lesson-page-blocks/${id}`, {
-    method: "PUT",
-    body: JSON.stringify({ content }),
-  });
-
-/** Asks the server whether the arrangement is right; a wrong one reveals nothing else. */
-export const checkDragDrop = (
-  blockId: string,
-  placements: DragDropPlacements,
-) =>
-  apiCall<ActivityAnswerResult>(`/lesson-page-blocks/${blockId}/check`, {
-    method: "POST",
-    body: JSON.stringify({ placements }),
-  });
-
-/**
- * The check for a drag-and-drop activity: against the server for public content, or locally when the
- * content carries `blanks` (admin content, i.e. the builder preview — no request).
- */
-export function dragDropChecker(
-  blockId: string,
-  content: DragDropPublicContent,
-): (placements: DragDropPlacements) => Promise<ActivityAnswerResult> {
-  const blanks = content.blanks;
-  if (!blanks) {
-    return (placements) => checkDragDrop(blockId, placements);
-  }
-  const explanation = content.explanation ?? "";
-  const withExplanation = explanation ? { explanation } : {};
-  return (placements) =>
-    Promise.resolve(
-      placements.length === blanks.length &&
-        blanks.every((b, i) => {
-          const placed = placements[i];
-          return placed !== null && b.correctBankIds.includes(placed);
-        })
         ? { correct: true, ...withExplanation }
         : { correct: false },
     );

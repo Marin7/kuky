@@ -3,7 +3,6 @@ import {
   fillAnswerActions,
   groupIntoRows,
   trueFalseChecker,
-  dragDropChecker,
   type PageBlock,
 } from "@/lib/pageBlocks";
 import { GroupBlockFrame } from "./GroupBlockView";
@@ -18,7 +17,6 @@ import { LinkedDragDropBlockView } from "./LinkedDragDropBlockView";
 import { LinkedItemButton } from "./LinkedItemButton";
 import { LinkedTargetBox } from "./LinkedTargetBox";
 import { FillAnswerBlockView } from "./FillAnswerBlockView";
-import { DragDropBlockView } from "./DragDropBlockView";
 import { TrueFalseBlockView } from "./TrueFalseBlockView";
 import { ImageBlockView } from "./ImageBlockView";
 import { TextInputBlockView } from "./TextInputBlockView";
@@ -108,15 +106,6 @@ export function BlockView({ block }: { block: PageBlock }) {
       <TrueFalseBlockView
         content={block.content}
         check={trueFalseChecker(block.id, block.content)}
-      />
-    );
-  }
-  if (block.type === "DRAG_DROP") {
-    // Public content is checked by the server; admin content (builder) is checked locally.
-    return (
-      <DragDropBlockView
-        content={block.content}
-        check={dragDropChecker(block.id, block.content)}
       />
     );
   }
