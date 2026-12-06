@@ -29,6 +29,8 @@ interface Props {
   disabled?: boolean;
   /** Result marking of an activity answer: a ring plus an icon, never colour alone. */
   state?: "correct" | "wrong" | null;
+  /** Marks the button as the selected item of a drag-and-drop activity (spec 075). */
+  pressed?: boolean;
   /** Just the button, without the centered wrapper and margins (inside an activity). */
   bare?: boolean;
 }
@@ -43,6 +45,7 @@ export function ButtonBlockView({
   onClick,
   disabled,
   state,
+  pressed,
   bare,
 }: Props) {
   const color =
@@ -57,6 +60,7 @@ export function ButtonBlockView({
   const button = (
     <button
       type="button"
+      aria-pressed={pressed}
       onClick={onClick}
       disabled={disabled}
       className={`inline-flex max-w-full items-center justify-center gap-2 whitespace-normal break-words rounded-md font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed ${

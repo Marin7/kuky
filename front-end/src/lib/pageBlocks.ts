@@ -80,6 +80,9 @@ export const DEFAULT_BUTTON: ButtonBlockContent = {
   size: "MEDIUM",
 };
 
+/** Role of a block linked to a drag-and-drop activity (spec 075); public data tags only playable ones. */
+export type LinkRole = "ITEM" | "TARGET";
+
 export interface ButtonBlock {
   id: string;
   type: "BUTTON";
@@ -90,6 +93,8 @@ export interface ButtonBlock {
    * playable activity, and it never says which answer is the correct one.
    */
   activityId?: string;
+  /** Spec 075: "ITEM" when the button is a draggable item of a linked drag-and-drop activity. */
+  activityRole?: LinkRole;
 }
 
 // Text input blocks. The label limit mirrors the server's TextInputContent.java — keep identical.
@@ -108,6 +113,9 @@ export interface TextInputBlock {
   type: "TEXT_INPUT";
   row: number;
   content: TextInputBlockContent;
+  /** Spec 075: set when the text box is a drop target of a linked drag-and-drop activity. */
+  activityId?: string;
+  activityRole?: LinkRole;
 }
 
 // Activity blocks (spec 069, reworked by 074): a top-level block that LINKS up to
@@ -325,13 +333,87 @@ export function dragDropMissing(
   return missing;
 }
 
+// Linked drag-and-drop activity (spec 075): a top-level block that LINKS 2-10 existing BUTTON blocks
+// of the page as draggable items (`itemIds`) and 1-10 existing TEXT_INPUT blocks as drop targets
+// (`targets`, in placement order, each with the items it accepts). The linked blocks stay ordinary
+// blocks anywhere in the layout. The limits mirror the server's LinkedDragDropContent.java — keep
+// identical. Public JSON carries only `prompt` and `targetIds` (the existing targets in placement
+// order) on the activity, and `activityId` + `activityRole` on each linked block; accepted items and
+// the explanation exist only in admin responses (the server checks placements, see
+// checkLinkedDragDrop). A repeated item is wrong: an item sits in one target at a time.
+export const LINKED_DRAG_DROP_PROMPT_MAX_LENGTH = 300;
+export const LINKED_DRAG_DROP_EXPLANATION_MAX_LENGTH = 300;
+export const LINKED_DRAG_DROP_MIN_ITEMS = 2;
+export const LINKED_DRAG_DROP_MAX_ITEMS = 10;
+export const LINKED_DRAG_DROP_MAX_TARGETS = 10;
+export const LINKED_DRAG_DROP_MAX_ACCEPTED = 10;
+
+export interface LinkedDragDropTarget {
+  id: string;
+  acceptedIds: string[];
+}
+
+export interface LinkedDragDropPublicContent {
+  prompt: string;
+  /** Public only — the existing targets in placement order. */
+  targetIds?: string[];
+  /** Admin only — never present in public lesson data. */
+  explanation?: string;
+  itemIds?: string[];
+  targets?: LinkedDragDropTarget[];
+}
+
+export interface LinkedDragDropContent extends LinkedDragDropPublicContent {
+  explanation: string;
+  itemIds: string[];
+  targets: LinkedDragDropTarget[];
+}
+
+export const DEFAULT_LINKED_DRAG_DROP: LinkedDragDropContent = {
+  prompt: "",
+  explanation: "",
+  itemIds: [],
+  targets: [],
+};
+
+export interface LinkedDragDropBlock {
+  id: string;
+  type: "DRAG_DROP_LINKED";
+  row: number;
+  content: LinkedDragDropPublicContent;
+}
+
+/**
+ * Why a linked drag-and-drop content cannot be shown to visitors yet (same rule as the server's
+ * isPlayable); empty when it is playable. `existingItems`/`existingTargets` are the ids of the page's
+ * buttons / text boxes.
+ */
+export function linkedDragDropMissing(
+  content: LinkedDragDropContent,
+  existingItems: Set<string>,
+  existingTargets: Set<string>,
+): ("items" | "targets" | "accepted")[] {
+  const missing: ("items" | "targets" | "accepted")[] = [];
+  const items = content.itemIds.filter((id) => existingItems.has(id));
+  const targets = content.targets.filter((t) => existingTargets.has(t.id));
+  if (items.length < LINKED_DRAG_DROP_MIN_ITEMS) missing.push("items");
+  if (targets.length === 0) missing.push("targets");
+  else if (
+    targets.some((t) => !t.acceptedIds.some((id) => items.includes(id)))
+  ) {
+    missing.push("accepted");
+  }
+  return missing;
+}
+
 export type PageBlock =
   | LeafBlock
   | GroupBlock
   | ActivityBlock
   | FillAnswerBlock
   | TrueFalseBlock
-  | DragDropBlock;
+  | DragDropBlock
+  | LinkedDragDropBlock;
 
 interface AdminBlockFields {
   lessonPageId: string;
@@ -360,13 +442,16 @@ export type AdminTrueFalseBlock = Omit<TrueFalseBlock, "content"> &
   AdminBlockFields & { content: TrueFalseContent };
 export type AdminDragDropBlock = Omit<DragDropBlock, "content"> &
   AdminBlockFields & { content: DragDropContent };
+export type AdminLinkedDragDropBlock = Omit<LinkedDragDropBlock, "content"> &
+  AdminBlockFields & { content: LinkedDragDropContent };
 export type AdminPageBlock =
   | AdminLeafBlock
   | AdminGroupBlock
   | AdminActivityBlock
   | AdminFillAnswerBlock
   | AdminTrueFalseBlock
-  | AdminDragDropBlock;
+  | AdminDragDropBlock
+  | AdminLinkedDragDropBlock;
 
 /** Same rule as the server's RichTextDocument.isSafeHref. */
 export function isSafeHref(href: string | undefined | null): boolean {
@@ -761,6 +846,62 @@ export function dragDropChecker(
         blanks.every((b, i) => {
           const placed = placements[i];
           return placed !== null && b.correctBankIds.includes(placed);
+        })
+        ? { correct: true, ...withExplanation }
+        : { correct: false },
+    );
+}
+
+/** Appends a linked drag-and-drop activity (an empty draft — visitors do not see it yet). */
+export const createLinkedDragDropBlock = (
+  pageId: string,
+  content: LinkedDragDropContent = DEFAULT_LINKED_DRAG_DROP,
+) =>
+  apiCall<AdminLinkedDragDropBlock>(`/admin/lesson-pages/${pageId}/blocks`, {
+    method: "POST",
+    body: JSON.stringify({ type: "DRAG_DROP_LINKED", content }),
+  });
+
+export const updateLinkedDragDropBlock = (
+  id: string,
+  content: LinkedDragDropContent,
+) =>
+  apiCall<AdminLinkedDragDropBlock>(`/admin/lesson-page-blocks/${id}`, {
+    method: "PUT",
+    body: JSON.stringify({ content }),
+  });
+
+/** Asks the server whether the arrangement is right (one entry per target, in order). */
+export const checkLinkedDragDrop = (
+  blockId: string,
+  placements: DragDropPlacements,
+) =>
+  apiCall<ActivityAnswerResult>(`/lesson-page-blocks/${blockId}/check`, {
+    method: "POST",
+    body: JSON.stringify({ placements }),
+  });
+
+/**
+ * The check for a linked drag-and-drop activity: against the server for public content, or locally
+ * when the content carries `targets` (admin content, i.e. the builder preview — no request).
+ */
+export function linkedDragDropChecker(
+  blockId: string,
+  content: LinkedDragDropPublicContent,
+): (placements: DragDropPlacements) => Promise<ActivityAnswerResult> {
+  const targets = content.targets;
+  if (!targets) {
+    return (placements) => checkLinkedDragDrop(blockId, placements);
+  }
+  const explanation = content.explanation ?? "";
+  const withExplanation = explanation ? { explanation } : {};
+  return (placements) =>
+    Promise.resolve(
+      placements.length === targets.length &&
+        new Set(placements).size === placements.length &&
+        targets.every((t, i) => {
+          const placed = placements[i];
+          return placed !== null && t.acceptedIds.includes(placed);
         })
         ? { correct: true, ...withExplanation }
         : { correct: false },

@@ -23,6 +23,7 @@ import {
   CornerRightUp,
   Group,
   ImagePlus,
+  Link2,
   ListChecks,
   PenLine,
   ToggleLeft,
@@ -38,6 +39,7 @@ import type { ApiError } from "@/lib/lessons";
 import {
   ACTIVITY_MAX_ANSWERS,
   ACTIVITY_MIN_ANSWERS,
+  LINKED_DRAG_DROP_MAX_ITEMS,
   PAGE_BLOCK_MAX,
   createButtonBlock,
   createGroupBlock,
@@ -48,6 +50,12 @@ import {
   createTrueFalseBlock,
   createDragDropBlock,
   updateDragDropBlock,
+  createLinkedDragDropBlock,
+  updateLinkedDragDropBlock,
+  linkedDragDropChecker,
+  linkedDragDropMissing,
+  type AdminLinkedDragDropBlock,
+  type LinkedDragDropContent,
   dragDropChecker,
   type AdminDragDropBlock,
   type DragDropContent,
@@ -136,6 +144,10 @@ import { FillAnswerEditor } from "./FillAnswerEditor";
 import { FillAnswerBlockView } from "@/components/lessons/FillAnswerBlockView";
 import { DragDropBlockCard } from "./DragDropBlockCard";
 import { DragDropActivityEditor } from "./DragDropActivityEditor";
+import { LinkedDragDropBlockCard } from "./LinkedDragDropBlockCard";
+import { LinkedDragDropEditor } from "./LinkedDragDropEditor";
+import { LinkedDragDropPreview } from "./LinkedDragDropPreview";
+import type { LinkableBlock } from "./LinkedBlocksPicker";
 import { DragDropBlockView } from "@/components/lessons/DragDropBlockView";
 import { dragDropMissing } from "@/lib/pageBlocks";
 import { TrueFalseBlockCard } from "./TrueFalseBlockCard";
@@ -252,8 +264,15 @@ export function PageContentEditor({ pageId, onDirtyChange }: Props) {
         : [],
     ),
   );
+  /** Every text box of the page (top level and inside groups): the pool linked drag-and-drop targets come from. */
+  const pageTextInputs: LinkableBlock[] = blocks.flatMap((b) =>
+    (b.type === "GROUP" ? b.children : [b]).flatMap((c) =>
+      c.type === "TEXT_INPUT"
+        ? [{ id: c.id, label: c.content.label, activityId: c.activityId }]
+        : [],
+    ),
+  );
   const atLimit = totalBlocks >= PAGE_BLOCK_MAX;
-
   const errorMessage = (e: unknown, fallback: string): string => {
     const err = e as ApiError | undefined;
     if (err?.error === "LESSON_PAGE_BLOCK_LIMIT_REACHED") {
@@ -379,6 +398,10 @@ export function PageContentEditor({ pageId, onDirtyChange }: Props) {
   /** Appends a draft drag-and-drop activity (no chips yet) and opens it for editing. */
   const addDragDrop = () => addBlock(() => createDragDropBlock(pageId), true);
 
+  /** Appends an empty linked drag-and-drop activity (nothing linked yet) and opens it for editing. */
+  const addLinkedDragDrop = () =>
+    addBlock(() => createLinkedDragDropBlock(pageId), true);
+
   const addGroup = () => addBlock(() => createGroupBlock(pageId), false);
 
   const saveButton = async (value: ButtonBlockContent) => {
@@ -423,6 +446,28 @@ export function PageContentEditor({ pageId, onDirtyChange }: Props) {
       stopEditing();
     } catch (e) {
       setSaveError(errorMessage(e, t("pageBlocks.saveError")));
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const saveLinkedDragDrop = async (value: LinkedDragDropContent) => {
+    if (!editing || editing === NEW) return;
+    setSaving(true);
+    setSaveError(null);
+    try {
+      await updateLinkedDragDropBlock(editing, value);
+      await load();
+      stopEditing();
+    } catch (e) {
+      const err = e as ApiError | undefined;
+      setSaveError(
+        err?.error === "ACTIVITY_FULL"
+          ? t("pageBlocks.linkedDragDropFull", {
+              max: LINKED_DRAG_DROP_MAX_ITEMS,
+            })
+          : errorMessage(e, t("pageBlocks.saveError")),
+      );
     } finally {
       setSaving(false);
     }
@@ -512,7 +557,8 @@ export function PageContentEditor({ pageId, onDirtyChange }: Props) {
             b.type === "ACTIVITY" ||
             b.type === "FILL_ANSWER" ||
             b.type === "TRUE_FALSE" ||
-            b.type === "DRAG_DROP",
+            b.type === "DRAG_DROP" ||
+            b.type === "DRAG_DROP_LINKED",
         )
         .map((b) => b.id),
     };
@@ -637,7 +683,8 @@ export function PageContentEditor({ pageId, onDirtyChange }: Props) {
   /** The activity a linked button belongs to, as a short name for the badge. */
   const activityName = (activityId: string): string => {
     const a = blocks.find((b) => b.id === activityId);
-    if (!a || a.type !== "ACTIVITY") return "";
+    if (!a || (a.type !== "ACTIVITY" && a.type !== "DRAG_DROP_LINKED"))
+      return "";
     return a.content.prompt
       ? a.content.prompt.length > 40
         ? `${a.content.prompt.slice(0, 40)}…`
@@ -650,16 +697,21 @@ export function PageContentEditor({ pageId, onDirtyChange }: Props) {
     if (editing !== block.id) {
       return (
         <>
-          {block.type === "BUTTON" && block.activityId && (
-            <p className="mb-2 flex flex-wrap items-center gap-1 text-xs">
-              <span className="rounded bg-blue-100 px-1.5 py-0.5 font-semibold text-blue-800 dark:bg-blue-950 dark:text-blue-200">
-                {t("pageBlocks.activityLinkedBadge")}
-              </span>
-              <span className="text-muted-foreground">
-                {activityName(block.activityId)}
-              </span>
-            </p>
-          )}
+          {(block.type === "BUTTON" || block.type === "TEXT_INPUT") &&
+            block.activityId && (
+              <p className="mb-2 flex flex-wrap items-center gap-1 text-xs">
+                <span className="rounded bg-blue-100 px-1.5 py-0.5 font-semibold text-blue-800 dark:bg-blue-950 dark:text-blue-200">
+                  {block.activityRole === "ITEM"
+                    ? t("pageBlocks.linkedDragDropItemBadge")
+                    : block.activityRole === "TARGET"
+                      ? t("pageBlocks.linkedDragDropTargetBadge")
+                      : t("pageBlocks.activityLinkedBadge")}
+                </span>
+                <span className="text-muted-foreground">
+                  {activityName(block.activityId)}
+                </span>
+              </p>
+            )}
           <BlockView block={block} />
         </>
       );
@@ -759,7 +811,8 @@ export function PageContentEditor({ pageId, onDirtyChange }: Props) {
       block.type === "ACTIVITY" ||
       block.type === "FILL_ANSWER" ||
       block.type === "TRUE_FALSE" ||
-      block.type === "DRAG_DROP"
+      block.type === "DRAG_DROP" ||
+      block.type === "DRAG_DROP_LINKED"
         ? []
         : [
             {
@@ -1089,6 +1142,67 @@ export function PageContentEditor({ pageId, onDirtyChange }: Props) {
     />
   );
 
+  const renderLinkedDragDrop = (block: AdminLinkedDragDropBlock) => {
+    const buttonsById = new Map(
+      blocks
+        .flatMap((b) => (b.type === "GROUP" ? b.children : [b]))
+        .flatMap((c) => (c.type === "BUTTON" ? [[c.id, c] as const] : [])),
+    );
+    const boxesById = new Map(
+      blocks
+        .flatMap((b) => (b.type === "GROUP" ? b.children : [b]))
+        .flatMap((c) => (c.type === "TEXT_INPUT" ? [[c.id, c] as const] : [])),
+    );
+    const items = block.content.itemIds.flatMap((id) => {
+      const b = buttonsById.get(id);
+      return b ? [{ id, content: b.content }] : [];
+    });
+    const targets = block.content.targets.flatMap((tg) => {
+      const b = boxesById.get(tg.id);
+      return b ? [{ id: tg.id, content: b.content }] : [];
+    });
+    const missing = linkedDragDropMissing(
+      block.content,
+      new Set(buttonsById.keys()),
+      new Set(boxesById.keys()),
+    );
+    return (
+      <LinkedDragDropBlockCard
+        prompt={block.content.prompt}
+        explanation={block.content.explanation}
+        itemLabels={items.map((i) => i.content.label)}
+        targetLabels={targets.map((tg) => tg.content.label)}
+        missing={missing}
+        details={
+          editing === block.id ? (
+            <LinkedDragDropEditor
+              activityId={block.id}
+              initial={block.content}
+              buttons={pageButtons}
+              textInputs={pageTextInputs}
+              saving={saving}
+              error={saveError}
+              onSave={saveLinkedDragDrop}
+              onCancel={cancelEditing}
+              onDirtyChange={handleDirty}
+            />
+          ) : undefined
+        }
+        preview={
+          missing.length === 0 ? (
+            <LinkedDragDropPreview
+              key={JSON.stringify(block.content)}
+              activityId={block.id}
+              content={block.content}
+              items={items}
+              targets={targets}
+            />
+          ) : undefined
+        }
+      />
+    );
+  };
+
   const renderTrueFalse = (block: AdminTrueFalseBlock) => (
     <TrueFalseBlockCard
       prompt={block.content.prompt}
@@ -1186,6 +1300,14 @@ export function PageContentEditor({ pageId, onDirtyChange }: Props) {
               <MoveRight className="mr-2 h-4 w-4" />
               {t("pageBlocks.addDragDrop")}
             </Button>
+            <Button
+              variant="outline"
+              onClick={() => void addLinkedDragDrop()}
+              disabled={busy || atLimit}
+            >
+              <Link2 className="mr-2 h-4 w-4" />
+              {t("pageBlocks.addLinkedDragDrop")}
+            </Button>
           </>
         )}
         <Button
@@ -1279,7 +1401,9 @@ export function PageContentEditor({ pageId, onDirtyChange }: Props) {
                               ? renderTrueFalse(block)
                               : block.type === "DRAG_DROP"
                                 ? renderDragDrop(block)
-                                : renderLeafBody(block)}
+                                : block.type === "DRAG_DROP_LINKED"
+                                  ? renderLinkedDragDrop(block)
+                                  : renderLeafBody(block)}
                     </div>
                   ))}
                 </div>
@@ -1342,9 +1466,11 @@ export function PageContentEditor({ pageId, onDirtyChange }: Props) {
                     ? t("pageBlocks.deleteFillAnswerTitle")
                     : toDelete?.type === "TRUE_FALSE"
                       ? t("pageBlocks.deleteTrueFalseTitle")
-                      : toDelete?.type === "DRAG_DROP"
-                        ? t("pageBlocks.deleteDragDropTitle")
-                        : t("pageBlocks.deleteTitle")}
+                      : toDelete?.type === "DRAG_DROP_LINKED"
+                        ? t("pageBlocks.deleteLinkedDragDropTitle")
+                        : toDelete?.type === "DRAG_DROP"
+                          ? t("pageBlocks.deleteDragDropTitle")
+                          : t("pageBlocks.deleteTitle")}
             </AlertDialogTitle>
             <AlertDialogDescription>
               {toDelete?.type === "GROUP"
@@ -1353,9 +1479,11 @@ export function PageContentEditor({ pageId, onDirtyChange }: Props) {
                   })
                 : toDelete?.type === "ACTIVITY"
                   ? t("pageBlocks.deleteActivityBody")
-                  : toDelete?.type === "DRAG_DROP"
-                    ? t("pageBlocks.deleteDragDropBody")
-                    : t("pageBlocks.deleteBody")}
+                  : toDelete?.type === "DRAG_DROP_LINKED"
+                    ? t("pageBlocks.deleteLinkedDragDropBody")
+                    : toDelete?.type === "DRAG_DROP"
+                      ? t("pageBlocks.deleteDragDropBody")
+                      : t("pageBlocks.deleteBody")}
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>

@@ -83,4 +83,18 @@ class PageBlockPublicContentTest {
             assertSame(b.viewContent(), b.publicContent());
         }
     }
+
+    @Test
+    void linkedDragDropHidesItemsAcceptedAndExplanationFromThePublic_butNotFromAdmins() throws Exception {
+        PageBlock b = block("DRAG_DROP_LINKED",
+                "{\"prompt\":\"P\",\"explanation\":\"porque\",\"itemIds\":[\"" + UUID.randomUUID()
+                        + "\"],\"targets\":[{\"id\":\"" + UUID.randomUUID() + "\",\"acceptedIds\":[]}]}");
+        JsonNode pub = b.publicContent();
+        assertEquals(M.readTree("{\"prompt\":\"P\"}"), pub);
+        assertFalse(pub.has("itemIds"));
+        assertFalse(pub.has("targets"));
+        assertFalse(pub.has("explanation"));
+        assertTrue(b.viewContent().has("targets"));
+        assertTrue(b.viewContent().has("explanation"));
+    }
 }

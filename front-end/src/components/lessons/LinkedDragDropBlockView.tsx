@@ -1,0 +1,91 @@
+import { useTranslation } from "react-i18next";
+import {
+  linkedDragDropChecker,
+  type LinkedDragDropPublicContent,
+} from "@/lib/pageBlocks";
+import { cn } from "@/lib/utils";
+import { Button } from "@/components/ui/button";
+import { GroupBlockFrame } from "./GroupBlockView";
+import { useLinkedActivity } from "./LinkedDragDropContext";
+
+/**
+ * A linked drag-and-drop activity (spec 075): its instruction, **Comprobar** and the feedback with the
+ * explanation. The draggable buttons and the drop targets are ordinary blocks placed anywhere on the
+ * page and wired through the page-level LinkedDragDropProvider. Comprobar is enabled once every
+ * target is filled; the server decides. A wrong arrangement can be changed and re-checked; the right
+ * one locks the activity. Nothing is stored: a reload resets it.
+ */
+export function LinkedDragDropBlockView({
+  activityId,
+  content,
+}: {
+  activityId: string;
+  content: LinkedDragDropPublicContent;
+}) {
+  const { t } = useTranslation();
+  const activity = useLinkedActivity(
+    activityId,
+    content.targetIds ?? [],
+    linkedDragDropChecker(activityId, content),
+  );
+  const status = activity?.status ?? { kind: "idle" as const };
+  const failed = activity?.failed ?? false;
+  const complete = activity?.complete ?? false;
+  const locked = activity?.locked ?? false;
+
+  const message = failed
+    ? t("pageBlocks.linkedDragDropCheckFailed")
+    : status.kind === "correct"
+      ? t("pageBlocks.linkedDragDropCorrect")
+      : status.kind === "wrong"
+        ? t("pageBlocks.linkedDragDropIncorrect")
+        : status.kind === "checking"
+          ? t("pageBlocks.linkedDragDropChecking")
+          : "";
+  const explanation =
+    status.kind === "correct" ? status.explanation : undefined;
+
+  return (
+    <GroupBlockFrame className="my-6 space-y-3">
+      {content.prompt && <p className="font-medium">{content.prompt}</p>}
+      <p className="text-sm text-muted-foreground">
+        {t("pageBlocks.linkedDragDropHelp")}
+      </p>
+      <div className="flex flex-wrap items-center justify-center gap-3">
+        <Button
+          type="button"
+          onClick={() => void activity?.runCheck()}
+          disabled={!activity || !complete || locked}
+        >
+          {t("pageBlocks.linkedDragDropCheck")}
+        </Button>
+        {!complete && !locked && (
+          <p className="text-sm text-muted-foreground">
+            {t("pageBlocks.linkedDragDropFillAll")}
+          </p>
+        )}
+      </div>
+      <div aria-live="polite" className="min-h-5 text-center text-sm">
+        {message !== "" && (
+          <p
+            className={cn(
+              "font-medium",
+              failed
+                ? "text-destructive"
+                : status.kind === "correct"
+                  ? "text-green-700 dark:text-green-400"
+                  : status.kind === "wrong"
+                    ? "text-red-700 dark:text-red-400"
+                    : "text-muted-foreground",
+            )}
+          >
+            {message}
+          </p>
+        )}
+        {explanation && (
+          <p className="mt-1 text-muted-foreground">{explanation}</p>
+        )}
+      </div>
+    </GroupBlockFrame>
+  );
+}

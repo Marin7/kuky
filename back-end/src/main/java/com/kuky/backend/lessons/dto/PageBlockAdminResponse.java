@@ -17,4 +17,4 @@ import java.util.UUID;
 public record PageBlockAdminResponse(UUID id, UUID lessonPageId, String type, JsonNode content,
                                      int position, int row, Instant createdAt, Instant updatedAt,
                                      List<PageBlockAdminResponse> children,
-                                     UUID activityId) {}
+                                     UUID activityId, String activityRole) {}

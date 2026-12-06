@@ -70,13 +70,34 @@ public class LessonPageService {
         // findByLesson lists each page's top-level blocks first, then the children of its groups.
         List<PageBlock> all = blocks.findByLesson(lessonId);
         // Buttons that are answers of a PLAYABLE activity carry its id (spec 074); the correct one is never named.
+        // Spec 075: blocks linked to a PLAYABLE linked drag-and-drop activity carry its id and their role
+        // (item or target); the page order of the targets goes out as `targetIds`, never the accepted items.
         Map<UUID, UUID> activityOfButton = new HashMap<>();
+        Map<UUID, String> roleOf = new HashMap<>();
+        Map<UUID, com.fasterxml.jackson.databind.JsonNode> linkedPublic = new HashMap<>();
         java.util.Set<UUID> hiddenActivities = new java.util.HashSet<>();
+        java.util.List<PageBlock> pageBlocks = new ArrayList<>(all);
         for (PageBlock b : all) {
             if ("ACTIVITY".equals(b.type())) {
                 List<UUID> answers = ActivityContent.existingAnswers(b.content(), all);
                 if (ActivityContent.isPlayable(b.content(), answers)) {
                     answers.forEach(a -> activityOfButton.putIfAbsent(a, b.id()));
+                } else {
+                    hiddenActivities.add(b.id());
+                }
+            } else if ("DRAG_DROP_LINKED".equals(b.type())) {
+                java.util.List<PageBlock> samePage = pageBlocks.stream()
+                        .filter(o -> o.lessonPageId().equals(b.lessonPageId())).toList();
+                if (LinkedDragDropContent.isPlayable(b.content(), samePage)) {
+                    LinkedDragDropContent.existingItems(b.content(), samePage).forEach(i -> {
+                        activityOfButton.putIfAbsent(i, b.id());
+                        roleOf.putIfAbsent(i, "ITEM");
+                    });
+                    LinkedDragDropContent.existingTargets(b.content(), samePage).forEach(t -> {
+                        activityOfButton.putIfAbsent(t, b.id());
+                        roleOf.putIfAbsent(t, "TARGET");
+                    });
+                    linkedPublic.put(b.id(), LinkedDragDropContent.publicView(b.content(), samePage));
                 } else {
                     hiddenActivities.add(b.id());
                 }
@@ -87,7 +108,7 @@ public class LessonPageService {
             if (b.parentBlockId() != null) {
                 childrenByGroup.computeIfAbsent(b.parentBlockId(), k -> new ArrayList<>())
                         .add(new PageBlockResponse(b.id(), b.type(), b.publicContent(),
-                                b.rowIndex() + 1, null, activityOfButton.get(b.id())));
+                                b.rowIndex() + 1, null, activityOfButton.get(b.id()), roleOf.get(b.id())));
             }
         }
         // The pictures of picture-layout drag-and-drop activities carry their image version.
@@ -125,8 +146,9 @@ public class LessonPageService {
                                         ? DragDropContent.withPictures(b.content(),
                                                 (com.fasterxml.jackson.databind.node.ObjectNode) b.publicContent(),
                                                 pictureVersions)
-                                        : b.publicContent(),
-                                b.rowIndex() + 1, children, activityOfButton.get(b.id())));
+                                        : linkedPublic.getOrDefault(b.id(), b.publicContent()),
+                                b.rowIndex() + 1, children, activityOfButton.get(b.id()),
+                                roleOf.get(b.id())));
             }
         }
         return new LessonViewResponse(

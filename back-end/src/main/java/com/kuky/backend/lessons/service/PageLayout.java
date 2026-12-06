@@ -63,7 +63,8 @@ public final class PageLayout {
                     String childType = typeById.get(id);
                     if ("GROUP".equals(childType) || "ACTIVITY".equals(childType)
                             || "FILL_ANSWER".equals(childType) || "TRUE_FALSE".equals(childType)
-                            || "DRAG_DROP".equals(childType)) {
+                            || "DRAG_DROP".equals(childType)
+                            || "DRAG_DROP_LINKED".equals(childType)) {
                         throw new IllegalArgumentException(
                                 "Un grupo o una actividad no puede estar dentro de un grupo.");
                     }

@@ -9,10 +9,8 @@ import com.kuky.backend.lessons.exception.ActivityFullException;
 
 import java.util.ArrayList;
 import java.util.Collection;
-import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
-import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 
@@ -152,19 +150,6 @@ public final class ActivityContent {
         UUID correct = correctButtonId(stored);
         return existingAnswers.size() >= MIN_ANSWERS && correct != null
                 && existingAnswers.contains(correct);
-    }
-
-    /** Button id → activity id for every linked button of the given page blocks (all activities). */
-    public static Map<UUID, UUID> linkMap(Collection<PageBlock> pageBlocks) {
-        Map<UUID, UUID> map = new HashMap<>();
-        for (PageBlock b : pageBlocks) {
-            if ("ACTIVITY".equals(b.type())) {
-                for (UUID id : existingAnswers(b.content(), pageBlocks)) {
-                    map.putIfAbsent(id, b.id());
-                }
-            }
-        }
-        return map;
     }
 
     private static String text(JsonNode content, String field) {

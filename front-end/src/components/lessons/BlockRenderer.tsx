@@ -1,3 +1,4 @@
+import { useMemo } from "react";
 import {
   fillAnswerActions,
   groupIntoRows,
@@ -9,6 +10,13 @@ import { GroupBlockFrame } from "./GroupBlockView";
 import { ButtonBlockView } from "./ButtonBlockView";
 import { ActivityBlockView } from "./ActivityBlockView";
 import { ActivityProvider, useActivity } from "./ActivityContext";
+import {
+  LinkedDragDropProvider,
+  useLinkedDragDropContext,
+} from "./LinkedDragDropContext";
+import { LinkedDragDropBlockView } from "./LinkedDragDropBlockView";
+import { LinkedItemButton } from "./LinkedItemButton";
+import { LinkedTargetBox } from "./LinkedTargetBox";
 import { FillAnswerBlockView } from "./FillAnswerBlockView";
 import { DragDropBlockView } from "./DragDropBlockView";
 import { TrueFalseBlockView } from "./TrueFalseBlockView";
@@ -48,16 +56,36 @@ function LinkedButton({
 
 /** The view of one block, shared by the public page and the builder preview. */
 export function BlockView({ block }: { block: PageBlock }) {
+  // Linked drag-and-drop pieces are interactive only inside the page-level provider (spec 075).
+  const linked = useLinkedDragDropContext();
   if (block.type === "TEXT") return <RichTextDocument doc={block.content} />;
   if (block.type === "IMAGE") return <ImageBlockView content={block.content} />;
   if (block.type === "BUTTON") {
-    return block.activityId ? (
+    if (linked && block.activityId && block.activityRole === "ITEM") {
+      return (
+        <LinkedItemButton
+          activityId={block.activityId}
+          blockId={block.id}
+          content={block.content}
+        />
+      );
+    }
+    return block.activityId && block.activityRole !== "ITEM" ? (
       <LinkedButton activityId={block.activityId} block={block} />
     ) : (
       <ButtonBlockView content={block.content} />
     );
   }
   if (block.type === "TEXT_INPUT") {
+    if (linked && block.activityId && block.activityRole === "TARGET") {
+      return (
+        <LinkedTargetBox
+          activityId={block.activityId}
+          blockId={block.id}
+          content={block.content}
+        />
+      );
+    }
     return <TextInputBlockView content={block.content} />;
   }
   if (block.type === "ACTIVITY") {
@@ -92,6 +120,11 @@ export function BlockView({ block }: { block: PageBlock }) {
       />
     );
   }
+  if (block.type === "DRAG_DROP_LINKED") {
+    return (
+      <LinkedDragDropBlockView activityId={block.id} content={block.content} />
+    );
+  }
   if (block.type === "GROUP") {
     // An empty group shows nothing to visitors (no empty frame).
     if (block.children.length === 0) return null;
@@ -112,22 +145,39 @@ export function BlockView({ block }: { block: PageBlock }) {
   return null;
 }
 
+/** The text shown for each button and text box of the page, by block id (spec 075 target contents). */
+function blockLabels(blocks: PageBlock[]): Record<string, string> {
+  const out: Record<string, string> = {};
+  const visit = (b: PageBlock) => {
+    if (b.type === "BUTTON" || b.type === "TEXT_INPUT") {
+      out[b.id] = b.content.label;
+    } else if (b.type === "GROUP") {
+      b.children.forEach(visit);
+    }
+  };
+  blocks.forEach(visit);
+  return out;
+}
+
 /** A page's content blocks as rows. Renders nothing when there are none. */
 export function BlockRenderer({ blocks }: { blocks: PageBlock[] }) {
+  const labels = useMemo(() => blockLabels(blocks), [blocks]);
   if (blocks.length === 0) return null;
   return (
     <ActivityProvider>
-      <div className="mt-6 space-y-6 border-t pt-6">
-        {groupIntoRows(blocks).map((row) => (
-          <div key={row[0].id} className={ROW_GRID_CLASSES[row.length]}>
-            {row.map((block) => (
-              <div key={block.id}>
-                <BlockView block={block} />
-              </div>
-            ))}
-          </div>
-        ))}
-      </div>
+      <LinkedDragDropProvider labels={labels}>
+        <div className="mt-6 space-y-6 border-t pt-6">
+          {groupIntoRows(blocks).map((row) => (
+            <div key={row[0].id} className={ROW_GRID_CLASSES[row.length]}>
+              {row.map((block) => (
+                <div key={block.id}>
+                  <BlockView block={block} />
+                </div>
+              ))}
+            </div>
+          ))}
+        </div>
+      </LinkedDragDropProvider>
     </ActivityProvider>
   );
 }

@@ -1372,6 +1372,58 @@ export const roDict = {
     trueLabel: "Adevărat",
     falseLabel: "Fals",
     addDragDrop: "Adaugă activitate de tragere și plasare",
+    addLinkedDragDrop: "Adaugă activitate de tras cu blocuri",
+    linkedDragDropLabel: "Trage cu blocuri",
+    linkedDragDropPromptLabel: "Instrucțiune (opțional)",
+    linkedDragDropExplanationLabel: "Explicație (opțional)",
+    linkedDragDropItemsTitle: "Elemente ({{count}}/{{max}})",
+    linkedDragDropTargetsTitle: "Destinații ({{count}}/{{max}})",
+    linkedDragDropNoItems:
+      "Încă nu sunt elemente. Adaugă butoane în pagină și leagă-le aici.",
+    linkedDragDropNoTargets:
+      "Încă nu sunt destinații. Adaugă casete de text în pagină și leagă-le aici.",
+    linkedDragDropAvailableItems: "Butoane disponibile în pagină",
+    linkedDragDropAvailableTargets: "Casete de text disponibile în pagină",
+    linkedDragDropNoAvailable: "Nu mai sunt blocuri disponibile.",
+    linkedDragDropUnlink: "Dezleagă",
+    linkedDragDropMoveUp: "Mută în sus",
+    linkedDragDropMoveDown: "Mută în jos",
+    linkedDragDropAcceptedLabel: "Elementele acceptate de fiecare destinație",
+    linkedDragDropAcceptedFor: "Destinația {{n}}: {{label}}",
+    linkedDragDropNoLabel: "(fără etichetă)",
+    linkedDragDropFull:
+      "O activitate nu poate avea mai mult de {{max}} elemente sau destinații.",
+    linkedDragDropSameItemWarning:
+      "Două destinații acceptă doar același element: nu se poate rezolva.",
+    linkedDragDropMissingItems: "Leagă cel puțin {{min}} elemente.",
+    linkedDragDropMissingTargets: "Leagă cel puțin o destinație.",
+    linkedDragDropMissingAccepted:
+      "Fiecare destinație are nevoie de cel puțin un element acceptat.",
+    linkedDragDropHidden: "Elevii încă nu o văd.",
+    linkedDragDropReady: "Vizibilă pentru elevi.",
+    linkedDragDropTry: "Încearcă activitatea",
+    linkedDragDropItemBadge: "Element al unei activități",
+    linkedDragDropTargetBadge: "Destinație a unei activități",
+    linkedDragDropDropHere: "Plasează aici",
+    linkedDragDropCheck: "Verifică",
+    linkedDragDropFillAll:
+      "Completează toate destinațiile ca să poți verifica.",
+    linkedDragDropHelp:
+      "Trage fiecare element la destinația lui sau selectează-l și apasă destinația.",
+    linkedDragDropItemSelected: "„{{word}}” selectat. Alege o destinație.",
+    linkedDragDropPlaced: "„{{word}}” plasat în destinația {{n}}.",
+    linkedDragDropRemoved: "Destinația {{n}} a fost golită.",
+    linkedDragDropTargetFilled:
+      "Destinația {{n}}: {{word}}. Apasă ca să o golești.",
+    linkedDragDropTargetEmpty: "Destinația {{n}}, goală",
+    linkedDragDropCorrect: "Corect!",
+    linkedDragDropIncorrect: "Incorect, încearcă din nou.",
+    linkedDragDropChecking: "Se verifică…",
+    linkedDragDropCheckFailed:
+      "Nu s-a putut verifica răspunsul. Încearcă din nou.",
+    deleteLinkedDragDropTitle: "Ștergi această activitate?",
+    deleteLinkedDragDropBody:
+      "Activitatea va fi ștearsă. Butoanele și casetele ei de text rămân ca blocuri obișnuite. Acțiunea nu poate fi anulată.",
     dragDropLabel: "Trage și plasează",
     dragDropPromptLabel: "Text (scrie ___ pentru fiecare spațiu)",
     dragDropPromptHelp:

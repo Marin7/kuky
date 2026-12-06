@@ -49,6 +49,7 @@ public class PageBlockService {
     static final String TYPE_FILL_ANSWER = "FILL_ANSWER";
     static final String TYPE_TRUE_FALSE = "TRUE_FALSE";
     static final String TYPE_DRAG_DROP = "DRAG_DROP";
+    static final String TYPE_DRAG_DROP_LINKED = "DRAG_DROP_LINKED";
     static final String TYPE_GROUP = "GROUP";
     static final int MAX_GROUP_CHILDREN = PageLayout.MAX_GROUP_CHILDREN;
     private static final ObjectMapper MAPPER = new ObjectMapper();
@@ -89,6 +90,9 @@ public class PageBlockService {
         }
         if (TYPE_DRAG_DROP.equals(activity.type())) {
             return checkPlacements(activity, placements);
+        }
+        if (TYPE_DRAG_DROP_LINKED.equals(activity.type())) {
+            return checkLinkedPlacements(activity, placements);
         }
         if (!TYPE_ACTIVITY.equals(activity.type())) {
             throw new PageBlockNotFoundException();
@@ -154,6 +158,26 @@ public class PageBlockService {
     }
 
     /**
+     * A linked drag-and-drop activity (spec 075): right when every target holds one of its accepted
+     * items and no item sits in two targets. Not found while it is not playable.
+     */
+    private CheckAnswerResponse checkLinkedPlacements(PageBlock block, List<String> placements) {
+        List<PageBlock> page = blocks.findByPage(block.lessonPageId());
+        if (!LinkedDragDropContent.isPlayable(block.content(), page)) {
+            throw new PageBlockNotFoundException();
+        }
+        if (placements == null
+                || placements.size() != LinkedDragDropContent.existingTargets(block.content(), page).size()) {
+            throw new IllegalArgumentException("Rellena todos los destinos de la actividad.");
+        }
+        if (!LinkedDragDropContent.matches(block.content(), page, placements)) {
+            return new CheckAnswerResponse(false, null);
+        }
+        String explanation = LinkedDragDropContent.explanation(block.content());
+        return new CheckAnswerResponse(true, explanation.isEmpty() ? null : explanation);
+    }
+
+    /**
      * Public, read-only: the first accepted answer of a fill-in activity plus its explanation (spec 070
      * "Mostrar respuesta"). Not found for any other block or one visitors cannot play yet.
      */
@@ -187,6 +211,12 @@ public class PageBlockService {
         if (TYPE_TRUE_FALSE.equals(type) && parentId != null) {
             throw new IllegalArgumentException("Una actividad de verdadero/falso solo puede estar en la página, no dentro de un grupo.");
         }
+        if (TYPE_DRAG_DROP_LINKED.equals(type)) {
+            if (parentId != null) {
+                throw new IllegalArgumentException("Una actividad de arrastrar con bloques solo puede estar en la página, no dentro de un grupo.");
+            }
+            requireLinks(pageId, null, type, normalized);
+        }
         if (TYPE_FILL_ANSWER.equals(type) && parentId != null) {
             throw new IllegalArgumentException("Una actividad de completar solo puede estar en la página, no dentro de un grupo.");
         }
@@ -194,7 +224,7 @@ public class PageBlockService {
             if (parentId != null) {
                 throw new IllegalArgumentException("Una actividad solo puede estar en la página, no dentro de un grupo.");
             }
-            requireLinks(pageId, null, normalized);
+            requireLinks(pageId, null, type, normalized);
         }
         requirePictureImages(type, normalized);
         if (TYPE_IMAGE.equals(type)) {
@@ -241,8 +271,8 @@ public class PageBlockService {
             images.findById(imageId).orElseThrow(LessonImageNotFoundException::new);
         }
         JsonNode normalized = normalizeContent(block.type(), content, false);
-        if (TYPE_ACTIVITY.equals(block.type())) {
-            requireLinks(block.lessonPageId(), id, normalized);
+        if (TYPE_ACTIVITY.equals(block.type()) || TYPE_DRAG_DROP_LINKED.equals(block.type())) {
+            requireLinks(block.lessonPageId(), id, block.type(), normalized);
         }
         requirePictureImages(block.type(), normalized);
         blocks.updateContent(id, normalized);
@@ -262,7 +292,7 @@ public class PageBlockService {
      */
     public void delete(UUID id) {
         PageBlock block = lockAndReload(id);
-        if (TYPE_BUTTON.equals(block.type())) {
+        if (TYPE_BUTTON.equals(block.type()) || TYPE_TEXT_INPUT.equals(block.type())) {
             unlink(block.lessonPageId(), Set.of(id));
         } else if (TYPE_GROUP.equals(block.type())) {
             Set<UUID> gone = new java.util.HashSet<>();
@@ -356,42 +386,85 @@ public class PageBlockService {
         return topLevelAdmin(pageId);
     }
     /**
-     * Spec 074: the links of an activity are valid when every answer is a BUTTON of this page that
-     * no other activity uses (at most 4 is checked by the content normalizer) and the correct
-     * answer, if any, is one of them. Always called under the page lock.
+     * Spec 074/075: the links of an activity are valid when every linked block exists on this page with
+     * the right type (ACTIVITY answers and DRAG_DROP_LINKED items are BUTTONs, DRAG_DROP_LINKED targets
+     * are TEXT_INPUTs) and no other activity of either kind uses it (the limits are checked by the
+     * content normalizers); an ACTIVITY's correct answer, if any, is one of its answers. Always called
+     * under the page lock.
      */
-    private void requireLinks(UUID pageId, UUID selfId, JsonNode normalized) {
+    private void requireLinks(UUID pageId, UUID selfId, String type, JsonNode normalized) {
         List<PageBlock> page = blocks.findByPage(pageId);
         Map<UUID, PageBlock> byId = new HashMap<>();
         for (PageBlock b : page) {
             byId.put(b.id(), b);
         }
-        List<UUID> answers = ActivityContent.answerIds(normalized);
-        for (UUID answer : answers) {
-            PageBlock b = byId.get(answer);
+        boolean linkedDrag = TYPE_DRAG_DROP_LINKED.equals(type);
+        List<UUID> buttons = linkedDrag ? LinkedDragDropContent.itemIds(normalized)
+                : ActivityContent.answerIds(normalized);
+        List<UUID> textInputs = linkedDrag ? LinkedDragDropContent.targetIds(normalized) : List.of();
+        for (UUID id : buttons) {
+            PageBlock b = byId.get(id);
             if (b == null || !TYPE_BUTTON.equals(b.type())) {
-                throw new IllegalArgumentException("Una respuesta debe ser un botón de esta página.");
+                throw new IllegalArgumentException(linkedDrag
+                        ? "Un elemento debe ser un botón de esta página."
+                        : "Una respuesta debe ser un botón de esta página.");
             }
         }
+        for (UUID id : textInputs) {
+            PageBlock b = byId.get(id);
+            if (b == null || !TYPE_TEXT_INPUT.equals(b.type())) {
+                throw new IllegalArgumentException("Un destino debe ser un cuadro de texto de esta página.");
+            }
+        }
+        Set<UUID> mine = new java.util.HashSet<>(buttons);
+        mine.addAll(textInputs);
         for (PageBlock other : page) {
-            if (TYPE_ACTIVITY.equals(other.type()) && !other.id().equals(selfId)
-                    && ActivityContent.answerIds(other.content()).stream().anyMatch(answers::contains)) {
-                throw new IllegalArgumentException("Un botón ya es respuesta de otra actividad.");
+            if (other.id().equals(selfId)) {
+                continue;
+            }
+            List<UUID> theirs = TYPE_ACTIVITY.equals(other.type()) ? ActivityContent.answerIds(other.content())
+                    : TYPE_DRAG_DROP_LINKED.equals(other.type())
+                            ? concat(LinkedDragDropContent.itemIds(other.content()),
+                                    LinkedDragDropContent.targetIds(other.content()))
+                            : List.of();
+            if (theirs.stream().anyMatch(mine::contains)) {
+                throw new IllegalArgumentException(linkedDrag
+                        ? "Un bloque ya forma parte de otra actividad."
+                        : "Un botón ya es respuesta de otra actividad.");
             }
         }
-        UUID correct = ActivityContent.correctButtonId(normalized);
-        if (correct != null && !answers.contains(correct)) {
-            throw new IllegalArgumentException(
-                    "La respuesta correcta debe ser uno de los botones de la actividad.");
+        if (!linkedDrag) {
+            UUID correct = ActivityContent.correctButtonId(normalized);
+            if (correct != null && !buttons.contains(correct)) {
+                throw new IllegalArgumentException(
+                        "La respuesta correcta debe ser uno de los botones de la actividad.");
+            }
         }
     }
 
-    /** Removes {@code removed} buttons from every activity of the page; a lost correct answer resets. */
+    private static List<UUID> concat(List<UUID> a, List<UUID> b) {
+        List<UUID> out = new ArrayList<>(a);
+        out.addAll(b);
+        return out;
+    }
+
+    /**
+     * Removes {@code removed} blocks from every activity of the page (both kinds): an ACTIVITY loses
+     * answers (a lost correct answer resets); a DRAG_DROP_LINKED loses items, accepted entries and targets.
+     */
     private void unlink(UUID pageId, Set<UUID> removed) {
         if (removed.isEmpty()) {
             return;
         }
         for (PageBlock b : blocks.findByPage(pageId)) {
+            if (TYPE_DRAG_DROP_LINKED.equals(b.type())) {
+                List<UUID> linked = concat(LinkedDragDropContent.itemIds(b.content()),
+                        LinkedDragDropContent.targetIds(b.content()));
+                if (linked.stream().anyMatch(removed::contains)) {
+                    blocks.updateContent(b.id(), LinkedDragDropContent.without(b.content(), removed));
+                }
+                continue;
+            }
             if (!TYPE_ACTIVITY.equals(b.type())) {
                 continue;
             }
@@ -476,6 +549,9 @@ public class PageBlockService {
         if (TYPE_ACTIVITY.equals(type)) {
             return ActivityContent.normalize(content);
         }
+        if (TYPE_DRAG_DROP_LINKED.equals(type)) {
+            return LinkedDragDropContent.normalize(content);
+        }
         if (TYPE_FILL_ANSWER.equals(type)) {
             return FillAnswerContent.normalize(content, allowEmptyAnswers);
         }
@@ -534,7 +610,7 @@ public class PageBlockService {
         Map<UUID, List<PageBlock>> childrenByGroup = new HashMap<>();
         List<PageBlock> top = new ArrayList<>();
         List<PageBlock> all = blocks.findByPage(pageId);
-        Map<UUID, UUID> links = ActivityContent.linkMap(all);
+        Map<UUID, BlockLinks.Link> links = BlockLinks.linkMap(all);
         for (PageBlock b : all) {
             if (b.parentBlockId() == null) {
                 top.add(b);
@@ -549,8 +625,8 @@ public class PageBlockService {
     }
 
     private PageBlockAdminResponse adminOf(PageBlock b) {
-        Map<UUID, UUID> links = TYPE_BUTTON.equals(b.type())
-                ? ActivityContent.linkMap(blocks.findByPage(b.lessonPageId())) : Map.of();
+        Map<UUID, BlockLinks.Link> links = TYPE_BUTTON.equals(b.type()) || TYPE_TEXT_INPUT.equals(b.type())
+                ? BlockLinks.linkMap(blocks.findByPage(b.lessonPageId())) : Map.of();
         return toAdmin(b, isContainer(b.type()) ? blocks.findChildren(b.id()) : null, links);
     }
 
@@ -568,11 +644,14 @@ public class PageBlockService {
      * {@code children} is non-null only for a GROUP (then listed in order); {@code links} maps each
      * linked button to its activity (shown as {@code activityId}).
      */
-    private PageBlockAdminResponse toAdmin(PageBlock b, List<PageBlock> children, Map<UUID, UUID> links) {
+    private PageBlockAdminResponse toAdmin(PageBlock b, List<PageBlock> children,
+                                        Map<UUID, BlockLinks.Link> links) {
+        BlockLinks.Link link = links.get(b.id());
         return new PageBlockAdminResponse(b.id(), b.lessonPageId(), b.type(), adminContent(b),
                 b.displayOrder() + 1, b.rowIndex() + 1, b.createdAt(), b.updatedAt(),
                 children == null ? null
                         : children.stream().map(c -> toAdmin(c, null, links)).toList(),
-                links.get(b.id()));
+                link == null ? null : link.activityId(),
+                link == null || link.role() == BlockLinks.Role.ANSWER ? null : link.role().name());
     }
 }

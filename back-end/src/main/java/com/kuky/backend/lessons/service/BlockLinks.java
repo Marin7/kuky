@@ -1,0 +1,42 @@
+package com.kuky.backend.lessons.service;
+
+import com.kuky.backend.lessons.model.PageBlock;
+
+import java.util.Collection;
+import java.util.HashMap;
+import java.util.Map;
+import java.util.UUID;
+
+/**
+ * Which blocks of a page are linked to which activity, across both kinds (spec 074 ACTIVITY answers,
+ * spec 075 DRAG_DROP_LINKED items and targets). A block belongs to at most one activity of any kind.
+ * Pure: derived on every request from the activities' content, never stored.
+ */
+public final class BlockLinks {
+
+    public enum Role { ANSWER, ITEM, TARGET }
+
+    public record Link(UUID activityId, Role role) {}
+
+    private BlockLinks() {}
+
+    /** Linked block id → its activity and role, only for blocks that still exist with the right type. */
+    public static Map<UUID, Link> linkMap(Collection<PageBlock> pageBlocks) {
+        Map<UUID, Link> map = new HashMap<>();
+        for (PageBlock b : pageBlocks) {
+            if ("ACTIVITY".equals(b.type())) {
+                for (UUID id : ActivityContent.existingAnswers(b.content(), pageBlocks)) {
+                    map.putIfAbsent(id, new Link(b.id(), Role.ANSWER));
+                }
+            } else if ("DRAG_DROP_LINKED".equals(b.type())) {
+                for (UUID id : LinkedDragDropContent.existingItems(b.content(), pageBlocks)) {
+                    map.putIfAbsent(id, new Link(b.id(), Role.ITEM));
+                }
+                for (UUID id : LinkedDragDropContent.existingTargets(b.content(), pageBlocks)) {
+                    map.putIfAbsent(id, new Link(b.id(), Role.TARGET));
+                }
+            }
+        }
+        return map;
+    }
+}
