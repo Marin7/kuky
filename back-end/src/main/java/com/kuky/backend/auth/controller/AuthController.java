@@ -6,6 +6,7 @@ import com.kuky.backend.auth.exception.RateLimitException;
 import com.kuky.backend.auth.service.AuthService;
 import com.kuky.backend.auth.service.LoginRateLimiter;
 import com.kuky.backend.auth.service.PasswordResetService;
+import com.kuky.backend.config.ClientIp;
 import com.kuky.backend.config.JwtConfig;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
@@ -57,7 +58,7 @@ public class AuthController {
     public ResponseEntity<UserResponse> login(@Valid @RequestBody LoginRequest request,
                                                HttpServletRequest httpRequest,
                                                HttpServletResponse response) {
-        String ip = getClientIp(httpRequest);
+        String ip = ClientIp.of(httpRequest);
         if (!loginRateLimiter.tryConsume(ip)) {
             throw new RateLimitException("Demasiados intentos. Por favor, espera un momento e inténtalo de nuevo.");
         }
@@ -176,13 +177,5 @@ public class AuthController {
                 .maxAge(jwtConfig.getExpirySeconds())
                 .build();
         response.addHeader("Set-Cookie", cookie.toString());
-    }
-
-    private String getClientIp(HttpServletRequest request) {
-        String xfwd = request.getHeader("X-Forwarded-For");
-        if (xfwd != null && !xfwd.isBlank()) {
-            return xfwd.split(",")[0].trim();
-        }
-        return request.getRemoteAddr();
     }
 }

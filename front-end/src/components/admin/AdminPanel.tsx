@@ -10,6 +10,7 @@ import { HomeworkTab } from "@/components/admin/homework/HomeworkTab";
 import { PresentationsTab } from "@/components/admin/presentations/PresentationsTab";
 import { QuizTab } from "@/components/quiz/admin/QuizTab";
 import { TestimonialsTab } from "@/components/admin/testimonials/TestimonialsTab";
+import { ExamsTab } from "@/components/admin/exams/ExamsTab";
 import { NotificationDot } from "@/components/NotificationDot";
 import {
   getBadges,
@@ -27,6 +28,7 @@ const VALID_TABS = [
   "presentations",
   "quizzes",
   "testimonials",
+  "exams",
 ];
 
 const EMPTY_BADGES: BadgeSummary = {
@@ -66,7 +68,7 @@ export function AdminPanel({ initialTab }: { initialTab?: string }) {
       <p className="mt-2 text-muted-foreground">{t("admin.panel.subtitle")}</p>
 
       <Tabs defaultValue={defaultTab} className="mt-8">
-        <TabsList>
+        <TabsList className="h-auto flex-wrap justify-start">
           <TabsTrigger value="bookings">{t("admin.tabs.bookings")}</TabsTrigger>
           <TabsTrigger value="students">{t("admin.tabs.students")}</TabsTrigger>
           <TabsTrigger value="users">{t("admin.tabs.users")}</TabsTrigger>
@@ -95,6 +97,7 @@ export function AdminPanel({ initialTab }: { initialTab?: string }) {
           <TabsTrigger value="testimonials">
             {t("admin.tabs.testimonials")}
           </TabsTrigger>
+          <TabsTrigger value="exams">{t("admin.tabs.exams")}</TabsTrigger>
         </TabsList>
 
         <TabsContent value="bookings" className="mt-6">
@@ -123,6 +126,9 @@ export function AdminPanel({ initialTab }: { initialTab?: string }) {
         </TabsContent>
         <TabsContent value="testimonials" className="mt-6">
           <TestimonialsTab />
+        </TabsContent>
+        <TabsContent value="exams" className="mt-6">
+          <ExamsTab />
         </TabsContent>
       </Tabs>
     </div>

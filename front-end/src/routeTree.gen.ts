@@ -16,6 +16,7 @@ import { Route as ReservasRouteImport } from './routes/reservas'
 import { Route as QuizzesRouteImport } from './routes/quizzes'
 import { Route as PruebaDeNivelRouteImport } from './routes/prueba-de-nivel'
 import { Route as PanelRouteImport } from './routes/panel'
+import { Route as ExamenesRouteImport } from './routes/examenes'
 import { Route as CuentaRouteImport } from './routes/cuenta'
 import { Route as CondicionesRouteImport } from './routes/condiciones'
 import { Route as AprendizajeRouteImport } from './routes/aprendizaje'
@@ -28,6 +29,7 @@ import { Route as PanelTareasHomeworkIdRouteImport } from './routes/panel_.tarea
 import { Route as PanelQuizzesNuevaRouteImport } from './routes/panel_.quizzes.nueva'
 import { Route as PanelQuizzesQuizIdRouteImport } from './routes/panel_.quizzes.$quizId'
 import { Route as PanelAlumnosStudentIdRouteImport } from './routes/panel_.alumnos.$studentId'
+import { Route as ExamenesGestionarTokenRouteImport } from './routes/examenes_.gestionar.$token'
 import { Route as AprendizajeUnidadUnitIdRouteImport } from './routes/aprendizaje_.unidad.$unitId'
 import { Route as AprendizajeTareaHomeworkIdRouteImport } from './routes/aprendizaje_.tarea.$homeworkId'
 import { Route as AprendizajeRedaccionHomeworkIdRouteImport } from './routes/aprendizaje_.redaccion.$homeworkId'
@@ -68,6 +70,11 @@ const PruebaDeNivelRoute = PruebaDeNivelRouteImport.update({
 const PanelRoute = PanelRouteImport.update({
   id: '/panel',
   path: '/panel',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ExamenesRoute = ExamenesRouteImport.update({
+  id: '/examenes',
+  path: '/examenes',
   getParentRoute: () => rootRouteImport,
 } as any)
 const CuentaRoute = CuentaRouteImport.update({
@@ -130,6 +137,11 @@ const PanelAlumnosStudentIdRoute = PanelAlumnosStudentIdRouteImport.update({
   path: '/panel/alumnos/$studentId',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ExamenesGestionarTokenRoute = ExamenesGestionarTokenRouteImport.update({
+  id: '/examenes_/gestionar/$token',
+  path: '/examenes/gestionar/$token',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const AprendizajeUnidadUnitIdRoute = AprendizajeUnidadUnitIdRouteImport.update({
   id: '/aprendizaje_/unidad/$unitId',
   path: '/aprendizaje/unidad/$unitId',
@@ -171,6 +183,7 @@ export interface FileRoutesByFullPath {
   '/aprendizaje': typeof AprendizajeRoute
   '/condiciones': typeof CondicionesRoute
   '/cuenta': typeof CuentaRoute
+  '/examenes': typeof ExamenesRoute
   '/panel': typeof PanelRoute
   '/prueba-de-nivel': typeof PruebaDeNivelRoute
   '/quizzes': typeof QuizzesRoute
@@ -185,6 +198,7 @@ export interface FileRoutesByFullPath {
   '/aprendizaje/redaccion/$homeworkId': typeof AprendizajeRedaccionHomeworkIdRoute
   '/aprendizaje/tarea/$homeworkId': typeof AprendizajeTareaHomeworkIdRoute
   '/aprendizaje/unidad/$unitId': typeof AprendizajeUnidadUnitIdRoute
+  '/examenes/gestionar/$token': typeof ExamenesGestionarTokenRoute
   '/panel/alumnos/$studentId': typeof PanelAlumnosStudentIdRoute
   '/panel/quizzes/$quizId': typeof PanelQuizzesQuizIdRoute
   '/panel/quizzes/nueva': typeof PanelQuizzesNuevaRoute
@@ -198,6 +212,7 @@ export interface FileRoutesByTo {
   '/aprendizaje': typeof AprendizajeRoute
   '/condiciones': typeof CondicionesRoute
   '/cuenta': typeof CuentaRoute
+  '/examenes': typeof ExamenesRoute
   '/panel': typeof PanelRoute
   '/prueba-de-nivel': typeof PruebaDeNivelRoute
   '/quizzes': typeof QuizzesRoute
@@ -212,6 +227,7 @@ export interface FileRoutesByTo {
   '/aprendizaje/redaccion/$homeworkId': typeof AprendizajeRedaccionHomeworkIdRoute
   '/aprendizaje/tarea/$homeworkId': typeof AprendizajeTareaHomeworkIdRoute
   '/aprendizaje/unidad/$unitId': typeof AprendizajeUnidadUnitIdRoute
+  '/examenes/gestionar/$token': typeof ExamenesGestionarTokenRoute
   '/panel/alumnos/$studentId': typeof PanelAlumnosStudentIdRoute
   '/panel/quizzes/$quizId': typeof PanelQuizzesQuizIdRoute
   '/panel/quizzes/nueva': typeof PanelQuizzesNuevaRoute
@@ -226,6 +242,7 @@ export interface FileRoutesById {
   '/aprendizaje': typeof AprendizajeRoute
   '/condiciones': typeof CondicionesRoute
   '/cuenta': typeof CuentaRoute
+  '/examenes': typeof ExamenesRoute
   '/panel': typeof PanelRoute
   '/prueba-de-nivel': typeof PruebaDeNivelRoute
   '/quizzes': typeof QuizzesRoute
@@ -240,6 +257,7 @@ export interface FileRoutesById {
   '/aprendizaje_/redaccion/$homeworkId': typeof AprendizajeRedaccionHomeworkIdRoute
   '/aprendizaje_/tarea/$homeworkId': typeof AprendizajeTareaHomeworkIdRoute
   '/aprendizaje_/unidad/$unitId': typeof AprendizajeUnidadUnitIdRoute
+  '/examenes_/gestionar/$token': typeof ExamenesGestionarTokenRoute
   '/panel_/alumnos/$studentId': typeof PanelAlumnosStudentIdRoute
   '/panel_/quizzes/$quizId': typeof PanelQuizzesQuizIdRoute
   '/panel_/quizzes/nueva': typeof PanelQuizzesNuevaRoute
@@ -255,6 +273,7 @@ export interface FileRouteTypes {
     | '/aprendizaje'
     | '/condiciones'
     | '/cuenta'
+    | '/examenes'
     | '/panel'
     | '/prueba-de-nivel'
     | '/quizzes'
@@ -269,6 +288,7 @@ export interface FileRouteTypes {
     | '/aprendizaje/redaccion/$homeworkId'
     | '/aprendizaje/tarea/$homeworkId'
     | '/aprendizaje/unidad/$unitId'
+    | '/examenes/gestionar/$token'
     | '/panel/alumnos/$studentId'
     | '/panel/quizzes/$quizId'
     | '/panel/quizzes/nueva'
@@ -282,6 +302,7 @@ export interface FileRouteTypes {
     | '/aprendizaje'
     | '/condiciones'
     | '/cuenta'
+    | '/examenes'
     | '/panel'
     | '/prueba-de-nivel'
     | '/quizzes'
@@ -296,6 +317,7 @@ export interface FileRouteTypes {
     | '/aprendizaje/redaccion/$homeworkId'
     | '/aprendizaje/tarea/$homeworkId'
     | '/aprendizaje/unidad/$unitId'
+    | '/examenes/gestionar/$token'
     | '/panel/alumnos/$studentId'
     | '/panel/quizzes/$quizId'
     | '/panel/quizzes/nueva'
@@ -309,6 +331,7 @@ export interface FileRouteTypes {
     | '/aprendizaje'
     | '/condiciones'
     | '/cuenta'
+    | '/examenes'
     | '/panel'
     | '/prueba-de-nivel'
     | '/quizzes'
@@ -323,6 +346,7 @@ export interface FileRouteTypes {
     | '/aprendizaje_/redaccion/$homeworkId'
     | '/aprendizaje_/tarea/$homeworkId'
     | '/aprendizaje_/unidad/$unitId'
+    | '/examenes_/gestionar/$token'
     | '/panel_/alumnos/$studentId'
     | '/panel_/quizzes/$quizId'
     | '/panel_/quizzes/nueva'
@@ -337,6 +361,7 @@ export interface RootRouteChildren {
   AprendizajeRoute: typeof AprendizajeRoute
   CondicionesRoute: typeof CondicionesRoute
   CuentaRoute: typeof CuentaRoute
+  ExamenesRoute: typeof ExamenesRoute
   PanelRoute: typeof PanelRoute
   PruebaDeNivelRoute: typeof PruebaDeNivelRoute
   QuizzesRoute: typeof QuizzesRoute
@@ -351,6 +376,7 @@ export interface RootRouteChildren {
   AprendizajeRedaccionHomeworkIdRoute: typeof AprendizajeRedaccionHomeworkIdRoute
   AprendizajeTareaHomeworkIdRoute: typeof AprendizajeTareaHomeworkIdRoute
   AprendizajeUnidadUnitIdRoute: typeof AprendizajeUnidadUnitIdRoute
+  ExamenesGestionarTokenRoute: typeof ExamenesGestionarTokenRoute
   PanelAlumnosStudentIdRoute: typeof PanelAlumnosStudentIdRoute
   PanelQuizzesQuizIdRoute: typeof PanelQuizzesQuizIdRoute
   PanelQuizzesNuevaRoute: typeof PanelQuizzesNuevaRoute
@@ -409,6 +435,13 @@ declare module '@tanstack/react-router' {
       path: '/panel'
       fullPath: '/panel'
       preLoaderRoute: typeof PanelRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/examenes': {
+      id: '/examenes'
+      path: '/examenes'
+      fullPath: '/examenes'
+      preLoaderRoute: typeof ExamenesRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/cuenta': {
@@ -495,6 +528,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof PanelAlumnosStudentIdRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/examenes_/gestionar/$token': {
+      id: '/examenes_/gestionar/$token'
+      path: '/examenes/gestionar/$token'
+      fullPath: '/examenes/gestionar/$token'
+      preLoaderRoute: typeof ExamenesGestionarTokenRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/aprendizaje_/unidad/$unitId': {
       id: '/aprendizaje_/unidad/$unitId'
       path: '/aprendizaje/unidad/$unitId'
@@ -545,6 +585,7 @@ const rootRouteChildren: RootRouteChildren = {
   AprendizajeRoute: AprendizajeRoute,
   CondicionesRoute: CondicionesRoute,
   CuentaRoute: CuentaRoute,
+  ExamenesRoute: ExamenesRoute,
   PanelRoute: PanelRoute,
   PruebaDeNivelRoute: PruebaDeNivelRoute,
   QuizzesRoute: QuizzesRoute,
@@ -559,6 +600,7 @@ const rootRouteChildren: RootRouteChildren = {
   AprendizajeRedaccionHomeworkIdRoute: AprendizajeRedaccionHomeworkIdRoute,
   AprendizajeTareaHomeworkIdRoute: AprendizajeTareaHomeworkIdRoute,
   AprendizajeUnidadUnitIdRoute: AprendizajeUnidadUnitIdRoute,
+  ExamenesGestionarTokenRoute: ExamenesGestionarTokenRoute,
   PanelAlumnosStudentIdRoute: PanelAlumnosStudentIdRoute,
   PanelQuizzesQuizIdRoute: PanelQuizzesQuizIdRoute,
   PanelQuizzesNuevaRoute: PanelQuizzesNuevaRoute,

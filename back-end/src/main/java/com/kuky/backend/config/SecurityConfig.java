@@ -47,6 +47,8 @@ public class SecurityConfig {
                         .requestMatchers("/api/v1/auth/**").permitAll()
                         .requestMatchers(HttpMethod.GET, "/api/v1/schedule").permitAll()
                         .requestMatchers(HttpMethod.GET, "/api/v1/testimonials").permitAll()
+                        // University exam registration: account-less by design (specs/058-exam-registration).
+                        .requestMatchers("/api/v1/exams/**").permitAll()
                         .requestMatchers("/api/v1/notifications/**").authenticated()
                         // Own-account settings. Deliberately NOT under /api/v1/auth/**, which is
                         // permitAll() above — mounting these there would expose a signed-in user's

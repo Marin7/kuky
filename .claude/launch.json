@@ -15,6 +15,17 @@
       "cwd": "back-end",
       "port": 8081,
       "autoPort": false
+    },
+    {
+      "name": "backend-exam-schema",
+      "runtimeExecutable": ".\\gradlew.bat",
+      "runtimeArgs": [
+        "bootRun",
+        "--args=--spring.profiles.active=local --spring.datasource.url=jdbc:postgresql://localhost:5432/kuky_test?currentSchema=exam_tests,public"
+      ],
+      "cwd": "back-end",
+      "port": 8081,
+      "autoPort": false
     }
   ]
 }

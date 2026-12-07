@@ -13,6 +13,7 @@ export const Route = createFileRoute("/robots.txt")({
           "Disallow: /aprendizaje",
           "Disallow: /quizzes",
           "Disallow: /prueba-de-nivel",
+          "Disallow: /examenes",
           "",
           `Sitemap: ${SITE_URL}/sitemap.xml`,
           "",

@@ -65,6 +65,13 @@ public class GlobalExceptionHandler {
                 .body(Map.of("error", "VALIDATION_ERROR", "message", ex.getMessage()));
     }
 
+    /** All exam-zone errors carry their own status and code (specs/058-exam-registration). */
+    @ExceptionHandler(com.kuky.backend.exams.exception.ExamException.class)
+    public ResponseEntity<Map<String, String>> handleExam(com.kuky.backend.exams.exception.ExamException ex) {
+        return ResponseEntity.status(ex.getStatus())
+                .body(Map.of("error", ex.getCode(), "message", ex.getMessage()));
+    }
+
     @ExceptionHandler(DuplicateEmailException.class)
     public ResponseEntity<Map<String, String>> handleDuplicateEmail(DuplicateEmailException ex) {
         return ResponseEntity.status(HttpStatus.CONFLICT)
