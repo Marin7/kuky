@@ -16,7 +16,7 @@ Technical approach: a new top-level back-end package `exams` (two tables, a publ
 
 **Primary Dependencies**: Spring Boot 3.5 (Web, Security, JDBC `NamedParameterJdbcTemplate`, Mail, `@Scheduled`), Flyway 11; React 19, TanStack Start/Router, TailwindCSS 4, Shadcn UI, i18next
 
-**Storage**: PostgreSQL 18, new migration `V34__exam_registration.sql` (tables `exam_slots`, `exam_registrations`)
+**Storage**: PostgreSQL 18, new migration `V33_1__exam_registration.sql` (tables `exam_slots`, `exam_registrations`)
 
 **Testing**: JUnit 5 + Spring Boot integration tests extending `AbstractIntegrationTest` (run in CI against throwaway Postgres; skipped locally); front-end verified in the browser (constitution)
 
@@ -78,7 +78,7 @@ back-end/src/main/java/com/kuky/backend/
 ├── config/SecurityConfig.java                   # + permitAll for /api/v1/exams/**
 ├── config/GlobalExceptionHandler.java           # + new exam error codes
 └── auth/…                                       # extract getClientIp → shared config/ClientIp helper
-back-end/src/main/resources/db/migration/V34__exam_registration.sql
+back-end/src/main/resources/db/migration/V33_1__exam_registration.sql
 back-end/src/test/java/com/kuky/backend/exams/…  # integration tests (concurrency, privacy, purge)
 
 front-end/src/

@@ -25,7 +25,7 @@
 
 **Purpose**: Schema and shared helpers.
 
-- [X] T001 Create migration `back-end/src/main/resources/db/migration/V34__exam_registration.sql` with tables `exam_slots` and `exam_registrations`, the CHECK constraints, `ON DELETE CASCADE` FK, `UNIQUE(manage_token)`, and indexes `exam_slots_starts_at_idx`, `exam_registrations_slot_idx`, `exam_registrations_email_idx`, exactly as in data-model.md
+- [X] T001 Create migration `back-end/src/main/resources/db/migration/V33_1__exam_registration.sql` with tables `exam_slots` and `exam_registrations`, the CHECK constraints, `ON DELETE CASCADE` FK, `UNIQUE(manage_token)`, and indexes `exam_slots_starts_at_idx`, `exam_registrations_slot_idx`, `exam_registrations_email_idx`, exactly as in data-model.md
 - [X] T002 [P] Make client-IP detection spoof-proof (research R4):
   - Add `server.forward-headers-strategy: native` to `back-end/src/main/resources/application.yaml`.
   - Create `back-end/src/main/java/com/kuky/backend/config/ClientIp.java` with a static `of(HttpServletRequest)` that returns `request.getRemoteAddr()`. Tomcat's `RemoteIpValve` has already resolved it from trusted proxies only.

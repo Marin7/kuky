@@ -3,7 +3,7 @@
 ## Prerequisites
 
 - Local Postgres `kuky_dev`, Mailpit (SMTP `:1025`, UI http://localhost:8025), as in CLAUDE.md.
-- Back-end: `cd back-end; ./gradlew bootRun --args='--spring.profiles.active=local'`. Flyway applies `V34__exam_registration.sql`.
+- Back-end: `cd back-end; ./gradlew bootRun --args='--spring.profiles.active=local'`. Flyway applies `V33_1__exam_registration.sql`.
 - Front-end: `cd front-end; npm run dev` → http://localhost:8080
 - An admin account (the `TEACHER_EMAIL` account, promoted by `AdminBootstrap`).
 

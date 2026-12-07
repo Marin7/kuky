@@ -1,6 +1,6 @@
 # Data Model: University Exam Registration Zone
 
-Migration: `back-end/src/main/resources/db/migration/V34__exam_registration.sql`. No changes to existing tables, and no foreign keys to `users`, `bookings` or any other existing table (FR-023).
+Migration: `back-end/src/main/resources/db/migration/V33_1__exam_registration.sql`. No changes to existing tables, and no foreign keys to `users`, `bookings` or any other existing table (FR-023).
 
 ## `exam_slots`
 
