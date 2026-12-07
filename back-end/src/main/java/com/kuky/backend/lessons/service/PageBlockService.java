@@ -52,6 +52,7 @@ public class PageBlockService {
     static final String TYPE_MULTI_BLANK = "MULTI_BLANK";
     static final String TYPE_MATCHING = "MATCHING";
     static final String TYPE_GROUP = "GROUP";
+    static final String TYPE_FLIP_CARD = "FLIP_CARD";
     static final int MAX_GROUP_CHILDREN = PageLayout.MAX_GROUP_CHILDREN;
     private static final ObjectMapper MAPPER = new ObjectMapper();
 
@@ -227,10 +228,15 @@ public class PageBlockService {
                     : blocks.findById(parentId).orElseThrow(PageBlockNotFoundException::new).type();
             if (!TheoryBlocks.isAllowed(type, parentType)) {
                 throw new IllegalArgumentException(
-                        "Las lecciones de teoría solo admiten texto, imágenes y grupos.");
+                        "Las lecciones de teoría solo admiten texto, imágenes, tarjetas interactivas y grupos.");
             }
         }
-        JsonNode normalized = normalizeContent(type, content, true);
+        FlipCardContent.Normalized card = TYPE_FLIP_CARD.equals(type)
+                ? FlipCardContent.normalize(content, true) : null;
+        JsonNode normalized = card != null ? card.content() : normalizeContent(type, content, true);
+        if (card != null) {
+            requireCardImages(card);
+        }
         if (TYPE_DRAG_DROP_LINKED.equals(type)) {
             if (parentId != null) {
                 throw new IllegalArgumentException("Una actividad de arrastrar con bloques solo puede estar en la página, no dentro de un grupo.");
@@ -289,7 +295,12 @@ public class PageBlockService {
             throw new PageBlockLimitException();
         }
         try {
-            return adminOf(blocks.insert(pageId, type, normalized, displayOrder, imageId, parentId));
+            PageBlock created = blocks.insert(pageId, type, normalized, displayOrder, imageId, parentId);
+            if (card != null) {
+                blocks.setCardImages(created.id(), card.frontImageId(), card.backImageId());
+                created = blocks.findById(created.id()).orElseThrow(PageBlockNotFoundException::new);
+            }
+            return adminOf(created);
         } catch (DataIntegrityViolationException e) {
             // The image was deleted between the check and the insert.
             throw new LessonImageNotFoundException();
@@ -304,7 +315,20 @@ public class PageBlockService {
             }
             images.findById(imageId).orElseThrow(LessonImageNotFoundException::new);
         }
-        JsonNode normalized = normalizeContent(block.type(), content, false);
+        FlipCardContent.Normalized card = TYPE_FLIP_CARD.equals(block.type())
+                ? FlipCardContent.normalize(content, false) : null;
+        JsonNode normalized = card != null ? card.content() : normalizeContent(block.type(), content, false);
+        if (card != null) {
+            requireCardImages(card);
+            blocks.updateContent(id, normalized);
+            try {
+                blocks.setCardImages(id, card.frontImageId(), card.backImageId());
+            } catch (DataIntegrityViolationException e) {
+                // A picture was deleted between the check and the update.
+                throw new LessonImageNotFoundException();
+            }
+            return adminOf(blocks.findById(id).orElseThrow(PageBlockNotFoundException::new));
+        }
         if (TYPE_ACTIVITY.equals(block.type()) || TYPE_DRAG_DROP_LINKED.equals(block.type())
                 || TYPE_FILL_ANSWER.equals(block.type())
                 || TYPE_MULTI_BLANK.equals(block.type())
@@ -641,7 +665,19 @@ public class PageBlockService {
         }
     }
 
-    /** Per-type validation + normalization; the only way content reaches the database. */
+    /** A FLIP_CARD's pictures must exist in the library (404 otherwise). */
+    private void requireCardImages(FlipCardContent.Normalized card) {
+        for (UUID imageId : new UUID[] {card.frontImageId(), card.backImageId()}) {
+            if (imageId != null) {
+                images.findById(imageId).orElseThrow(LessonImageNotFoundException::new);
+            }
+        }
+    }
+
+    /**
+     * Per-type validation + normalization; the only way content reaches the database
+     * (FLIP_CARD goes through {@link FlipCardContent#normalize}, which also returns its pictures).
+     */
     private static JsonNode normalizeContent(String type, JsonNode content, boolean allowEmptyAnswers) {
         if (TYPE_IMAGE.equals(type)) {
             return normalizeImageContent(content);

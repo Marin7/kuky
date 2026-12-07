@@ -297,6 +297,60 @@ class LessonImageIntegrationTest extends AbstractIntegrationTest {
         mvc.perform(delete("/api/v1/admin/lesson-images/" + img)).andExpect(status().isUnauthorized());
     }
 
+    private String cardWithPictures(String page, String front, String back) throws Exception {
+        String frontJson = front == null ? "{\"kind\":\"ICON\",\"icon\":\"star\"}"
+                : "{\"kind\":\"IMAGE\",\"imageId\":\"" + front + "\",\"alt\":\"\"}";
+        String backJson = back == null ? "{\"kind\":\"TEXT\",\"text\":\"x\"}"
+                : "{\"kind\":\"IMAGE\",\"imageId\":\"" + back + "\",\"alt\":\"\"}";
+        String json = mvc.perform(post("/api/v1/admin/lesson-pages/" + page + "/blocks").with(admin)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"type\":\"FLIP_CARD\",\"content\":{\"front\":" + frontJson + ",\"back\":" + backJson + "}}"))
+                .andExpect(status().isCreated()).andReturn().getResponse().getContentAsString();
+        return JsonPath.read(json, "$.id");
+    }
+
+    /** Spec 080: a flip card's front or back picture keeps the image in use, in the draft or the published version. */
+    @Test
+    void flipCardPicturesKeepTheImageInUse_andFollowReplacements() throws Exception {
+        String page = createPage("U", "L", "P");
+        String front = upload(PNG, "front.png");
+        String back = upload(PNG, "back.png");
+        String frontCard = cardWithPictures(page, front, null);
+        String backCard = cardWithPictures(page, null, back);
+
+        mvc.perform(delete("/api/v1/admin/lesson-images/" + front).with(admin))
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.error").value("LESSON_IMAGE_IN_USE"))
+                .andExpect(jsonPath("$.message").value(org.hamcrest.Matchers.containsString("L › P")));
+
+        // the back picture is used only by the published version once the draft card is gone
+        mvc.perform(post("/api/v1/admin/lesson-pages/" + page + "/publish").with(admin)).andExpect(status().isOk());
+        mvc.perform(delete("/api/v1/admin/lesson-page-blocks/" + backCard).with(admin))
+                .andExpect(status().isNoContent());
+        mvc.perform(delete("/api/v1/admin/lesson-images/" + back).with(admin))
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.error").value("LESSON_IMAGE_IN_USE"));
+
+        // replacing the front picture's file bumps the version the card shows
+        mvc.perform(multipart("/api/v1/admin/lesson-images/" + front + "/file")
+                        .file(new MockMultipartFile("file", "n.jpg", "image/jpeg", JPEG))
+                        .with(r -> { r.setMethod("PUT"); return r; }).with(admin))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.version").value(2));
+        mvc.perform(get("/api/v1/admin/lesson-pages/" + page + "/blocks").with(admin))
+                .andExpect(jsonPath("$[0].content.front.imageId").value(front))
+                .andExpect(jsonPath("$[0].content.front.version").value(2));
+
+        // deleting the cards (and publishing that) frees both pictures, which stay in the library until deleted
+        mvc.perform(delete("/api/v1/admin/lesson-page-blocks/" + frontCard).with(admin))
+                .andExpect(status().isNoContent());
+        mvc.perform(post("/api/v1/admin/lesson-pages/" + page + "/publish").with(admin)).andExpect(status().isOk());
+        assertEquals(2, imageRows());
+        mvc.perform(delete("/api/v1/admin/lesson-images/" + front).with(admin)).andExpect(status().isNoContent());
+        mvc.perform(delete("/api/v1/admin/lesson-images/" + back).with(admin)).andExpect(status().isNoContent());
+        assertEquals(0, imageRows());
+    }
+
     /** Spec 079: visitors see only published pages, so publish what the test built first. */
     private void publishAll() throws Exception {
         com.kuky.backend.lessons.PagePublishing.publishAll(mvc, admin, jdbc);

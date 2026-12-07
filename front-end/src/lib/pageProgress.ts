@@ -1,6 +1,8 @@
 // Spec 078: which blocks of a lesson page gate "Continuar". The public lesson already leaves out
 // activities that are not playable, and activities never sit inside groups, so the top-level
 // activity blocks of the page are exactly the activities a learner sees.
+// Spec 080: flip cards gate it too (each must be turned once). They may sit inside groups, so
+// group children are looked at as well; the public lesson already leaves out incomplete cards.
 import type { PageBlock } from "@/lib/pageBlocks";
 
 export const ACTIVITY_BLOCK_TYPES: ReadonlySet<PageBlock["type"]> = new Set([
@@ -11,9 +13,24 @@ export const ACTIVITY_BLOCK_TYPES: ReadonlySet<PageBlock["type"]> = new Set([
   "DRAG_DROP_LINKED",
 ]);
 
-/** Ids of the page's activities that must be completed before "Continuar" is enabled. */
+/** Ids of the page's flip cards, top level and inside groups, in reading order. */
+export function requiredFlipCardIds(blocks: PageBlock[]): string[] {
+  return blocks.flatMap((b) =>
+    b.type === "FLIP_CARD"
+      ? [b.id]
+      : b.type === "GROUP"
+        ? b.children.flatMap((c) => (c.type === "FLIP_CARD" ? [c.id] : []))
+        : [],
+  );
+}
+
+/**
+ * Ids of everything on the page that must be done before "Continuar" is enabled: the activities
+ * (completed) and the flip cards (turned once).
+ */
 export function requiredActivityIds(blocks: PageBlock[]): string[] {
-  return blocks
-    .filter((b) => ACTIVITY_BLOCK_TYPES.has(b.type))
-    .map((b) => b.id);
+  return [
+    ...blocks.filter((b) => ACTIVITY_BLOCK_TYPES.has(b.type)).map((b) => b.id),
+    ...requiredFlipCardIds(blocks),
+  ];
 }

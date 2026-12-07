@@ -12,17 +12,17 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 class TheoryBlocksTest {
 
     private static final List<String> ALL = List.of("TEXT", "IMAGE", "GROUP", "BUTTON", "TEXT_INPUT",
-            "ACTIVITY", "FILL_ANSWER", "DRAG_DROP_LINKED", "MULTI_BLANK", "MATCHING");
+            "ACTIVITY", "FILL_ANSWER", "DRAG_DROP_LINKED", "MULTI_BLANK", "MATCHING", "FLIP_CARD");
 
     @Test
     void topLevelAllowsOnlyReadingBlocks() {
-        assertEquals(List.of("TEXT", "IMAGE", "GROUP"),
+        assertEquals(List.of("TEXT", "IMAGE", "GROUP", "FLIP_CARD"),
                 ALL.stream().filter(t -> TheoryBlocks.isAllowed(t, null)).toList());
     }
 
     @Test
-    void groupChildrenAllowOnlyTextAndImages() {
-        assertEquals(List.of("TEXT", "IMAGE"),
+    void groupChildrenAllowOnlyTextImagesAndFlipCards() {
+        assertEquals(List.of("TEXT", "IMAGE", "FLIP_CARD"),
                 ALL.stream().filter(t -> TheoryBlocks.isAllowed(t, "GROUP")).toList());
     }
 

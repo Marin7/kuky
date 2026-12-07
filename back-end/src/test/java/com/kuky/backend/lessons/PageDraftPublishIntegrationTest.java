@@ -59,6 +59,7 @@ class PageDraftPublishIntegrationTest extends AbstractIntegrationTest {
     private void clean() {
         jdbc.update("DELETE FROM lessons"); // cascades to pages and both block tables
         jdbc.update("DELETE FROM units");
+        jdbc.update("DELETE FROM lesson_images");
     }
 
     // ---- helpers ---------------------------------------------------------------------------
@@ -380,6 +381,33 @@ class PageDraftPublishIntegrationTest extends AbstractIntegrationTest {
                 .andExpect(jsonPath("$.blocks[?(@.id=='" + multi + "')].content.blanks[0].acceptedAnswers[0]")
                         .value("soy"))
                 .andExpect(jsonPath("$.blocks[?(@.id=='" + box + "')].activityRole").value("TARGET"));
+    }
+
+    /** Spec 080: publish and discard copy a flip card's picture columns along with its content. */
+    @Test
+    void publishAndDiscard_copyFlipCardPictures() throws Exception {
+        String l = lesson(unit(), "Lección");
+        String p = page(l, "Página");
+        String img = jdbc.queryForObject("INSERT INTO lesson_images (file_name, content_type, byte_size, data) "
+                + "VALUES ('a.png', 'image/png', 3, '\\x010203'::bytea) RETURNING id::text", String.class);
+        String card = block(p, "{\"type\":\"FLIP_CARD\",\"content\":{\"front\":{\"kind\":\"ICON\",\"icon\":\"star\"},"
+                + "\"back\":{\"kind\":\"IMAGE\",\"imageId\":\"" + img + "\",\"alt\":\"gato\"}}}");
+        publish(p);
+        assertEquals(img, jdbc.queryForObject(
+                "SELECT back_image_id::text FROM lesson_page_published_blocks WHERE id = ?::uuid", String.class, card));
+
+        // the draft switches the back to text: visitors keep the picture until it is published
+        putContent(card, "{\"front\":{\"kind\":\"ICON\",\"icon\":\"star\"},\"back\":{\"kind\":\"TEXT\",\"text\":\"gato\"}}");
+        mvc.perform(get("/api/v1/lessons/" + l))
+                .andExpect(jsonPath("$.pages[0].blocks[0].content.back.kind").value("IMAGE"))
+                .andExpect(jsonPath("$.pages[0].blocks[0].content.back.imageId").value(img));
+
+        // discard restores the published picture in the draft
+        mvc.perform(post("/api/v1/admin/lesson-pages/" + p + "/discard").with(admin)).andExpect(status().isOk());
+        assertEquals(img, jdbc.queryForObject(
+                "SELECT back_image_id::text FROM lesson_page_blocks WHERE id = ?::uuid", String.class, card));
+        mvc.perform(get(blocksUrl(p)).with(admin))
+                .andExpect(jsonPath("$[0].content.back.imageId").value(img));
     }
 
     @Test

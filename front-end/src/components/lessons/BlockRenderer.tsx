@@ -34,6 +34,7 @@ import {
 } from "./FillAnswerContext";
 import { LinkedAnswerBox } from "./LinkedAnswerBox";
 import { ImageBlockView } from "./ImageBlockView";
+import { FlipCardBlockView } from "./FlipCardBlockView";
 import { TextInputBlockView } from "./TextInputBlockView";
 import { RichTextDocument } from "./RichTextDocument";
 import { ROW_GRID_CLASSES } from "./rowGrid";
@@ -140,6 +141,9 @@ export function BlockView({ block }: { block: PageBlock }) {
       );
     }
     return <TextInputBlockView content={block.content} />;
+  }
+  if (block.type === "FLIP_CARD") {
+    return <FlipCardBlockView id={block.id} content={block.content} />;
   }
   if (block.type === "ACTIVITY") {
     return <ActivityBlockView activityId={block.id} content={block.content} />;

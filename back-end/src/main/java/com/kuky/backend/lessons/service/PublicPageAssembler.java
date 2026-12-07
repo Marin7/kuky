@@ -99,11 +99,14 @@ final class PublicPageAssembler {
                 } else {
                     hiddenActivities.add(b.id());
                 }
+            } else if ("FLIP_CARD".equals(b.type()) && !FlipCardContent.isComplete(b)) {
+                // Spec 080: a card with nothing on its back yet is not shown (nor does it gate Continuar).
+                hiddenActivities.add(b.id());
             }
         }
         Map<UUID, List<PageBlockResponse>> childrenByGroup = new HashMap<>();
         for (PageBlock b : all) {
-            if (b.parentBlockId() != null) {
+            if (b.parentBlockId() != null && !hiddenActivities.contains(b.id())) {
                 childrenByGroup.computeIfAbsent(b.parentBlockId(), k -> new ArrayList<>())
                         .add(new PageBlockResponse(b.id(), b.type(), content(b, null, adminContent),
                                 b.rowIndex() + 1, null, activityOfButton.get(b.id()), roleOf.get(b.id())));
@@ -112,7 +115,8 @@ final class PublicPageAssembler {
         Map<UUID, List<PageBlockResponse>> blocksByPage = new HashMap<>();
         for (PageBlock b : all) {
             if (b.parentBlockId() == null) {
-                // An activity visitors cannot play yet (under 2 answers, or none marked correct) is hidden.
+                // An activity visitors cannot play yet (under 2 answers, or none marked correct) is hidden,
+                // and so is an incomplete flip card.
                 if (hiddenActivities.contains(b.id())) {
                     continue;
                 }

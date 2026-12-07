@@ -14,13 +14,25 @@ import java.util.UUID;
  * the block sits in (blocks sharing it are side by side, in {@code displayOrder} order).
  * {@code parentBlockId} is null for a top-level block and the GROUP block it belongs to for a child;
  * children are numbered by {@code displayOrder} inside their group and arranged in rows of 1..2 by {@code rowIndex}, like the top level.
+ * FLIP_CARD blocks (spec 080) reference up to two library images, {@code frontImageId} and
+ * {@code backImageId} (with their versions); their stored {@code content} never holds the ids.
  */
 public record PageBlock(UUID id, UUID lessonPageId, String type, JsonNode content,
                         int displayOrder, Instant createdAt, Instant updatedAt,
                         UUID imageId, Integer imageVersion, int rowIndex,
-                        UUID parentBlockId) {
+                        UUID parentBlockId,
+                        UUID frontImageId, Integer frontImageVersion,
+                        UUID backImageId, Integer backImageVersion) {
 
     private static final ObjectMapper MAPPER = new ObjectMapper();
+
+    /** A block without flip-card images (every type but FLIP_CARD). */
+    public PageBlock(UUID id, UUID lessonPageId, String type, JsonNode content,
+                     int displayOrder, Instant createdAt, Instant updatedAt,
+                     UUID imageId, Integer imageVersion, int rowIndex, UUID parentBlockId) {
+        this(id, lessonPageId, type, content, displayOrder, createdAt, updatedAt, imageId, imageVersion,
+                rowIndex, parentBlockId, null, null, null, null);
+    }
 
     /**
      * Content for non-teacher callers (the only accessor allowed on public paths): like
@@ -38,8 +50,14 @@ public record PageBlock(UUID id, UUID lessonPageId, String type, JsonNode conten
         return node;
     }
 
-    /** Content as clients see it: IMAGE blocks add {@code imageId} and {@code version}. */
+    /**
+     * Content as clients see it: IMAGE blocks add {@code imageId} and {@code version}; a FLIP_CARD
+     * adds them to each side whose kind is IMAGE.
+     */
     public JsonNode viewContent() {
+        if ("FLIP_CARD".equals(type)) {
+            return flipCardView();
+        }
         if (!"IMAGE".equals(type) || imageId == null) {
             return content;
         }
@@ -49,5 +67,23 @@ public record PageBlock(UUID id, UUID lessonPageId, String type, JsonNode conten
         node.put("alt", content.path("alt").asText(""));
         node.put("caption", content.path("caption").asText(""));
         return node;
+    }
+
+    private JsonNode flipCardView() {
+        if (!(content instanceof ObjectNode stored)) {
+            return content;
+        }
+        ObjectNode node = stored.deepCopy();
+        withImage(node, "front", frontImageId, frontImageVersion);
+        withImage(node, "back", backImageId, backImageVersion);
+        return node;
+    }
+
+    private static void withImage(ObjectNode card, String side, UUID id, Integer version) {
+        if (id != null && card.get(side) instanceof ObjectNode face
+                && "IMAGE".equals(face.path("kind").asText())) {
+            face.put("imageId", id.toString());
+            face.put("version", version == null ? 1 : version);
+        }
     }
 }

@@ -20,8 +20,11 @@ public class LessonImageRepository {
     private static final String META_COLUMNS = "i.id, i.file_name, i.content_type, i.byte_size, "
             + "i.version, i.created_at, i.updated_at, "
             // Spec 079: a block in the draft, the published version or both counts once.
+            // Spec 080: a flip card using it on its front or back counts too.
             + "(SELECT count(*) FROM (SELECT b.id FROM lesson_page_blocks b WHERE b.image_id = i.id "
-            + "UNION SELECT pb.id FROM lesson_page_published_blocks pb WHERE pb.image_id = i.id) u) AS usage_count";
+            + "OR b.front_image_id = i.id OR b.back_image_id = i.id "
+            + "UNION SELECT pb.id FROM lesson_page_published_blocks pb WHERE pb.image_id = i.id "
+            + "OR pb.front_image_id = i.id OR pb.back_image_id = i.id) u) AS usage_count";
 
     private static final RowMapper<LessonImage> MAPPER = (rs, n) -> new LessonImage(
             rs.getObject("id", UUID.class),
@@ -90,15 +93,17 @@ public class LessonImageRepository {
 
     /**
      * Up to {@code limit} places that use the image, as "lesson › page" — in a page's draft, its
-     * published version or both (spec 079), each page once.
+     * published version or both (spec 079), each page once. A flip card's front or back picture
+     * counts too (spec 080).
      */
     public List<String> findUsages(UUID id, int limit) {
         return jdbc.query("SELECT l.title AS lesson_title, p.title AS page_title "
                         + "FROM lesson_pages p "
                         + "JOIN lessons l ON l.id = p.lesson_id "
-                        + "WHERE p.id IN (SELECT b.lesson_page_id FROM lesson_page_blocks b WHERE b.image_id = :id "
+                        + "WHERE p.id IN (SELECT b.lesson_page_id FROM lesson_page_blocks b "
+                        + "WHERE b.image_id = :id OR b.front_image_id = :id OR b.back_image_id = :id "
                         + "UNION SELECT pb.lesson_page_id FROM lesson_page_published_blocks pb "
-                        + "WHERE pb.image_id = :id) "
+                        + "WHERE pb.image_id = :id OR pb.front_image_id = :id OR pb.back_image_id = :id) "
                         + "ORDER BY l.title, p.display_order LIMIT :lim",
                 new MapSqlParameterSource().addValue("id", id).addValue("lim", limit),
                 (rs, n) -> rs.getString("lesson_title") + " › " + rs.getString("page_title"));

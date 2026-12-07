@@ -94,4 +94,29 @@ class PageBlockPublicContentTest {
         assertTrue(b.viewContent().has("targets"));
         assertTrue(b.viewContent().has("explanation"));
     }
+
+    @Test
+    void flipCardIsNotSecret_andGetsItsPicturesOnBothSides() throws Exception {
+        UUID front = UUID.randomUUID();
+        UUID back = UUID.randomUUID();
+        PageBlock b = new PageBlock(UUID.randomUUID(), UUID.randomUUID(), "FLIP_CARD",
+                M.readTree("{\"front\":{\"kind\":\"IMAGE\",\"alt\":\"Un gato\",\"label\":\"\"},"
+                        + "\"back\":{\"kind\":\"IMAGE\",\"alt\":\"El gato\"},\"color\":\"primary\",\"size\":\"LARGE\"}"),
+                0, Instant.now(), Instant.now(), null, null, 0, null, front, 3, back, null);
+        JsonNode pub = b.publicContent();
+        assertEquals(b.viewContent(), pub);
+        assertEquals(front.toString(), pub.path("front").path("imageId").asText());
+        assertEquals(3, pub.path("front").path("version").asInt());
+        assertEquals(back.toString(), pub.path("back").path("imageId").asText());
+        assertEquals(1, pub.path("back").path("version").asInt());
+        assertFalse(b.content().path("front").has("imageId"), "stored content is not modified");
+    }
+
+    @Test
+    void flipCardWithTextBackHasNoImageFields() throws Exception {
+        PageBlock b = block("FLIP_CARD", "{\"front\":{\"kind\":\"ICON\",\"icon\":\"star\",\"label\":\"¿Qué es?\"},"
+                + "\"back\":{\"kind\":\"TEXT\",\"text\":\"Un verbo\"},\"color\":\"blue\",\"size\":\"SMALL\"}");
+        assertEquals(b.content(), b.publicContent());
+        assertFalse(b.publicContent().path("back").has("imageId"));
+    }
 }

@@ -124,6 +124,75 @@ export interface TextInputBlock {
   activityRole?: LinkRole;
 }
 
+// Flip cards (spec 080): an interactive card the visitor turns around. The front is a built-in icon
+// or a library picture (plus an optional label); the back a short plain text or a library picture.
+// Colours and sizes are the button palette. Nothing is secret and nothing is checked or stored: a
+// card only has to be turned once before a signed-in learner can press Continuar. The icon ids and
+// limits mirror the server's FlipCardContent.java — keep identical.
+export const FLIP_CARD_ICONS = [
+  "info",
+  "lightbulb",
+  "question",
+  "book",
+  "star",
+  "eye",
+  "message",
+  "search",
+  "sparkles",
+  "puzzle",
+] as const;
+export type FlipCardIconId = (typeof FLIP_CARD_ICONS)[number];
+export const FLIP_CARD_LABEL_MAX_LENGTH = 60;
+export const FLIP_CARD_TEXT_MAX_LENGTH = 120;
+export const FLIP_CARD_ALT_MAX_LENGTH = 200;
+
+/** A side showing a library picture; `version` comes back from the server (part of the image URL). */
+export interface FlipCardPicture {
+  kind: "IMAGE";
+  imageId: string;
+  version?: number;
+  alt: string;
+}
+
+export type FlipCardFront =
+  | { kind: "ICON"; icon: FlipCardIconId; label: string }
+  | (FlipCardPicture & { label: string });
+
+export type FlipCardBack = { kind: "TEXT"; text: string } | FlipCardPicture;
+
+export interface FlipCardContent {
+  front: FlipCardFront;
+  back: FlipCardBack;
+  color: ButtonColor;
+  size: ButtonSize;
+}
+
+export const DEFAULT_FLIP_CARD: FlipCardContent = {
+  front: { kind: "ICON", icon: "lightbulb", label: "" },
+  back: { kind: "TEXT", text: "" },
+  color: "primary",
+  size: "MEDIUM",
+};
+
+/** Same rule as the server's FlipCardContent.isComplete: only complete cards reach visitors. */
+export function isFlipCardComplete(content: FlipCardContent): boolean {
+  const frontOk =
+    content.front.kind === "ICON" ||
+    (content.front.kind === "IMAGE" && !!content.front.imageId);
+  const backOk =
+    content.back.kind === "TEXT"
+      ? content.back.text.trim() !== ""
+      : !!content.back.imageId;
+  return frontOk && backOk;
+}
+
+export interface FlipCardBlock {
+  id: string;
+  type: "FLIP_CARD";
+  row: number;
+  content: FlipCardContent;
+}
+
 // Activity blocks (spec 069, reworked by 074): a top-level block that LINKS up to
 // ACTIVITY_MAX_ANSWERS existing BUTTON blocks of the page as its answers (`answerIds`, in answer
 // order); the teacher marks one as correct. The buttons stay ordinary blocks anywhere in the page
@@ -168,7 +237,12 @@ export interface ActivityBlock {
 }
 
 /** A block that can sit at the top level of a page or inside a group. */
-export type LeafBlock = TextBlock | ImageBlock | ButtonBlock | TextInputBlock;
+export type LeafBlock =
+  | TextBlock
+  | ImageBlock
+  | ButtonBlock
+  | TextInputBlock
+  | FlipCardBlock;
 
 // Group blocks: a top-level container holding up to GROUP_MAX_CHILDREN leaf blocks (the constant
 // lives in lib/pageLayout.ts, mirroring PageLayout.MAX_GROUP_CHILDREN in the back-end), placed
@@ -465,11 +539,13 @@ export type AdminTextBlock = TextBlock & AdminBlockFields;
 export type AdminImageBlock = ImageBlock & AdminBlockFields;
 export type AdminButtonBlock = ButtonBlock & AdminBlockFields;
 export type AdminTextInputBlock = TextInputBlock & AdminBlockFields;
+export type AdminFlipCardBlock = FlipCardBlock & AdminBlockFields;
 export type AdminLeafBlock =
   | AdminTextBlock
   | AdminImageBlock
   | AdminButtonBlock
-  | AdminTextInputBlock;
+  | AdminTextInputBlock
+  | AdminFlipCardBlock;
 export type AdminGroupBlock = Omit<GroupBlock, "children"> &
   AdminBlockFields & { children: AdminLeafBlock[] };
 export type AdminActivityBlock = Omit<ActivityBlock, "content"> &
@@ -585,6 +661,23 @@ export const createButtonBlock = (
 
 export const updateButtonBlock = (id: string, content: ButtonBlockContent) =>
   apiCall<AdminButtonBlock>(`/admin/lesson-page-blocks/${id}`, {
+    method: "PUT",
+    body: JSON.stringify({ content }),
+  });
+
+export const createFlipCardBlock = (
+  pageId: string,
+  content: FlipCardContent = DEFAULT_FLIP_CARD,
+  parentId?: string,
+) =>
+  apiCall<AdminFlipCardBlock>(`/admin/lesson-pages/${pageId}/blocks`, {
+    method: "POST",
+    body: JSON.stringify({ type: "FLIP_CARD", content, parentId }),
+  });
+
+/** Saves a card; picture sides send only `imageId` + `alt` (the server returns the version). */
+export const updateFlipCardBlock = (id: string, content: FlipCardContent) =>
+  apiCall<AdminFlipCardBlock>(`/admin/lesson-page-blocks/${id}`, {
     method: "PUT",
     body: JSON.stringify({ content }),
   });

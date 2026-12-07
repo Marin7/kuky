@@ -1,9 +1,7 @@
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import {
-  BUTTON_COLORS,
   BUTTON_LABEL_MAX_LENGTH,
-  BUTTON_SIZES,
   type ButtonBlockContent,
   type ButtonColor,
   type ButtonSize,
@@ -12,6 +10,7 @@ import { ButtonBlockView } from "@/components/lessons/ButtonBlockView";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { ColorSizePicker } from "./ColorSizePicker";
 
 interface Props {
   initial: ButtonBlockContent;
@@ -21,16 +20,6 @@ interface Props {
   onCancel: () => void;
   onDirtyChange: (dirty: boolean) => void;
 }
-
-// Swatch backgrounds; mirror the colors in ButtonBlockView.
-const SWATCH: Record<ButtonColor, string> = {
-  primary: "bg-primary",
-  blue: "bg-blue-700",
-  green: "bg-green-700",
-  amber: "bg-amber-400",
-  red: "bg-red-700",
-  slate: "bg-slate-700",
-};
 
 /** Edits a button block's label, color and size with a live preview. */
 export function ButtonBlockEditor({
@@ -87,50 +76,14 @@ export function ButtonBlockEditor({
         )}
       </div>
 
-      <fieldset className="space-y-1.5">
-        <legend className="text-sm font-medium">
-          {t("pageBlocks.buttonColorLabel")}
-        </legend>
-        <div className="flex flex-wrap gap-2" role="radiogroup">
-          {BUTTON_COLORS.map((c) => (
-            <button
-              key={c}
-              type="button"
-              role="radio"
-              aria-checked={color === c}
-              aria-label={t(`pageBlocks.buttonColors.${c}`)}
-              title={t(`pageBlocks.buttonColors.${c}`)}
-              onClick={() => setColor(c)}
-              className={`h-8 w-8 rounded-full border-2 ${SWATCH[c]} ${
-                color === c
-                  ? "border-foreground ring-2 ring-ring ring-offset-2"
-                  : "border-transparent"
-              }`}
-            />
-          ))}
-        </div>
-      </fieldset>
-
-      <fieldset className="space-y-1.5">
-        <legend className="text-sm font-medium">
-          {t("pageBlocks.buttonSizeLabel")}
-        </legend>
-        <div className="flex flex-wrap gap-2" role="radiogroup">
-          {BUTTON_SIZES.map((s) => (
-            <Button
-              key={s}
-              type="button"
-              role="radio"
-              aria-checked={size === s}
-              variant={size === s ? "default" : "outline"}
-              size="sm"
-              onClick={() => setSize(s)}
-            >
-              {t(`pageBlocks.buttonSizes.${s}`)}
-            </Button>
-          ))}
-        </div>
-      </fieldset>
+      <ColorSizePicker
+        color={color}
+        size={size}
+        onColorChange={setColor}
+        onSizeChange={setSize}
+        colorLabel={t("pageBlocks.buttonColorLabel")}
+        sizeLabel={t("pageBlocks.buttonSizeLabel")}
+      />
 
       <div>
         <p className="text-sm font-medium">{t("pageBlocks.buttonPreview")}</p>

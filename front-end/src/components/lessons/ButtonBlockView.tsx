@@ -6,8 +6,8 @@ import {
   type ButtonSize,
 } from "@/lib/pageBlocks";
 
-// Full class strings so Tailwind can see them at build time.
-const COLOR_CLASSES: Record<ButtonColor, string> = {
+// Full class strings so Tailwind can see them at build time. Also the faces of flip cards (spec 080).
+export const COLOR_CLASSES: Record<ButtonColor, string> = {
   primary: "bg-primary text-primary-foreground hover:bg-primary/90",
   blue: "bg-blue-700 text-white hover:bg-blue-800",
   green: "bg-green-700 text-white hover:bg-green-800",

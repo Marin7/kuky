@@ -24,6 +24,7 @@ import {
   Group,
   ImagePlus,
   Link2,
+  RotateCw,
   ListChecks,
   Brackets,
   ArrowLeftRight,
@@ -68,6 +69,9 @@ import {
   type MultiBlankContent,
   type FillAnswerContent,
   createTextInputBlock,
+  createFlipCardBlock,
+  updateFlipCardBlock,
+  type FlipCardContent,
   createImageBlock,
   createTextBlock,
   deleteBlock,
@@ -160,6 +164,8 @@ import { activityChecker } from "@/lib/pageBlocks";
 import { ImageBlockEditor } from "./ImageBlockEditor";
 import { ImageLibraryDialog } from "./ImageLibraryDialog";
 import { TextBlockEditor } from "./TextBlockEditor";
+import { FlipCardBlockEditor } from "./FlipCardBlockEditor";
+import { FlipCardBlockCard } from "./FlipCardBlockCard";
 
 const NEW = "new";
 
@@ -421,6 +427,13 @@ export function PageContentEditor({
       true,
     );
 
+  /** Appends a default flip card (empty back, so not shown to visitors yet) and opens it for editing. */
+  const addFlipCard = (parent: string | null) =>
+    addBlock(
+      () => createFlipCardBlock(pageId, undefined, parent ?? undefined),
+      true,
+    );
+
   /** Appends an empty text input block; it stays movable at once, Edit sets its label. */
   const addTextInput = (parent: string | null) =>
     addBlock(
@@ -454,6 +467,21 @@ export function PageContentEditor({
     setSaveError(null);
     try {
       await updateButtonBlock(editing, value);
+      await load();
+      stopEditing();
+    } catch (e) {
+      setSaveError(errorMessage(e, t("pageBlocks.saveError")));
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const saveFlipCard = async (value: FlipCardContent) => {
+    if (!editing || editing === NEW) return;
+    setSaving(true);
+    setSaveError(null);
+    try {
+      await updateFlipCardBlock(editing, value);
       await load();
       stopEditing();
     } catch (e) {
@@ -751,6 +779,21 @@ export function PageContentEditor({
 
   /** The editor of a leaf block being edited, or its normal view. */
   const renderLeafBody = (block: AdminLeafBlock) => {
+    if (block.type === "FLIP_CARD") {
+      return editing === block.id ? (
+        <FlipCardBlockEditor
+          id={block.id}
+          initial={block.content}
+          onSave={saveFlipCard}
+          saving={saving}
+          error={saveError}
+          onCancel={cancelEditing}
+          onDirtyChange={handleDirty}
+        />
+      ) : (
+        <FlipCardBlockCard id={block.id} content={block.content} />
+      );
+    }
     if (editing !== block.id) {
       return (
         <>
@@ -1036,6 +1079,15 @@ export function PageContentEditor({
               >
                 <ImagePlus className="mr-1 h-3 w-3" />
                 {t("pageBlocks.addImage")}
+              </Button>
+              <Button
+                size="sm"
+                variant="outline"
+                disabled={addDisabled}
+                onClick={() => void addFlipCard(group.id)}
+              >
+                <RotateCw className="mr-1 h-3 w-3" />
+                {t("pageBlocks.addFlipCard")}
               </Button>
               {!isTheory && (
                 <>
@@ -1368,6 +1420,14 @@ export function PageContentEditor({
         >
           <ImagePlus className="mr-2 h-4 w-4" />
           {t("pageBlocks.addImage")}
+        </Button>
+        <Button
+          variant="outline"
+          onClick={() => void addFlipCard(null)}
+          disabled={busy || atLimit}
+        >
+          <RotateCw className="mr-2 h-4 w-4" />
+          {t("pageBlocks.addFlipCard")}
         </Button>
         {!isTheory && (
           <>

@@ -26,10 +26,13 @@ public class PageBlockRepository {
         this.jdbc = jdbc;
     }
 
-    /** Blocks of the given version joined with their library image's version. */
+    /** Blocks of the given version joined with their library images' versions (IMAGE and FLIP_CARD). */
     private static String selectBlock(BlockSet set) {
-        return "SELECT b.*, i.version AS image_version "
-                + "FROM " + set.table() + " b LEFT JOIN lesson_images i ON i.id = b.image_id ";
+        return "SELECT b.*, i.version AS image_version, fi.version AS front_image_version, "
+                + "bi.version AS back_image_version "
+                + "FROM " + set.table() + " b LEFT JOIN lesson_images i ON i.id = b.image_id "
+                + "LEFT JOIN lesson_images fi ON fi.id = b.front_image_id "
+                + "LEFT JOIN lesson_images bi ON bi.id = b.back_image_id ";
     }
 
     private static final String SELECT_BLOCK = selectBlock(BlockSet.DRAFT);
@@ -45,7 +48,11 @@ public class PageBlockRepository {
             rs.getObject("image_id", UUID.class),
             (Integer) rs.getObject("image_version"),
             rs.getInt("row_index"),
-            rs.getObject("parent_block_id", UUID.class));
+            rs.getObject("parent_block_id", UUID.class),
+            rs.getObject("front_image_id", UUID.class),
+            (Integer) rs.getObject("front_image_version"),
+            rs.getObject("back_image_id", UUID.class),
+            (Integer) rs.getObject("back_image_version"));
 
     /** Every block of the page's draft: top-level ones first (in order), then children by group and position. */
     public List<PageBlock> findByPage(UUID pageId) {
@@ -87,7 +94,7 @@ public class PageBlockRepository {
     }
 
     private static final String BLOCK_COLUMNS = "id, lesson_page_id, parent_block_id, type, content, image_id, "
-            + "display_order, row_index, created_at, updated_at";
+            + "front_image_id, back_image_id, display_order, row_index, created_at, updated_at";
 
     /**
      * Replaces the page's published blocks with a copy of its draft blocks, ids kept (spec 079).
@@ -168,6 +175,14 @@ public class PageBlockRepository {
     public void setImage(UUID id, UUID imageId) {
         jdbc.update("UPDATE lesson_page_blocks SET image_id = :img, updated_at = now() WHERE id = :id",
                 new MapSqlParameterSource().addValue("img", imageId).addValue("id", id));
+    }
+
+    /** Sets a FLIP_CARD's front and back library images (null = that side has no picture). */
+    public void setCardImages(UUID id, UUID frontImageId, UUID backImageId) {
+        jdbc.update("UPDATE lesson_page_blocks SET front_image_id = :f, back_image_id = :b, "
+                        + "updated_at = now() WHERE id = :id",
+                new MapSqlParameterSource().addValue("f", frontImageId).addValue("b", backImageId)
+                        .addValue("id", id));
     }
 
     public void updateContent(UUID id, JsonNode content) {

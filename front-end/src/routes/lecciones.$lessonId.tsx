@@ -10,7 +10,7 @@ import {
   type LessonView,
 } from "@/lib/lessonPages";
 import { getLessonProgress, markPageCompleted } from "@/lib/progress";
-import { requiredActivityIds } from "@/lib/pageProgress";
+import { requiredActivityIds, requiredFlipCardIds } from "@/lib/pageProgress";
 import { useSignedIn } from "@/lib/useSignedIn";
 import { Button } from "@/components/ui/button";
 import { LessonKindBadge } from "@/components/lessons/LessonKindBadge";
@@ -311,13 +311,22 @@ function PageContinueBar({
 }) {
   const { t } = useTranslation();
   const done = useDoneActivityIds();
-  const canContinue = requiredActivityIds(page.blocks ?? []).every((id) =>
-    done.has(id),
-  );
+  const blocks = page.blocks ?? [];
+  const missing = requiredActivityIds(blocks).filter((id) => !done.has(id));
+  const cards = new Set(requiredFlipCardIds(blocks));
+  const cardsMissing = missing.some((id) => cards.has(id));
+  const activitiesMissing = missing.some((id) => !cards.has(id));
+  // Spec 080: the reason names what is still missing — cards, activities, or both.
+  const blockedReason =
+    cardsMissing && activitiesMissing
+      ? t("lessonView.continueBlockedBoth")
+      : cardsMissing
+        ? t("lessonView.continueBlockedCards")
+        : t("lessonView.continueBlocked");
   return (
     <ContinueBar
-      canContinue={canContinue}
-      blockedReason={t("lessonView.continueBlocked")}
+      canContinue={missing.length === 0}
+      blockedReason={blockedReason}
       onContinue={onContinue}
     />
   );
