@@ -119,7 +119,18 @@ public class PageBlockService {
             return new CheckAnswerResponse(false, null);
         }
         String explanation = ActivityContent.explanation(activity.content());
-        return new CheckAnswerResponse(true, explanation.isEmpty() ? null : explanation);
+        return correct(activity, explanation, null);
+    }
+
+    /**
+     * A right answer: the explanation when non-empty, with its translations (spec 082) — the only moment an
+     * activity's explanation, in any language, leaves the server.
+     */
+    private static CheckAnswerResponse correct(PageBlock block, String explanation, List<Boolean> results) {
+        if (explanation.isEmpty()) {
+            return new CheckAnswerResponse(true, null, results);
+        }
+        return new CheckAnswerResponse(true, explanation, results, Translations.explanationsOf(block.translations()));
     }
 
     /** A fill-in activity: right when the typed text matches an accepted answer. */
@@ -134,7 +145,7 @@ public class PageBlockService {
             return new CheckAnswerResponse(false, null);
         }
         String explanation = FillAnswerContent.explanation(block.content());
-        return new CheckAnswerResponse(true, explanation.isEmpty() ? null : explanation);
+        return correct(block, explanation, null);
     }
 
 
@@ -153,7 +164,7 @@ public class PageBlockService {
             return new CheckAnswerResponse(false, null, results);
         }
         String explanation = MultiBlankContent.explanation(block.content());
-        return new CheckAnswerResponse(true, explanation.isEmpty() ? null : explanation, results);
+        return correct(block, explanation, results);
     }
 
     /** A matching activity (spec 077): per-left-item results; right when every pair is. */
@@ -176,7 +187,7 @@ public class PageBlockService {
             return new CheckAnswerResponse(false, null, results);
         }
         String explanation = MatchingContent.explanation(block.content());
-        return new CheckAnswerResponse(true, explanation.isEmpty() ? null : explanation, results);
+        return correct(block, explanation, results);
     }
 
     /**
@@ -196,7 +207,7 @@ public class PageBlockService {
             return new CheckAnswerResponse(false, null);
         }
         String explanation = LinkedDragDropContent.explanation(block.content());
-        return new CheckAnswerResponse(true, explanation.isEmpty() ? null : explanation);
+        return correct(block, explanation, null);
     }
 
     /**
@@ -213,7 +224,8 @@ public class PageBlockService {
             }
             String explanation = MatchingContent.explanation(block.content());
             return new RevealAnswerResponse(null, explanation.isEmpty() ? null : explanation,
-                    MatchingContent.revealPairs(block.content(), page));
+                    MatchingContent.revealPairs(block.content(), page),
+                    explanation.isEmpty() ? null : Translations.explanationsOf(block.translations()));
         }
         if (!TYPE_FILL_ANSWER.equals(block.type())
                 || !FillAnswerContent.isPlayable(block.content(), blocks.findByPage(block.lessonPageId(), BlockSet.PUBLISHED))) {
@@ -221,7 +233,8 @@ public class PageBlockService {
         }
         String explanation = FillAnswerContent.explanation(block.content());
         return new RevealAnswerResponse(FillAnswerContent.firstAnswer(block.content()),
-                explanation.isEmpty() ? null : explanation);
+                explanation.isEmpty() ? null : explanation, null,
+                explanation.isEmpty() ? null : Translations.explanationsOf(block.translations()));
     }
 
     public PageBlockAdminResponse create(UUID pageId, String type, JsonNode content, UUID imageId,
@@ -243,6 +256,7 @@ public class PageBlockService {
         if (card != null) {
             requireCardImages(card);
         }
+        JsonNode translations = translationsFor(type, content, normalized);
         if (TYPE_DRAG_DROP_LINKED.equals(type)) {
             if (parentId != null) {
                 throw new IllegalArgumentException("Una actividad de arrastrar con bloques solo puede estar en la página, no dentro de un grupo.");
@@ -308,7 +322,10 @@ public class PageBlockService {
             if (audioId != null) {
                 setAudio(created.id(), audioId);
             }
-            if (card != null || audioId != null) {
+            if (translations != null) {
+                blocks.setTranslations(created.id(), translations);
+            }
+            if (card != null || audioId != null || translations != null) {
                 created = blocks.findById(created.id()).orElseThrow(PageBlockNotFoundException::new);
             }
             return adminOf(created);
@@ -330,9 +347,12 @@ public class PageBlockService {
         FlipCardContent.Normalized card = TYPE_FLIP_CARD.equals(block.type())
                 ? FlipCardContent.normalize(content, false) : null;
         JsonNode normalized = card != null ? card.content() : normalizeContent(block.type(), content, false);
+        // Content replaces the whole block: no `translations` means the block has none any more (spec 082).
+        JsonNode translations = translationsFor(block.type(), content, normalized);
         if (card != null) {
             requireCardImages(card);
             blocks.updateContent(id, normalized);
+            blocks.setTranslations(id, translations);
             try {
                 blocks.setCardImages(id, card.frontImageId(), card.backImageId());
             } catch (DataIntegrityViolationException e) {
@@ -349,6 +369,9 @@ public class PageBlockService {
             requireLinks(block.lessonPageId(), id, block.type(), normalized);
         }
         blocks.updateContent(id, normalized);
+        if (Translations.ownerOf(block.type()) != null) {
+            blocks.setTranslations(id, translations);
+        }
         if (BlockAudio.accepts(block.type())) {
             // Content replaces the whole block: no audioId means the button has no clip any more.
             setAudio(id, audioId);
@@ -361,6 +384,19 @@ public class PageBlockService {
             }
         }
         return adminOf(blocks.findById(id).orElseThrow(PageBlockNotFoundException::new));
+    }
+
+    /**
+     * The block's normalized translations (spec 082), checked against its normalized Spanish content;
+     * {@code null} for types with nothing to translate or when none were sent.
+     */
+    private static JsonNode translationsFor(String type, JsonNode requestContent, JsonNode normalized) {
+        Translations.Owner owner = Translations.ownerOf(type);
+        if (owner == null) {
+            return null;
+        }
+        return Translations.normalize(owner, Translations.of(requestContent),
+                Translations.originalsOf(type, normalized), owner == Translations.Owner.TEXT ? normalized : null);
     }
 
     /**
@@ -827,6 +863,7 @@ public class PageBlockService {
                 children == null ? null
                         : children.stream().map(c -> toAdmin(c, null, links)).toList(),
                 link == null ? null : link.activityId(),
-                link == null || link.role() == BlockLinks.Role.ANSWER ? null : link.role().name());
+                link == null || link.role() == BlockLinks.Role.ANSWER ? null : link.role().name(),
+                b.translations());
     }
 }

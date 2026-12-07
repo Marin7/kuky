@@ -109,7 +109,8 @@ final class PublicPageAssembler {
             if (b.parentBlockId() != null && !hiddenActivities.contains(b.id())) {
                 childrenByGroup.computeIfAbsent(b.parentBlockId(), k -> new ArrayList<>())
                         .add(new PageBlockResponse(b.id(), b.type(), content(b, null, adminContent),
-                                b.rowIndex() + 1, null, activityOfButton.get(b.id()), roleOf.get(b.id())));
+                                b.rowIndex() + 1, null, activityOfButton.get(b.id()), roleOf.get(b.id()),
+                                translations(b, adminContent)));
             }
         }
         Map<UUID, List<PageBlockResponse>> blocksByPage = new HashMap<>();
@@ -126,10 +127,15 @@ final class PublicPageAssembler {
                         .add(new PageBlockResponse(b.id(), b.type(),
                                 content(b, linkedPublic.get(b.id()), adminContent),
                                 b.rowIndex() + 1, children, activityOfButton.get(b.id()),
-                                roleOf.get(b.id())));
+                                roleOf.get(b.id()), translations(b, adminContent)));
             }
         }
         return blocksByPage;
+    }
+
+    /** Spec 082: public translations (never an explanation), or the full draft ones in the preview. */
+    private static JsonNode translations(PageBlock b, boolean adminContent) {
+        return adminContent ? b.translations() : b.publicTranslations();
     }
 
     /** Public: the derived public view when there is one, else the public content. Admin: full content + derived lists. */

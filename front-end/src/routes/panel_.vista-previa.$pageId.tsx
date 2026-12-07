@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Link, createFileRoute, useNavigate } from "@tanstack/react-router";
 import { Eye } from "lucide-react";
 import { useTranslation } from "react-i18next";
@@ -12,6 +12,10 @@ import { BlockRenderer } from "@/components/lessons/BlockRenderer";
 import { PageAudioProvider } from "@/components/lessons/PageAudioContext";
 import { AudioMuteToggle } from "@/components/lessons/AudioMuteToggle";
 import { pageHasAudio } from "@/lib/pageAudio";
+import { pageLanguages } from "@/lib/translations";
+import { LanguageSwitch } from "@/components/lessons/LanguageSwitch";
+import { LessonLanguageProvider } from "@/components/lessons/LessonLanguageContext";
+import { TranslatedText } from "@/components/lessons/TranslatedText";
 
 export const Route = createFileRoute("/panel_/vista-previa/$pageId")({
   head: () => ({
@@ -62,6 +66,12 @@ function PagePreviewRoute() {
       );
   }, [authChecked, pageId]);
 
+  // Spec 082: the draft's translations can be tried with the same language switch as students.
+  const offered = useMemo(
+    () => (preview ? pageLanguages(preview) : new Set<never>()),
+    [preview],
+  );
+
   if (!authChecked) return null;
 
   return (
@@ -97,25 +107,36 @@ function PagePreviewRoute() {
         </p>
       )}
       {state === "ready" && preview && (
-        <PageAudioProvider>
-          <div className="mt-8 flex items-start gap-3">
-            <h1 className="flex-1 font-display text-3xl font-semibold break-words md:text-4xl">
-              {preview.lessonTitle}
-            </h1>
-            {pageHasAudio(preview.blocks) && <AudioMuteToggle />}
-          </div>
-          <section className="mt-6 rounded-lg border bg-card p-6">
-            <h2 className="font-display text-2xl font-semibold break-words">
-              {preview.title}
-            </h2>
-            {preview.description && (
-              <p className="mt-3 whitespace-pre-line text-muted-foreground break-words">
-                {preview.description}
-              </p>
-            )}
-            <BlockRenderer blocks={preview.blocks} localChecks />
-          </section>
-        </PageAudioProvider>
+        <LessonLanguageProvider key={pageId} offered={offered}>
+          <PageAudioProvider>
+            <div className="mt-8 flex items-start gap-3">
+              <h1 className="flex-1 font-display text-3xl font-semibold break-words md:text-4xl">
+                {preview.lessonTitle}
+              </h1>
+              <LanguageSwitch />
+              {pageHasAudio(preview.blocks) && <AudioMuteToggle />}
+            </div>
+            <section className="mt-6 rounded-lg border bg-card p-6">
+              <h2 className="font-display text-2xl font-semibold break-words">
+                <TranslatedText
+                  translations={preview.translations}
+                  field="title"
+                  original={preview.title}
+                />
+              </h2>
+              {preview.description && (
+                <p className="mt-3 whitespace-pre-line text-muted-foreground break-words">
+                  <TranslatedText
+                    translations={preview.translations}
+                    field="description"
+                    original={preview.description}
+                  />
+                </p>
+              )}
+              <BlockRenderer blocks={preview.blocks} localChecks />
+            </section>
+          </PageAudioProvider>
+        </LessonLanguageProvider>
       )}
     </div>
   );

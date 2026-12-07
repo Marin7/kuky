@@ -1,3 +1,10 @@
+import { TranslationFields } from "./TranslationFields";
+import {
+  sameTranslations,
+  translationsToSave,
+  type Translations,
+  type WithTranslations,
+} from "@/lib/translations";
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import {
@@ -16,11 +23,13 @@ import { Textarea } from "@/components/ui/textarea";
 interface Props {
   activityId: string;
   initial: ActivityContent;
+  /** Spec 082: the activity's saved instruction and explanation translations. */
+  initialTranslations?: Translations | null;
   /** Every button of the page, to pick the answers from. */
   buttons: PageButtonOption[];
   saving: boolean;
   error: string | null;
-  onSave: (value: ActivityContent) => void;
+  onSave: (value: WithTranslations<ActivityContent>) => void;
   onCancel: () => void;
   onDirtyChange: (dirty: boolean) => void;
 }
@@ -29,6 +38,7 @@ interface Props {
 export function ActivityDetailsEditor({
   activityId,
   initial,
+  initialTranslations,
   buttons,
   saving,
   error,
@@ -39,10 +49,14 @@ export function ActivityDetailsEditor({
   const { t } = useTranslation();
   const [prompt, setPrompt] = useState(initial.prompt);
   const [explanation, setExplanation] = useState(initial.explanation);
+  const [translations, setTranslations] = useState<Translations | undefined>(
+    initialTranslations ?? undefined,
+  );
   const [answerIds, setAnswerIds] = useState(initial.answerIds);
   const [correct, setCorrect] = useState(initial.correctButtonId);
 
   const dirty =
+    !sameTranslations(translations, initialTranslations) ||
     prompt !== initial.prompt ||
     explanation !== initial.explanation ||
     correct !== initial.correctButtonId ||
@@ -72,6 +86,15 @@ export function ActivityDetailsEditor({
             max: ACTIVITY_PROMPT_MAX_LENGTH,
           })}
         </p>
+        <TranslationFields
+          kind="plain"
+          field="prompt"
+          label={t("pageBlocks.translations.promptField")}
+          original={prompt}
+          translations={translations}
+          onChange={setTranslations}
+          maxLength={ACTIVITY_PROMPT_MAX_LENGTH}
+        />
       </div>
       <div className="space-y-1.5">
         <Label htmlFor="activity-explanation">
@@ -91,6 +114,15 @@ export function ActivityDetailsEditor({
             max: ACTIVITY_EXPLANATION_MAX_LENGTH,
           })}
         </p>
+        <TranslationFields
+          kind="multiline"
+          field="explanation"
+          label={t("pageBlocks.translations.explanationField")}
+          original={explanation}
+          translations={translations}
+          onChange={setTranslations}
+          maxLength={ACTIVITY_EXPLANATION_MAX_LENGTH}
+        />
       </div>
       <ActivityAnswersPicker
         activityId={activityId}
@@ -108,6 +140,11 @@ export function ActivityDetailsEditor({
           disabled={saving}
           onClick={() =>
             onSave({
+              translations: translationsToSave(translations, {
+                prompt,
+                explanation,
+              }),
+
               prompt,
               explanation,
               answerIds,

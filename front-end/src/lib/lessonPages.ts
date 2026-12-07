@@ -4,6 +4,7 @@
 import { API_ORIGIN } from "@/lib/api";
 import type { ApiError, LessonKind } from "@/lib/lessons";
 import type { PageBlock } from "@/lib/pageBlocks";
+import type { Translations } from "@/lib/translations";
 
 const API_BASE = `${API_ORIGIN}/api/v1`;
 
@@ -17,6 +18,8 @@ export interface LessonPage {
   title: string;
   description: string;
   blocks: PageBlock[];
+  /** Spec 082: optional Romanian/English title and description (published). */
+  translations?: Translations | null;
 }
 
 export interface LessonView {
@@ -55,6 +58,8 @@ export interface AdminLessonPage {
   status: LessonPageStatus;
   /** Last publish time; null while the page has never been published. */
   publishedAt: string | null;
+  /** Spec 082: the draft's optional Romanian/English title and description. */
+  translations?: Translations | null;
 }
 
 /** Teacher-only "Vista previa": one page's draft in the public shape, with full (admin) block content. */
@@ -65,11 +70,15 @@ export interface LessonPagePreview {
   lessonId: string;
   lessonTitle: string;
   blocks: PageBlock[];
+  /** Spec 082: the draft's title/description translations. */
+  translations?: Translations | null;
 }
 
 export interface LessonPageInput {
   title: string;
   description: string;
+  /** Spec 082: sent by the page update only; absent clears the translations. */
+  translations?: Translations;
 }
 
 async function apiCall<T>(endpoint: string, options?: RequestInit): Promise<T> {

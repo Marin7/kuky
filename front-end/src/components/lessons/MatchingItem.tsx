@@ -1,3 +1,4 @@
+import type { Translations } from "@/lib/translations";
 import type { KeyboardEvent } from "react";
 import { useTranslation } from "react-i18next";
 import { Check, X } from "lucide-react";
@@ -10,7 +11,7 @@ import {
 import { cn } from "@/lib/utils";
 import { ButtonBlockView } from "./ButtonBlockView";
 import { ImageBlockView } from "./ImageBlockView";
-import { RichTextDocument } from "./RichTextDocument";
+import { TranslatedRichText } from "./TranslatedText";
 import { useMatchingItem, type MatchingSide } from "./MatchingContext";
 
 // Full class strings so Tailwind can see them at build time. Every pair gets a number as well as a colour.
@@ -41,7 +42,7 @@ const PAIR_RING = [
 
 export type MatchingItemBlock =
   | { type: "BUTTON"; content: ButtonBlockContent }
-  | { type: "TEXT"; content: RichTextDoc }
+  | { type: "TEXT"; content: RichTextDoc; translations?: Translations | null }
   | { type: "IMAGE"; content: ImageBlockContent };
 
 /**
@@ -162,7 +163,10 @@ export function MatchingItem({
       {/* Links and images inside never act on their own: activating the item selects it. */}
       <div className="pointer-events-none select-none">
         {block.type === "TEXT" ? (
-          <RichTextDocument doc={block.content} />
+          <TranslatedRichText
+            translations={block.translations}
+            doc={block.content}
+          />
         ) : (
           <ImageBlockView content={block.content} />
         )}

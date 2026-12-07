@@ -12,6 +12,8 @@ import { COLOR_CLASSES } from "./ButtonBlockView";
 import { FlipCardIcon } from "./FlipCardIcon";
 import { useBlockAudio } from "./PageAudioContext";
 import { useReportActivityDone } from "./PageCompletionContext";
+import { useContentLanguage } from "./LessonLanguageContext";
+import { langAttr, pick, type Translations } from "@/lib/translations";
 
 // Square cards: both sides share the size, so a row of cards looks even. Full class strings so
 // Tailwind can see them; never wider than the column (or the screen).
@@ -55,11 +57,15 @@ function Picture({ side }: { side: FlipCardPicture }) {
 export function FlipCardBlockView({
   id,
   content,
+  translations,
 }: {
   id: string;
   content: FlipCardContent;
+  /** Spec 082: the front label and back text in the visitor's lesson language. */
+  translations?: Translations | null;
 }) {
   const { t } = useTranslation();
+  const lang = useContentLanguage();
   const [showingBack, setShowingBack] = useState(false);
   const [turnedOnce, setTurnedOnce] = useState(false);
   useReportActivityDone(id, turnedOnce);
@@ -70,7 +76,14 @@ export function FlipCardBlockView({
     : DEFAULT_FLIP_CARD.size;
   const color =
     COLOR_CLASSES[content.color] ?? COLOR_CLASSES[DEFAULT_FLIP_CARD.color];
-  const { front, back } = content;
+  const { front: originalFront, back: originalBack } = content;
+  const label = pick(translations, lang, "label", originalFront.label ?? "");
+  const text =
+    originalBack.kind === "TEXT"
+      ? pick(translations, lang, "text", originalBack.text ?? "")
+      : null;
+  const front = { ...originalFront, label: label.value };
+  const back = text ? { ...originalBack, text: text.value } : originalBack;
   const name =
     front.label ||
     (front.kind === "IMAGE" ? front.alt : "") ||
@@ -119,6 +132,7 @@ export function FlipCardBlockView({
             )}
             {front.label && (
               <span
+                lang={langAttr(label.lang)}
                 className={`break-words text-center font-semibold leading-tight ${TEXT_CLASSES[size]}`}
               >
                 {front.label}
@@ -132,6 +146,7 @@ export function FlipCardBlockView({
           >
             {back.kind === "TEXT" ? (
               <span
+                lang={text ? langAttr(text.lang) : undefined}
                 className={`break-words text-center leading-snug ${TEXT_CLASSES[size]}`}
               >
                 {back.text}

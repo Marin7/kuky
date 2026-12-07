@@ -1,3 +1,8 @@
+import { TranslatedExplanation, TranslatedText } from "./TranslatedText";
+import {
+  explanationTranslationsFor,
+  type Translations,
+} from "@/lib/translations";
 import { useEffect } from "react";
 import { useTranslation } from "react-i18next";
 import {
@@ -15,6 +20,8 @@ import { useReportActivityDone } from "./PageCompletionContext";
 interface Props {
   activityId: string;
   content: FillAnswerPublicContent;
+  /** Spec 082: prompt (and, in the builder, explanation) translations. */
+  translations?: Translations | null;
   check: (typed: string) => Promise<ActivityAnswerResult>;
   reveal: () => Promise<FillAnswerReveal>;
 }
@@ -29,6 +36,7 @@ interface Props {
 export function FillAnswerBlockView({
   activityId,
   content,
+  translations,
   check,
   reveal,
 }: Props) {
@@ -66,7 +74,15 @@ export function FillAnswerBlockView({
 
   return (
     <GroupBlockFrame className="my-6 space-y-3">
-      {prompt !== "" && <p className="font-medium">{prompt}</p>}
+      {prompt !== "" && (
+        <p className="font-medium">
+          <TranslatedText
+            translations={translations}
+            field="prompt"
+            original={prompt}
+          />
+        </p>
+      )}
       <div className="flex flex-wrap items-center justify-center gap-3">
         <Button
           type="button"
@@ -109,7 +125,17 @@ export function FillAnswerBlockView({
           </p>
         )}
         {explanation && (
-          <p className="mt-1 text-muted-foreground">{explanation}</p>
+          <p className="mt-1 text-muted-foreground">
+            <TranslatedExplanation
+              translations={explanationTranslationsFor(
+                "explanationTranslations" in status
+                  ? status.explanationTranslations
+                  : undefined,
+                translations,
+              )}
+              original={explanation}
+            />
+          </p>
         )}
       </div>
     </GroupBlockFrame>

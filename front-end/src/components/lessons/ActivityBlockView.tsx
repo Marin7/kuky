@@ -1,3 +1,8 @@
+import { TranslatedExplanation, TranslatedText } from "./TranslatedText";
+import {
+  explanationTranslationsFor,
+  type Translations,
+} from "@/lib/translations";
 import { useId } from "react";
 import { useTranslation } from "react-i18next";
 import type {
@@ -13,6 +18,8 @@ import { useReportActivityDone } from "./PageCompletionContext";
 interface Props {
   activityId: string;
   content: ActivityPublicContent;
+  /** Spec 082: prompt (and, in the builder, explanation) translations. */
+  translations?: Translations | null;
   /**
    * Builder preview only: the linked buttons drawn inside the frame so the teacher can try the
    * activity. On the public page the answer buttons sit elsewhere (see LinkedButton).
@@ -26,7 +33,12 @@ interface Props {
  * ActivityProvider (the server on the public page, a local comparison in the builder). A wrong
  * answer can be retried; the right one locks the answers. Nothing is stored: a reload resets it.
  */
-export function ActivityBlockView({ activityId, content, answers }: Props) {
+export function ActivityBlockView({
+  activityId,
+  content,
+  translations,
+  answers,
+}: Props) {
   const { t } = useTranslation();
   const promptId = useId();
   const activity = useActivity(activityId);
@@ -58,7 +70,11 @@ export function ActivityBlockView({ activityId, content, answers }: Props) {
     <GroupBlockFrame className="my-6 space-y-3">
       {content.prompt && (
         <p id={promptId} className="font-medium">
-          {content.prompt}
+          <TranslatedText
+            translations={translations}
+            field="prompt"
+            original={content.prompt}
+          />
         </p>
       )}
       {answers && (
@@ -102,7 +118,17 @@ export function ActivityBlockView({ activityId, content, answers }: Props) {
           </p>
         )}
         {explanation && (
-          <p className="mt-1 text-muted-foreground">{explanation}</p>
+          <p className="mt-1 text-muted-foreground">
+            <TranslatedExplanation
+              translations={explanationTranslationsFor(
+                "explanationTranslations" in status
+                  ? status.explanationTranslations
+                  : undefined,
+                translations,
+              )}
+              original={explanation}
+            />
+          </p>
         )}
       </div>
     </GroupBlockFrame>

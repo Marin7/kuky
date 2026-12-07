@@ -1,3 +1,4 @@
+import type { ExplanationTranslations } from "@/lib/translations";
 import {
   createContext,
   useCallback,
@@ -14,7 +15,11 @@ export type MultiBlankStatus =
   | { kind: "idle" }
   | { kind: "checking" }
   | { kind: "wrong" }
-  | { kind: "correct"; explanation?: string };
+  | {
+      kind: "correct";
+      explanation?: string;
+      explanationTranslations?: ExplanationTranslations;
+    };
 
 interface BlankState {
   /** What was typed, by linked box id. */
@@ -111,7 +116,11 @@ export function MultiBlankProvider({ children }: { children: ReactNode }) {
         patch(id, {
           results,
           status: result.correct
-            ? { kind: "correct", explanation: result.explanation }
+            ? {
+                kind: "correct",
+                explanation: result.explanation,
+                explanationTranslations: result.explanationTranslations,
+              }
             : { kind: "wrong" },
         });
       } catch (e) {

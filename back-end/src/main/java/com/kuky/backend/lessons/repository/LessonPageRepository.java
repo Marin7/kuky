@@ -1,5 +1,8 @@
 package com.kuky.backend.lessons.repository;
 
+import com.fasterxml.jackson.core.JsonProcessingException;
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
 import com.kuky.backend.lessons.model.LessonPage;
 import org.springframework.jdbc.core.RowMapper;
 import org.springframework.jdbc.core.namedparam.MapSqlParameterSource;
@@ -32,7 +35,33 @@ public class LessonPageRepository {
             rs.getString("published_title"),
             rs.getString("published_description"),
             instantOrNull(rs.getObject("published_at", OffsetDateTime.class)),
-            rs.getBoolean("has_unpublished_changes"));
+            rs.getBoolean("has_unpublished_changes"),
+            readJson(rs.getString("translations")),
+            readJson(rs.getString("published_translations")));
+
+    private static final ObjectMapper JSON = new ObjectMapper();
+
+    private static JsonNode readJson(String json) {
+        if (json == null) {
+            return null;
+        }
+        try {
+            return JSON.readTree(json);
+        } catch (JsonProcessingException e) {
+            throw new IllegalStateException("Invalid translations JSON", e);
+        }
+    }
+
+    private static String writeJson(JsonNode node) {
+        if (node == null) {
+            return null;
+        }
+        try {
+            return JSON.writeValueAsString(node);
+        } catch (JsonProcessingException e) {
+            throw new IllegalStateException(e);
+        }
+    }
 
     private static java.time.Instant instantOrNull(OffsetDateTime t) {
         return t == null ? null : t.toInstant();
@@ -55,16 +84,16 @@ public class LessonPageRepository {
                 Map.of("id", pageId));
     }
 
-    /** Publishes the draft title/description (the blocks are copied separately). */
+    /** Publishes the draft title/description and their translations (the blocks are copied separately). */
     public void publishText(UUID id) {
         jdbc.update("UPDATE lesson_pages SET published_title = title, published_description = description, "
-                + "published_at = now(), has_unpublished_changes = false WHERE id = :id", Map.of("id", id));
+                + "published_translations = translations, published_at = now(), has_unpublished_changes = false WHERE id = :id", Map.of("id", id));
     }
 
-    /** Resets the draft title/description to the published ones (discard). */
+    /** Resets the draft title/description and their translations to the published ones (discard). */
     public void restoreText(UUID id) {
         jdbc.update("UPDATE lesson_pages SET title = published_title, description = published_description, "
-                + "has_unpublished_changes = false, updated_at = now() WHERE id = :id", Map.of("id", id));
+                + "translations = published_translations, has_unpublished_changes = false, updated_at = now() WHERE id = :id", Map.of("id", id));
     }
 
     public Optional<LessonPage> findById(UUID id) {
@@ -90,12 +119,14 @@ public class LessonPageRepository {
                 MAPPER);
     }
 
-    public void updateText(UUID id, String title, String description) {
-        jdbc.update("UPDATE lesson_pages SET title = :t, description = :d, updated_at = now() "
-                        + "WHERE id = :id",
+    /** Sets the draft title, description and their translations ({@code null} = none, spec 082). */
+    public void updateText(UUID id, String title, String description, JsonNode translations) {
+        jdbc.update("UPDATE lesson_pages SET title = :t, description = :d, "
+                        + "translations = CAST(:tr AS jsonb), updated_at = now() WHERE id = :id",
                 new MapSqlParameterSource()
                         .addValue("t", title)
                         .addValue("d", description)
+                        .addValue("tr", writeJson(translations))
                         .addValue("id", id));
     }
 

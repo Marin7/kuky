@@ -1,3 +1,4 @@
+import type { ExplanationTranslations } from "@/lib/translations";
 import {
   createContext,
   useCallback,
@@ -17,7 +18,12 @@ export type ActivityStatus =
   | { kind: "idle" }
   | { kind: "checking"; id: string }
   | { kind: "wrong"; id: string }
-  | { kind: "correct"; id: string; explanation?: string };
+  | {
+      kind: "correct";
+      id: string;
+      explanation?: string;
+      explanationTranslations?: ExplanationTranslations;
+    };
 
 interface ActivityState {
   status: ActivityStatus;
@@ -70,7 +76,12 @@ export function ActivityProvider({
         const result = await check(activityId, buttonId);
         set({
           status: result.correct
-            ? { kind: "correct", id: buttonId, explanation: result.explanation }
+            ? {
+                kind: "correct",
+                id: buttonId,
+                explanation: result.explanation,
+                explanationTranslations: result.explanationTranslations,
+              }
             : { kind: "wrong", id: buttonId },
           failed: false,
         });

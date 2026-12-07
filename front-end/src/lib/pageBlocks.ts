@@ -4,6 +4,7 @@
 // receives blocks inside GET /lessons/{id}; the admin calls are teacher-only (/api/v1/admin/**).
 import { API_ORIGIN } from "@/lib/api";
 import type { ApiError } from "@/lib/lessons";
+import type { ExplanationTranslations, Translations } from "@/lib/translations";
 
 const API_BASE = `${API_ORIGIN}/api/v1`;
 
@@ -32,6 +33,8 @@ export const IMAGE_TEXT_MAX_LENGTH = 200;
 
 export interface TextBlock {
   id: string;
+  /** Spec 082: optional Romanian/English texts (public: never an activity's explanation). */
+  translations?: Translations | null;
   type: "TEXT";
   /** 1-based row; blocks sharing a row sit side by side, in array order. */
   row: number;
@@ -196,6 +199,8 @@ export function isFlipCardComplete(content: FlipCardContent): boolean {
 
 export interface FlipCardBlock {
   id: string;
+  /** Spec 082: optional Romanian/English texts (public: never an activity's explanation). */
+  translations?: Translations | null;
   type: "FLIP_CARD";
   row: number;
   content: FlipCardContent;
@@ -239,6 +244,8 @@ export const DEFAULT_ACTIVITY: ActivityContent = {
 
 export interface ActivityBlock {
   id: string;
+  /** Spec 082: optional Romanian/English texts (public: never an activity's explanation). */
+  translations?: Translations | null;
   type: "ACTIVITY";
   row: number;
   content: ActivityPublicContent;
@@ -313,6 +320,8 @@ export function fillAnswerMissing(
 
 export interface FillAnswerBlock {
   id: string;
+  /** Spec 082: optional Romanian/English texts (public: never an activity's explanation). */
+  translations?: Translations | null;
   type: "FILL_ANSWER";
   row: number;
   content: FillAnswerPublicContent;
@@ -366,6 +375,8 @@ export const DEFAULT_LINKED_DRAG_DROP: LinkedDragDropContent = {
 
 export interface LinkedDragDropBlock {
   id: string;
+  /** Spec 082: optional Romanian/English texts (public: never an activity's explanation). */
+  translations?: Translations | null;
   type: "DRAG_DROP_LINKED";
   row: number;
   content: LinkedDragDropPublicContent;
@@ -434,6 +445,8 @@ export const DEFAULT_MULTI_BLANK: MultiBlankContent = {
 
 export interface MultiBlankBlock {
   id: string;
+  /** Spec 082: optional Romanian/English texts (public: never an activity's explanation). */
+  translations?: Translations | null;
   type: "MULTI_BLANK";
   row: number;
   content: MultiBlankPublicContent;
@@ -498,6 +511,8 @@ export const DEFAULT_MATCHING: MatchingContent = {
 
 export interface MatchingBlock {
   id: string;
+  /** Spec 082: optional Romanian/English texts (public: never an activity's explanation). */
+  translations?: Translations | null;
   type: "MATCHING";
   row: number;
   content: MatchingPublicContent;
@@ -729,6 +744,8 @@ export interface ActivityAnswerResult {
   correct: boolean;
   /** Present only for a correct answer, and only when the teacher wrote one. */
   explanation?: string;
+  /** Spec 082: translated explanations, only alongside `explanation`. */
+  explanationTranslations?: ExplanationTranslations;
 }
 
 /**
@@ -792,6 +809,8 @@ export const checkFillAnswer = (blockId: string, answer: string) =>
 export interface FillAnswerReveal {
   answer: string;
   explanation?: string;
+  /** Spec 082: translated explanations, only alongside `explanation`. */
+  explanationTranslations?: ExplanationTranslations;
 }
 
 /** The solution (first accepted answer + explanation) of a fill-in activity. */
@@ -966,6 +985,8 @@ export interface MultiBlankResult {
   results: boolean[];
   /** Present only when every box is right and the teacher wrote one. */
   explanation?: string;
+  /** Spec 082: translated explanations, only alongside `explanation`. */
+  explanationTranslations?: ExplanationTranslations;
 }
 
 /** Asks the server which of the typed answers (one per linked box, in order) are right. */
@@ -1027,12 +1048,16 @@ export interface MatchingResult {
   results: boolean[];
   /** Present only when every pair is right and the teacher wrote one. */
   explanation?: string;
+  /** Spec 082: translated explanations, only alongside `explanation`. */
+  explanationTranslations?: ExplanationTranslations;
 }
 
 export interface MatchingReveal {
   /** The correct right item per left item, in `leftIds` order. */
   pairs: string[];
   explanation?: string;
+  /** Spec 082: translated explanations, only alongside `explanation`. */
+  explanationTranslations?: ExplanationTranslations;
 }
 
 /** Asks the server which pairs (right item id or null per left item, in order) are right. */

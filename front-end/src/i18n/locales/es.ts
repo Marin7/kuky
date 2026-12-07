@@ -1294,6 +1294,8 @@ export const esDict = {
   },
   lessonView: {
     closeLesson: "Cerrar la lección",
+    textLanguage: "Idioma del texto: {{name}}",
+    textLanguageMenu: "Idioma del texto",
     audio: {
       hasAudio: ", con audio",
       failed: "No se pudo reproducir el audio",
@@ -1386,6 +1388,18 @@ export const esDict = {
     imageAlt: "Vista previa de {{name}}",
   },
   pageBlocks: {
+    translations: {
+      title: "Traducciones",
+      ro: "Rumano",
+      en: "Inglés",
+      fieldLabel: "{{field}} en {{language}}",
+      needsOriginal: "Escribe primero el texto en español.",
+      willRemove:
+        "Se eliminarán las traducciones de este texto al guardar, porque el texto en español está vacío.",
+      badge: "Traducciones: {{languages}}",
+      promptField: "Instrucción",
+      explanationField: "Explicación",
+    },
     editorTitle: "Editor de página",
     titleLabel: "Título",
     descriptionLabel: "Descripción breve (opcional)",

@@ -1246,6 +1246,8 @@ export const enDict = {
   },
   lessonView: {
     closeLesson: "Close the lesson",
+    textLanguage: "Text language: {{name}}",
+    textLanguageMenu: "Text language",
     audio: {
       hasAudio: ", with audio",
       failed: "The audio could not be played",
@@ -1338,6 +1340,18 @@ export const enDict = {
     imageAlt: "Preview of {{name}}",
   },
   pageBlocks: {
+    translations: {
+      title: "Translations",
+      ro: "Romanian",
+      en: "English",
+      fieldLabel: "{{field}} in {{language}}",
+      needsOriginal: "Write the Spanish text first.",
+      willRemove:
+        "This text's translations will be removed on save, because the Spanish text is empty.",
+      badge: "Translations: {{languages}}",
+      promptField: "Instruction",
+      explanationField: "Explanation",
+    },
     editorTitle: "Page editor",
     titleLabel: "Title",
     descriptionLabel: "Short description (optional)",

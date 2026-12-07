@@ -1,3 +1,4 @@
+import type { ExplanationTranslations } from "@/lib/translations";
 import {
   createContext,
   useCallback,
@@ -36,7 +37,11 @@ export type LinkedStatus =
   | { kind: "idle" }
   | { kind: "checking" }
   | { kind: "wrong" }
-  | { kind: "correct"; explanation?: string };
+  | {
+      kind: "correct";
+      explanation?: string;
+      explanationTranslations?: ExplanationTranslations;
+    };
 
 interface Arrangement {
   placements: DragDropPlacements;
@@ -198,7 +203,11 @@ export function LinkedDragDropProvider({
       const result = await check(arr.placements);
       patch(activityId, {
         status: result.correct
-          ? { kind: "correct", explanation: result.explanation }
+          ? {
+              kind: "correct",
+              explanation: result.explanation,
+              explanationTranslations: result.explanationTranslations,
+            }
           : { kind: "wrong" },
         failed: false,
       });

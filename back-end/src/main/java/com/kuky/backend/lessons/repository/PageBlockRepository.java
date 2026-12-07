@@ -55,7 +55,8 @@ public class PageBlockRepository {
             rs.getObject("back_image_id", UUID.class),
             (Integer) rs.getObject("back_image_version"),
             rs.getObject("audio_id", UUID.class),
-            (Integer) rs.getObject("audio_version"));
+            (Integer) rs.getObject("audio_version"),
+            readNullableJson(rs.getString("translations")));
 
     /** Every block of the page's draft: top-level ones first (in order), then children by group and position. */
     public List<PageBlock> findByPage(UUID pageId) {
@@ -97,7 +98,7 @@ public class PageBlockRepository {
     }
 
     private static final String BLOCK_COLUMNS = "id, lesson_page_id, parent_block_id, type, content, image_id, "
-            + "front_image_id, back_image_id, audio_id, display_order, row_index, created_at, updated_at";
+            + "front_image_id, back_image_id, audio_id, translations, display_order, row_index, created_at, updated_at";
 
     /**
      * Replaces the page's published blocks with a copy of its draft blocks, ids kept (spec 079).
@@ -194,6 +195,18 @@ public class PageBlockRepository {
                 new MapSqlParameterSource().addValue("a", audioId).addValue("id", id));
     }
 
+    /**
+     * Sets (or, with null, removes) the block's translations (spec 082). Only the teacher's create/update
+     * calls this: {@link #updateContent} (shared with the activity cleanups) never writes translations.
+     */
+    public void setTranslations(UUID id, JsonNode translations) {
+        jdbc.update("UPDATE lesson_page_blocks SET translations = CAST(:t AS jsonb), updated_at = now() "
+                        + "WHERE id = :id",
+                new MapSqlParameterSource().addValue("t", translations == null ? null : writeJson(translations))
+                        .addValue("id", id));
+    }
+
+    /** Rewrites the block's content only; never its translations (spec 082). */
     public void updateContent(UUID id, JsonNode content) {
         jdbc.update("UPDATE lesson_page_blocks SET content = CAST(:c AS jsonb), "
                         + "updated_at = now() WHERE id = :id",
@@ -217,6 +230,10 @@ public class PageBlockRepository {
         } catch (JsonProcessingException e) {
             throw new IllegalStateException("Stored block content is not valid JSON", e);
         }
+    }
+
+    private static JsonNode readNullableJson(String json) {
+        return json == null ? null : readJson(json);
     }
 
     private static String writeJson(JsonNode node) {

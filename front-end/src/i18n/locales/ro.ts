@@ -1289,6 +1289,8 @@ export const roDict = {
   },
   lessonView: {
     closeLesson: "Închide lecția",
+    textLanguage: "Limba textului: {{name}}",
+    textLanguageMenu: "Limba textului",
     audio: {
       hasAudio: ", cu audio",
       failed: "Audio-ul nu a putut fi redat",
@@ -1382,6 +1384,18 @@ export const roDict = {
     imageAlt: "Previzualizare {{name}}",
   },
   pageBlocks: {
+    translations: {
+      title: "Traduceri",
+      ro: "Română",
+      en: "Engleză",
+      fieldLabel: "{{field}} în {{language}}",
+      needsOriginal: "Scrie mai întâi textul în spaniolă.",
+      willRemove:
+        "Traducerile acestui text vor fi șterse la salvare, pentru că textul în spaniolă este gol.",
+      badge: "Traduceri: {{languages}}",
+      promptField: "Instrucțiune",
+      explanationField: "Explicație",
+    },
     editorTitle: "Editor de pagină",
     titleLabel: "Titlu",
     descriptionLabel: "Scurtă descriere (opțional)",

@@ -1,3 +1,8 @@
+import { TranslatedExplanation, TranslatedText } from "./TranslatedText";
+import {
+  explanationTranslationsFor,
+  type Translations,
+} from "@/lib/translations";
 import { useTranslation } from "react-i18next";
 import {
   linkedDragDropChecker,
@@ -19,9 +24,12 @@ import { useReportActivityDone } from "./PageCompletionContext";
 export function LinkedDragDropBlockView({
   activityId,
   content,
+  translations,
 }: {
   activityId: string;
   content: LinkedDragDropPublicContent;
+  /** Spec 082: prompt (and, in the builder, explanation) translations. */
+  translations?: Translations | null;
 }) {
   const { t } = useTranslation();
   const activity = useLinkedActivity(
@@ -51,7 +59,15 @@ export function LinkedDragDropBlockView({
 
   return (
     <GroupBlockFrame className="my-6 space-y-3">
-      {content.prompt && <p className="font-medium">{content.prompt}</p>}
+      {content.prompt && (
+        <p className="font-medium">
+          <TranslatedText
+            translations={translations}
+            field="prompt"
+            original={content.prompt}
+          />
+        </p>
+      )}
       <p className="text-sm text-muted-foreground">
         {t("pageBlocks.linkedDragDropHelp")}
       </p>
@@ -87,7 +103,17 @@ export function LinkedDragDropBlockView({
           </p>
         )}
         {explanation && (
-          <p className="mt-1 text-muted-foreground">{explanation}</p>
+          <p className="mt-1 text-muted-foreground">
+            <TranslatedExplanation
+              translations={explanationTranslationsFor(
+                "explanationTranslations" in status
+                  ? status.explanationTranslations
+                  : undefined,
+                translations,
+              )}
+              original={explanation}
+            />
+          </p>
         )}
       </div>
     </GroupBlockFrame>

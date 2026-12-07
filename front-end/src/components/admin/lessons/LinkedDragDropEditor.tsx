@@ -1,3 +1,10 @@
+import { TranslationFields } from "./TranslationFields";
+import {
+  sameTranslations,
+  translationsToSave,
+  type Translations,
+  type WithTranslations,
+} from "@/lib/translations";
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import {
@@ -16,13 +23,15 @@ import { Textarea } from "@/components/ui/textarea";
 interface Props {
   activityId: string;
   initial: LinkedDragDropContent;
+  /** Spec 082: the activity's saved instruction and explanation translations. */
+  initialTranslations?: Translations | null;
   /** Every button of the page: the pool the items come from. */
   buttons: LinkableBlock[];
   /** Every text box of the page: the pool the targets come from. */
   textInputs: LinkableBlock[];
   saving: boolean;
   error: string | null;
-  onSave: (value: LinkedDragDropContent) => void;
+  onSave: (value: WithTranslations<LinkedDragDropContent>) => void;
   onCancel: () => void;
   onDirtyChange: (dirty: boolean) => void;
 }
@@ -39,6 +48,7 @@ const targetsKey = (targets: LinkedDragDropTarget[]) =>
 export function LinkedDragDropEditor({
   activityId,
   initial,
+  initialTranslations,
   buttons,
   textInputs,
   saving,
@@ -50,10 +60,14 @@ export function LinkedDragDropEditor({
   const { t } = useTranslation();
   const [prompt, setPrompt] = useState(initial.prompt);
   const [explanation, setExplanation] = useState(initial.explanation);
+  const [translations, setTranslations] = useState<Translations | undefined>(
+    initialTranslations ?? undefined,
+  );
   const [itemIds, setItemIds] = useState(initial.itemIds);
   const [targets, setTargets] = useState(initial.targets);
 
   const dirty =
+    !sameTranslations(translations, initialTranslations) ||
     prompt !== initial.prompt ||
     explanation !== initial.explanation ||
     itemIds.join(",") !== initial.itemIds.join(",") ||
@@ -133,6 +147,15 @@ export function LinkedDragDropEditor({
             max: LINKED_DRAG_DROP_PROMPT_MAX_LENGTH,
           })}
         </p>
+        <TranslationFields
+          kind="plain"
+          field="prompt"
+          label={t("pageBlocks.translations.promptField")}
+          original={prompt}
+          translations={translations}
+          onChange={setTranslations}
+          maxLength={LINKED_DRAG_DROP_PROMPT_MAX_LENGTH}
+        />
       </div>
       <div className="space-y-1.5">
         <Label htmlFor="linked-drag-explanation">
@@ -152,6 +175,15 @@ export function LinkedDragDropEditor({
             max: LINKED_DRAG_DROP_EXPLANATION_MAX_LENGTH,
           })}
         </p>
+        <TranslationFields
+          kind="multiline"
+          field="explanation"
+          label={t("pageBlocks.translations.explanationField")}
+          original={explanation}
+          translations={translations}
+          onChange={setTranslations}
+          maxLength={LINKED_DRAG_DROP_EXPLANATION_MAX_LENGTH}
+        />
       </div>
 
       <LinkedBlocksPicker
@@ -227,7 +259,18 @@ export function LinkedDragDropEditor({
       <div className="flex gap-2">
         <Button
           disabled={saving}
-          onClick={() => onSave({ prompt, explanation, itemIds, targets })}
+          onClick={() =>
+            onSave({
+              translations: translationsToSave(translations, {
+                prompt,
+                explanation,
+              }),
+              prompt,
+              explanation,
+              itemIds,
+              targets,
+            })
+          }
         >
           {saving ? t("pageBlocks.saving") : t("pageBlocks.save")}
         </Button>
