@@ -9,6 +9,9 @@ import {
   type LessonPagePreview,
 } from "@/lib/lessonPages";
 import { BlockRenderer } from "@/components/lessons/BlockRenderer";
+import { PageAudioProvider } from "@/components/lessons/PageAudioContext";
+import { AudioMuteToggle } from "@/components/lessons/AudioMuteToggle";
+import { pageHasAudio } from "@/lib/pageAudio";
 
 export const Route = createFileRoute("/panel_/vista-previa/$pageId")({
   head: () => ({
@@ -94,10 +97,13 @@ function PagePreviewRoute() {
         </p>
       )}
       {state === "ready" && preview && (
-        <>
-          <h1 className="mt-8 font-display text-3xl font-semibold break-words md:text-4xl">
-            {preview.lessonTitle}
-          </h1>
+        <PageAudioProvider>
+          <div className="mt-8 flex items-start gap-3">
+            <h1 className="flex-1 font-display text-3xl font-semibold break-words md:text-4xl">
+              {preview.lessonTitle}
+            </h1>
+            {pageHasAudio(preview.blocks) && <AudioMuteToggle />}
+          </div>
           <section className="mt-6 rounded-lg border bg-card p-6">
             <h2 className="font-display text-2xl font-semibold break-words">
               {preview.title}
@@ -109,7 +115,7 @@ function PagePreviewRoute() {
             )}
             <BlockRenderer blocks={preview.blocks} localChecks />
           </section>
-        </>
+        </PageAudioProvider>
       )}
     </div>
   );

@@ -78,6 +78,10 @@ export interface ButtonBlockContent {
   label: string;
   color: ButtonColor;
   size: ButtonSize;
+  /** Spec 081: the library clip the button plays (sent on save; null/absent = none). */
+  audioId?: string | null;
+  /** Spec 081: the clip's version, in responses only (part of the playback URL). */
+  audioVersion?: number;
 }
 
 export const DEFAULT_BUTTON: ButtonBlockContent = {
@@ -165,6 +169,10 @@ export interface FlipCardContent {
   back: FlipCardBack;
   color: ButtonColor;
   size: ButtonSize;
+  /** Spec 081: the library clip played on every turn (sent on save; null/absent = none). */
+  audioId?: string | null;
+  /** Spec 081: the clip's version, in responses only (part of the playback URL). */
+  audioVersion?: number;
 }
 
 export const DEFAULT_FLIP_CARD: FlipCardContent = {

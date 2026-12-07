@@ -10,6 +10,10 @@ import { ButtonBlockView } from "@/components/lessons/ButtonBlockView";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import {
+  AudioAttachmentField,
+  type AttachedAudio,
+} from "./AudioAttachmentField";
 import { ColorSizePicker } from "./ColorSizePicker";
 
 interface Props {
@@ -21,7 +25,7 @@ interface Props {
   onDirtyChange: (dirty: boolean) => void;
 }
 
-/** Edits a button block's label, color and size with a live preview. */
+/** Edits a button block's label, color, size and optional clip (spec 081) with a live preview. */
 export function ButtonBlockEditor({
   initial,
   saving,
@@ -35,9 +39,16 @@ export function ButtonBlockEditor({
   const [color, setColor] = useState<ButtonColor>(initial.color);
   const [size, setSize] = useState<ButtonSize>(initial.size);
   const [labelError, setLabelError] = useState(false);
+  const [audio, setAudio] = useState<AttachedAudio>({
+    audioId: initial.audioId ?? null,
+    audioVersion: initial.audioVersion,
+  });
 
   const dirty =
-    label !== initial.label || color !== initial.color || size !== initial.size;
+    label !== initial.label ||
+    color !== initial.color ||
+    size !== initial.size ||
+    audio.audioId !== (initial.audioId ?? null);
 
   useEffect(() => {
     onDirtyChange(dirty);
@@ -50,7 +61,7 @@ export function ButtonBlockEditor({
       return;
     }
     setLabelError(false);
-    onSave({ label, color, size });
+    onSave({ label, color, size, audioId: audio.audioId });
   };
 
   return (
@@ -85,10 +96,25 @@ export function ButtonBlockEditor({
         sizeLabel={t("pageBlocks.buttonSizeLabel")}
       />
 
+      <AudioAttachmentField
+        value={audio}
+        onChange={setAudio}
+        hint={t("lessonAudio.buttonHint")}
+      />
+
       <div>
         <p className="text-sm font-medium">{t("pageBlocks.buttonPreview")}</p>
         <div className="rounded-md border bg-background px-4">
-          <ButtonBlockView content={{ label: label || " ", color, size }} />
+          <ButtonBlockView
+            blockId="preview"
+            content={{
+              label: label || " ",
+              color,
+              size,
+              audioId: audio.audioId,
+              audioVersion: audio.audioVersion,
+            }}
+          />
         </div>
       </div>
 

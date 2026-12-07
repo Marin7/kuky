@@ -106,6 +106,11 @@ public class LessonImageService {
     }
 
     static String sanitizeName(String original) {
+        return sanitizeName(original, "imagen");
+    }
+
+    /** The uploaded file name without any path or control characters, ≤ 255; {@code fallback} when empty. */
+    static String sanitizeName(String original, String fallback) {
         String name = original == null ? "" : original;
         name = name.substring(Math.max(name.lastIndexOf('/'), name.lastIndexOf('\\')) + 1);
         StringBuilder sb = new StringBuilder();
@@ -114,7 +119,7 @@ public class LessonImageService {
             if (!Character.isISOControl(c)) sb.append(c);
         }
         String clean = sb.toString().trim();
-        if (clean.isEmpty()) clean = "imagen";
+        if (clean.isEmpty()) clean = fallback;
         return clean.length() > 255 ? clean.substring(0, 255) : clean;
     }
 

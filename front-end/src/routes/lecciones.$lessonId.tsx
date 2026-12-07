@@ -19,6 +19,9 @@ import { CompletedBadge } from "@/components/lessons/CompletedBadge";
 import { ContinueBar } from "@/components/lessons/ContinueBar";
 import { PageNumberButton } from "@/components/lessons/PageNumberButton";
 import { SignInToSaveNote } from "@/components/lessons/SignInToSaveNote";
+import { AudioMuteToggle } from "@/components/lessons/AudioMuteToggle";
+import { PageAudioProvider } from "@/components/lessons/PageAudioContext";
+import { pageHasAudio } from "@/lib/pageAudio";
 import {
   PageCompletionProvider,
   useDoneActivityIds,
@@ -142,153 +145,166 @@ function LeccionPage() {
       </Button>
     ) : null;
 
+  const hasAudio = !!page && pageHasAudio(page.blocks ?? []);
+
   return (
-    // Full page, built to fit a laptop screen: a compact top, the page card only as tall as its
-    // content, and the navigation bar stuck to the bottom when the page does need to scroll.
-    <div className="mx-auto w-full max-w-4xl px-4 pt-3 sm:px-6">
-      <div className="flex items-start gap-3">
-        {state === "ready" && data && (
-          <h1 className="flex min-w-0 flex-wrap items-center gap-3 font-display text-xl font-semibold break-words md:text-2xl">
-            {data.lesson.title}
-            <LessonKindBadge kind={data.lesson.kind} />
-            {isTheory && pageCompleted && <CompletedBadge />}
-          </h1>
-        )}
-        {/* Closing the lesson goes back to its unit (or the courses while it has not loaded). */}
-        <Link
-          {...(state === "ready" && data
-            ? {
-                to: "/unidades/$unitId",
-                params: { unitId: data.lesson.unitId },
-              }
-            : { to: "/cursos" })}
-          aria-label={t("lessonView.closeLesson")}
-          title={t("lessonView.closeLesson")}
-          className="ml-auto inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-accent hover:text-foreground focus-visible:ring-1 focus-visible:ring-ring focus-visible:outline-none"
-        >
-          <X className="h-5 w-5" aria-hidden="true" />
-        </Link>
-      </div>
-
-      {state === "loading" && (
-        <p className="mt-8 animate-pulse text-sm text-muted-foreground">
-          {t("common.loading")}
-        </p>
-      )}
-      {state === "notFound" && (
-        <p className="mt-8 text-muted-foreground">{t("lessonView.notFound")}</p>
-      )}
-      {state === "error" && (
-        <p className="mt-8 text-sm text-destructive">
-          {t("lessonView.loadError")}
-        </p>
-      )}
-      {state === "ready" && data && (
-        <>
-          {isTheory && data.lesson.description && (
-            <p className="mt-3 whitespace-pre-line text-muted-foreground break-words">
-              {data.lesson.description}
-            </p>
+    // Spec 081: one audio player per shown page, keyed by it, so changing page (or coming back, or
+    // reloading) stops any clip and starts unmuted. It wraps the title line too, for the mute toggle.
+    <PageAudioProvider key={page?.id ?? "none"}>
+      {/* Full page, built to fit a laptop screen: a compact top, the page card only as tall as its
+        content, and the navigation bar stuck to the bottom when the page does need to scroll. */}
+      <div className="mx-auto w-full max-w-4xl px-4 pt-3 sm:px-6">
+        <div className="flex items-start gap-3">
+          {state === "ready" && data && (
+            <h1 className="flex min-w-0 flex-wrap items-center gap-3 font-display text-xl font-semibold break-words md:text-2xl">
+              {data.lesson.title}
+              <LessonKindBadge kind={data.lesson.kind} />
+              {isTheory && pageCompleted && <CompletedBadge />}
+            </h1>
           )}
-
-          {total === 0 && (
-            <p className="mt-6 text-muted-foreground">
-              {t("lessonView.empty")}
-            </p>
-          )}
-
-          {!isTheory && total > 1 && (
-            <nav
-              aria-label={t("lessonView.pagesNav")}
-              className="mt-2 flex flex-wrap gap-1.5"
+          <div className="ml-auto flex shrink-0 items-center gap-1">
+            {hasAudio && <AudioMuteToggle />}
+            {/* Closing the lesson goes back to its unit (or the courses while it has not loaded). */}
+            <Link
+              {...(state === "ready" && data
+                ? {
+                    to: "/unidades/$unitId",
+                    params: { unitId: data.lesson.unitId },
+                  }
+                : { to: "/cursos" })}
+              aria-label={t("lessonView.closeLesson")}
+              title={t("lessonView.closeLesson")}
+              className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-accent hover:text-foreground focus-visible:ring-1 focus-visible:ring-ring focus-visible:outline-none"
             >
-              {data.pages.map((p, i) => (
-                <PageNumberButton
-                  key={p.id}
-                  n={i + 1}
-                  active={i + 1 === current}
-                  completed={completedIds.has(p.id)}
-                  onClick={() => goTo(i + 1)}
-                />
-              ))}
-            </nav>
-          )}
+              <X className="h-5 w-5" aria-hidden="true" />
+            </Link>
+          </div>
+        </div>
 
-          {page && (
-            // Keyed by page: every page change (including coming back) remounts the activities,
-            // so they always start fresh and "Continuar" is gated again (spec 078).
-            <PageCompletionProvider key={page.id}>
-              {isTheory ? (
-                <section className="mt-4" aria-label={data.lesson.title}>
-                  {(page.blocks ?? []).length === 0 ? (
-                    <p className="text-muted-foreground">
-                      {t("lessonView.empty")}
-                    </p>
-                  ) : (
+        {state === "loading" && (
+          <p className="mt-8 animate-pulse text-sm text-muted-foreground">
+            {t("common.loading")}
+          </p>
+        )}
+        {state === "notFound" && (
+          <p className="mt-8 text-muted-foreground">
+            {t("lessonView.notFound")}
+          </p>
+        )}
+        {state === "error" && (
+          <p className="mt-8 text-sm text-destructive">
+            {t("lessonView.loadError")}
+          </p>
+        )}
+        {state === "ready" && data && (
+          <>
+            {isTheory && data.lesson.description && (
+              <p className="mt-3 whitespace-pre-line text-muted-foreground break-words">
+                {data.lesson.description}
+              </p>
+            )}
+
+            {total === 0 && (
+              <p className="mt-6 text-muted-foreground">
+                {t("lessonView.empty")}
+              </p>
+            )}
+
+            {!isTheory && total > 1 && (
+              <nav
+                aria-label={t("lessonView.pagesNav")}
+                className="mt-2 flex flex-wrap gap-1.5"
+              >
+                {data.pages.map((p, i) => (
+                  <PageNumberButton
+                    key={p.id}
+                    n={i + 1}
+                    active={i + 1 === current}
+                    completed={completedIds.has(p.id)}
+                    onClick={() => goTo(i + 1)}
+                  />
+                ))}
+              </nav>
+            )}
+
+            {page && (
+              // Keyed by page: every page change (including coming back) remounts the activities,
+              // so they always start fresh and "Continuar" is gated again (spec 078).
+              <PageCompletionProvider key={page.id}>
+                {isTheory ? (
+                  <section className="mt-4" aria-label={data.lesson.title}>
+                    {(page.blocks ?? []).length === 0 ? (
+                      <p className="text-muted-foreground">
+                        {t("lessonView.empty")}
+                      </p>
+                    ) : (
+                      <BlockRenderer blocks={page.blocks ?? []} />
+                    )}
+                  </section>
+                ) : (
+                  <section
+                    className="mt-3 rounded-lg border bg-card p-5"
+                    aria-live="polite"
+                  >
+                    <h2 className="flex flex-wrap items-center gap-3 font-display text-xl font-semibold break-words md:text-2xl">
+                      {page.title}
+                      {pageCompleted && <CompletedBadge />}
+                    </h2>
+                    {page.description && (
+                      <p className="mt-3 whitespace-pre-line text-muted-foreground break-words">
+                        {page.description}
+                      </p>
+                    )}
                     <BlockRenderer blocks={page.blocks ?? []} />
-                  )}
-                </section>
-              ) : (
-                <section
-                  className="mt-3 rounded-lg border bg-card p-5"
-                  aria-live="polite"
-                >
-                  <h2 className="flex flex-wrap items-center gap-3 font-display text-xl font-semibold break-words md:text-2xl">
-                    {page.title}
-                    {pageCompleted && <CompletedBadge />}
-                  </h2>
-                  {page.description && (
-                    <p className="mt-3 whitespace-pre-line text-muted-foreground break-words">
-                      {page.description}
-                    </p>
-                  )}
-                  <BlockRenderer blocks={page.blocks ?? []} />
-                </section>
-              )}
+                  </section>
+                )}
 
-              {signedIn === "signedIn" && (
-                <BottomBar>
-                  <div className="flex items-center gap-3">
-                    {prevButton && <div className="shrink-0">{prevButton}</div>}
-                    <div className="min-w-0 flex-1">
-                      <PageContinueBar
-                        page={page}
-                        onContinue={() => continueFrom(page)}
-                      />
-                    </div>
-                  </div>
-                </BottomBar>
-              )}
-            </PageCompletionProvider>
-          )}
-
-          {signedIn === "unknown" && prevButton && (
-            <BottomBar>{prevButton}</BottomBar>
-          )}
-
-          {signedIn === "signedOut" && (
-            <>
-              {!isTheory && total > 1 && (
-                <BottomBar>
-                  <div className="flex items-center justify-between gap-3">
-                    <div className="min-w-24">{prevButton}</div>
-                    <div className="flex min-w-24 justify-end">
-                      {current < total && (
-                        <Button onClick={() => goTo(current + 1)}>
-                          {t("lessonView.next")}
-                          <ChevronRight className="ml-1 h-4 w-4" />
-                        </Button>
+                {signedIn === "signedIn" && (
+                  <BottomBar>
+                    <div className="flex items-center gap-3">
+                      {prevButton && (
+                        <div className="shrink-0">{prevButton}</div>
                       )}
+                      <div className="min-w-0 flex-1">
+                        <PageContinueBar
+                          page={page}
+                          onContinue={() => continueFrom(page)}
+                        />
+                      </div>
                     </div>
-                  </div>
-                </BottomBar>
-              )}
-              {total > 0 && <SignInToSaveNote />}
-            </>
-          )}
-        </>
-      )}
-    </div>
+                  </BottomBar>
+                )}
+              </PageCompletionProvider>
+            )}
+
+            {signedIn === "unknown" && prevButton && (
+              <BottomBar>{prevButton}</BottomBar>
+            )}
+
+            {signedIn === "signedOut" && (
+              <>
+                {!isTheory && total > 1 && (
+                  <BottomBar>
+                    <div className="flex items-center justify-between gap-3">
+                      <div className="min-w-24">{prevButton}</div>
+                      <div className="flex min-w-24 justify-end">
+                        {current < total && (
+                          <Button onClick={() => goTo(current + 1)}>
+                            {t("lessonView.next")}
+                            <ChevronRight className="ml-1 h-4 w-4" />
+                          </Button>
+                        )}
+                      </div>
+                    </div>
+                  </BottomBar>
+                )}
+                {total > 0 && <SignInToSaveNote />}
+              </>
+            )}
+          </>
+        )}
+      </div>
+    </PageAudioProvider>
   );
 }
 

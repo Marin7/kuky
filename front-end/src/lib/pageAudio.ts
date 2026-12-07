@@ -1,0 +1,18 @@
+// Spec 081: whether a page shows its mute control. Works on the blocks a visitor actually gets (the
+// published version, incomplete flip cards already left out), so audio on hidden blocks shows nothing.
+import type { PageBlock } from "@/lib/pageBlocks";
+
+function blockHasAudio(block: PageBlock): boolean {
+  if (block.type !== "BUTTON" && block.type !== "FLIP_CARD") return false;
+  const id = block.content.audioId;
+  return typeof id === "string" && id !== "";
+}
+
+/** True when a top-level block, or a child of a group, is a button or flip card with a clip. */
+export function pageHasAudio(blocks: readonly PageBlock[]): boolean {
+  return blocks.some(
+    (block) =>
+      blockHasAudio(block) ||
+      (block.type === "GROUP" && (block.children ?? []).some(blockHasAudio)),
+  );
+}

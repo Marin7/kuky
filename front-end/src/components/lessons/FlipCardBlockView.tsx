@@ -7,8 +7,10 @@ import {
   type FlipCardContent,
   type FlipCardPicture,
 } from "@/lib/pageBlocks";
+import { AudioMark } from "./AudioMark";
 import { COLOR_CLASSES } from "./ButtonBlockView";
 import { FlipCardIcon } from "./FlipCardIcon";
+import { useBlockAudio } from "./PageAudioContext";
 import { useReportActivityDone } from "./PageCompletionContext";
 
 // Square cards: both sides share the size, so a row of cards looks even. Full class strings so
@@ -47,7 +49,8 @@ function Picture({ side }: { side: FlipCardPicture }) {
  * again to show its front. The first turn reports the card as done to the page's completion gate
  * (signed-in learners' Continuar); turning it back never undoes that. Outside a completion
  * provider (builder, signed-out pages, preview) nothing is reported. Nothing is stored: a reload or
- * a new visit starts on the front again. Unknown colour/size fall back to the defaults.
+ * a new visit starts on the front again. Unknown colour/size fall back to the defaults. A card with a
+ * clip (spec 081) plays it from the start on every turn, in either direction, inside a PageAudioProvider.
  */
 export function FlipCardBlockView({
   id,
@@ -60,6 +63,7 @@ export function FlipCardBlockView({
   const [showingBack, setShowingBack] = useState(false);
   const [turnedOnce, setTurnedOnce] = useState(false);
   useReportActivityDone(id, turnedOnce);
+  const audio = useBlockAudio(id, content);
 
   const size = SIZE_CLASSES[content.size]
     ? content.size
@@ -74,6 +78,7 @@ export function FlipCardBlockView({
   const backText = back.kind === "TEXT" ? back.text : back.alt;
 
   const turn = () => {
+    audio.play();
     setShowingBack((b) => !b);
     setTurnedOnce(true);
   };
@@ -84,7 +89,9 @@ export function FlipCardBlockView({
         type="button"
         onClick={turn}
         aria-pressed={showingBack}
-        aria-label={name}
+        aria-label={
+          audio.hasAudio ? name + t("lessonView.audio.hasAudio") : name
+        }
         title={t("lessonView.flipCard.hint")}
         className={`group relative max-w-full shrink-0 rounded-xl perspective-[1000px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 ${SIZE_CLASSES[size]}`}
       >
@@ -102,6 +109,13 @@ export function FlipCardBlockView({
               <FlipCardIcon icon={front.icon} className={ICON_CLASSES[size]} />
             ) : (
               <Picture side={front} />
+            )}
+            {audio.hasAudio && (
+              <AudioMark
+                playing={audio.playing}
+                failed={audio.failed}
+                className="absolute right-2 top-2"
+              />
             )}
             {front.label && (
               <span
@@ -124,6 +138,13 @@ export function FlipCardBlockView({
               </span>
             ) : (
               <Picture side={back} />
+            )}
+            {audio.hasAudio && (
+              <AudioMark
+                playing={audio.playing}
+                failed={audio.failed}
+                className="absolute right-2 top-2"
+              />
             )}
           </span>
         </span>

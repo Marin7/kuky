@@ -16,15 +16,29 @@ import java.util.UUID;
  * children are numbered by {@code displayOrder} inside their group and arranged in rows of 1..2 by {@code rowIndex}, like the top level.
  * FLIP_CARD blocks (spec 080) reference up to two library images, {@code frontImageId} and
  * {@code backImageId} (with their versions); their stored {@code content} never holds the ids.
+ * BUTTON and FLIP_CARD blocks may reference a library audio clip (spec 081, {@code audioId} and
+ * {@code audioVersion}); like the pictures, the id lives in a column, never in the stored {@code content}.
  */
 public record PageBlock(UUID id, UUID lessonPageId, String type, JsonNode content,
                         int displayOrder, Instant createdAt, Instant updatedAt,
                         UUID imageId, Integer imageVersion, int rowIndex,
                         UUID parentBlockId,
                         UUID frontImageId, Integer frontImageVersion,
-                        UUID backImageId, Integer backImageVersion) {
+                        UUID backImageId, Integer backImageVersion,
+                        UUID audioId, Integer audioVersion) {
 
     private static final ObjectMapper MAPPER = new ObjectMapper();
+
+    /** A block without audio. */
+    public PageBlock(UUID id, UUID lessonPageId, String type, JsonNode content,
+                     int displayOrder, Instant createdAt, Instant updatedAt,
+                     UUID imageId, Integer imageVersion, int rowIndex, UUID parentBlockId,
+                     UUID frontImageId, Integer frontImageVersion,
+                     UUID backImageId, Integer backImageVersion) {
+        this(id, lessonPageId, type, content, displayOrder, createdAt, updatedAt, imageId, imageVersion,
+                rowIndex, parentBlockId, frontImageId, frontImageVersion, backImageId, backImageVersion,
+                null, null);
+    }
 
     /** A block without flip-card images (every type but FLIP_CARD). */
     public PageBlock(UUID id, UUID lessonPageId, String type, JsonNode content,
@@ -52,11 +66,15 @@ public record PageBlock(UUID id, UUID lessonPageId, String type, JsonNode conten
 
     /**
      * Content as clients see it: IMAGE blocks add {@code imageId} and {@code version}; a FLIP_CARD
-     * adds them to each side whose kind is IMAGE.
+     * adds them to each side whose kind is IMAGE. A BUTTON or FLIP_CARD with a clip adds
+     * {@code audioId} and {@code audioVersion} (spec 081; not secret).
      */
     public JsonNode viewContent() {
         if ("FLIP_CARD".equals(type)) {
-            return flipCardView();
+            return withAudio(flipCardView());
+        }
+        if ("BUTTON".equals(type)) {
+            return withAudio(content);
         }
         if (!"IMAGE".equals(type) || imageId == null) {
             return content;
@@ -77,6 +95,16 @@ public record PageBlock(UUID id, UUID lessonPageId, String type, JsonNode conten
         withImage(node, "front", frontImageId, frontImageVersion);
         withImage(node, "back", backImageId, backImageVersion);
         return node;
+    }
+
+    private JsonNode withAudio(JsonNode node) {
+        if (audioId == null || !(node instanceof ObjectNode object)) {
+            return node;
+        }
+        ObjectNode copy = object == content ? object.deepCopy() : object;
+        copy.put("audioId", audioId.toString());
+        copy.put("audioVersion", audioVersion == null ? 1 : audioVersion);
+        return copy;
     }
 
     private static void withImage(ObjectNode card, String side, UUID id, Integer version) {

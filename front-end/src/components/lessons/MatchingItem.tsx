@@ -116,6 +116,7 @@ export function MatchingItem({
         <div className="flex justify-center py-1">
           <ButtonBlockView
             bare
+            blockId={blockId}
             content={block.content}
             pressed={item.selected}
             disabled={item.locked}

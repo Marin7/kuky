@@ -166,6 +166,7 @@ import { ImageLibraryDialog } from "./ImageLibraryDialog";
 import { TextBlockEditor } from "./TextBlockEditor";
 import { FlipCardBlockEditor } from "./FlipCardBlockEditor";
 import { FlipCardBlockCard } from "./FlipCardBlockCard";
+import { PageAudioProvider } from "@/components/lessons/PageAudioContext";
 
 const NEW = "new";
 
@@ -1403,277 +1404,285 @@ export function PageContentEditor({
     );
   };
 
+  // One audio player for the whole builder (spec 081): block cards, editors and the library share it.
   return (
-    <div className="space-y-4">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <p className="text-sm text-muted-foreground">
-          {t("pageBlocks.count", { count: totalBlocks, max: PAGE_BLOCK_MAX })}
-        </p>
-        <Button onClick={() => startNewText(null)} disabled={busy || atLimit}>
-          <Plus className="mr-2 h-4 w-4" />
-          {t("pageBlocks.addText")}
-        </Button>
-        <Button
-          variant="outline"
-          onClick={() => openLibrary(null)}
-          disabled={busy || atLimit}
-        >
-          <ImagePlus className="mr-2 h-4 w-4" />
-          {t("pageBlocks.addImage")}
-        </Button>
-        <Button
-          variant="outline"
-          onClick={() => void addFlipCard(null)}
-          disabled={busy || atLimit}
-        >
-          <RotateCw className="mr-2 h-4 w-4" />
-          {t("pageBlocks.addFlipCard")}
-        </Button>
-        {!isTheory && (
-          <>
-            <Button
-              variant="outline"
-              onClick={() => void addButton(null)}
-              disabled={busy || atLimit}
-            >
-              <MousePointerClick className="mr-2 h-4 w-4" />
-              {t("pageBlocks.addButton")}
-            </Button>
-            <Button
-              variant="outline"
-              onClick={() => void addTextInput(null)}
-              disabled={busy || atLimit}
-            >
-              <TextCursorInput className="mr-2 h-4 w-4" />
-              {t("pageBlocks.addTextInput")}
-            </Button>
-            <Button
-              variant="outline"
-              onClick={() => void addActivity()}
-              disabled={busy || atLimit}
-            >
-              <ListChecks className="mr-2 h-4 w-4" />
-              {t("pageBlocks.addActivity")}
-            </Button>
-            <Button
-              variant="outline"
-              onClick={() => void addFillAnswer()}
-              disabled={busy || atLimit}
-            >
-              <PenLine className="mr-2 h-4 w-4" />
-              {t("pageBlocks.addFillAnswer")}
-            </Button>
-            <Button
-              variant="outline"
-              onClick={() => void addMultiBlank()}
-              disabled={busy || atLimit}
-            >
-              <Brackets className="mr-2 h-4 w-4" />
-              {t("pageBlocks.addMultiBlank")}
-            </Button>
-            <Button
-              variant="outline"
-              onClick={() => void addMatching()}
-              disabled={busy || atLimit}
-            >
-              <ArrowLeftRight className="mr-2 h-4 w-4" />
-              {t("pageBlocks.addMatching")}
-            </Button>
-            <Button
-              variant="outline"
-              onClick={() => void addLinkedDragDrop()}
-              disabled={busy || atLimit}
-            >
-              <Link2 className="mr-2 h-4 w-4" />
-              {t("pageBlocks.addLinkedDragDrop")}
-            </Button>
-          </>
-        )}
-        <Button
-          variant="outline"
-          onClick={() => void addGroup()}
-          disabled={busy || atLimit}
-        >
-          <Group className="mr-2 h-4 w-4" />
-          {t("pageBlocks.addGroup")}
-        </Button>
-      </div>
-      {atLimit && (
-        <p className="text-sm text-muted-foreground">
-          {t("pageBlocks.limit", { max: PAGE_BLOCK_MAX })}
-        </p>
-      )}
-      {actionError && <p className="text-sm text-destructive">{actionError}</p>}
-
-      {blocks.length === 0 && editing !== NEW && (
-        <p className="rounded-md border border-dashed p-6 text-center text-sm text-muted-foreground">
-          {t("pageBlocks.empty")}
-        </p>
-      )}
-
-      <DndContext
-        id="page-blocks-dnd"
-        sensors={sensors}
-        collisionDetection={pointerWithin}
-        onDragStart={handleDragStart}
-        onDragEnd={handleDragEnd}
-        onDragCancel={() => setDragId(null)}
-      >
-        <div className="space-y-4">
-          {rows.map((row, r) => {
-            const rowFull =
-              dragId !== null &&
-              row.length >= MAX_PER_ROW &&
-              !row.some((b) => b.id === dragId);
-            return (
-              <div key={row[0].id} className="space-y-4">
-                {dragId && <RowDropZone index={r} />}
-                <div className={ROW_GRID_CLASSES[row.length] ?? ""}>
-                  {row.map((block) => (
-                    <div
-                      key={block.id}
-                      className={`relative min-w-0 rounded-lg border bg-card p-4 ${
-                        dragId === block.id ? "opacity-40" : ""
-                      }`}
-                    >
-                      {dragId && dragId !== block.id && (
-                        <>
-                          {moveBesideAny(
-                            arrangement,
-                            dragId,
-                            block.id,
-                            "left",
-                          ) && (
-                            <BesideDropZone targetId={block.id} side="left" />
-                          )}
-                          {moveBesideAny(
-                            arrangement,
-                            dragId,
-                            block.id,
-                            "right",
-                          ) && (
-                            <BesideDropZone targetId={block.id} side="right" />
-                          )}
-                        </>
-                      )}
-                      <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-                        <span className="flex items-center gap-1 whitespace-nowrap text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-                          {editing !== block.id && (
-                            <DragHandle id={block.id} disabled={locked} />
-                          )}
-                          {t("pageBlocks.block", { n: block.position })}
-                        </span>
-                        {editing !== block.id && (
-                          <div className="flex min-w-0 flex-wrap justify-end gap-1">
-                            {renderMoves(block, false)}
-                            {renderActions(block)}
-                          </div>
-                        )}
-                      </div>
-                      {block.type === "GROUP"
-                        ? renderGroup(block)
-                        : block.type === "ACTIVITY"
-                          ? renderActivity(block)
-                          : block.type === "FILL_ANSWER"
-                            ? renderFillAnswer(block)
-                            : block.type === "MULTI_BLANK"
-                              ? renderMultiBlank(block)
-                              : block.type === "MATCHING"
-                                ? renderMatching(block)
-                                : block.type === "DRAG_DROP_LINKED"
-                                  ? renderLinkedDragDrop(block)
-                                  : renderLeafBody(block)}
-                    </div>
-                  ))}
-                </div>
-                {rowFull && (
-                  <p className="text-center text-xs text-muted-foreground">
-                    {t("pageBlocks.rowFull", { max: MAX_PER_ROW })}
-                  </p>
-                )}
-              </div>
-            );
-          })}
-          {dragId && <RowDropZone index={rows.length} />}
-          {editing === NEW && newParent === null && (
-            <div className="rounded-lg border bg-card p-4">
-              <TextBlockEditor
-                initial={null}
-                saving={saving}
-                error={saveError}
-                onSave={save}
-                onCancel={cancelEditing}
-                onDirtyChange={handleDirty}
-              />
-            </div>
+    <PageAudioProvider>
+      <div className="space-y-4">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <p className="text-sm text-muted-foreground">
+            {t("pageBlocks.count", { count: totalBlocks, max: PAGE_BLOCK_MAX })}
+          </p>
+          <Button onClick={() => startNewText(null)} disabled={busy || atLimit}>
+            <Plus className="mr-2 h-4 w-4" />
+            {t("pageBlocks.addText")}
+          </Button>
+          <Button
+            variant="outline"
+            onClick={() => openLibrary(null)}
+            disabled={busy || atLimit}
+          >
+            <ImagePlus className="mr-2 h-4 w-4" />
+            {t("pageBlocks.addImage")}
+          </Button>
+          <Button
+            variant="outline"
+            onClick={() => void addFlipCard(null)}
+            disabled={busy || atLimit}
+          >
+            <RotateCw className="mr-2 h-4 w-4" />
+            {t("pageBlocks.addFlipCard")}
+          </Button>
+          {!isTheory && (
+            <>
+              <Button
+                variant="outline"
+                onClick={() => void addButton(null)}
+                disabled={busy || atLimit}
+              >
+                <MousePointerClick className="mr-2 h-4 w-4" />
+                {t("pageBlocks.addButton")}
+              </Button>
+              <Button
+                variant="outline"
+                onClick={() => void addTextInput(null)}
+                disabled={busy || atLimit}
+              >
+                <TextCursorInput className="mr-2 h-4 w-4" />
+                {t("pageBlocks.addTextInput")}
+              </Button>
+              <Button
+                variant="outline"
+                onClick={() => void addActivity()}
+                disabled={busy || atLimit}
+              >
+                <ListChecks className="mr-2 h-4 w-4" />
+                {t("pageBlocks.addActivity")}
+              </Button>
+              <Button
+                variant="outline"
+                onClick={() => void addFillAnswer()}
+                disabled={busy || atLimit}
+              >
+                <PenLine className="mr-2 h-4 w-4" />
+                {t("pageBlocks.addFillAnswer")}
+              </Button>
+              <Button
+                variant="outline"
+                onClick={() => void addMultiBlank()}
+                disabled={busy || atLimit}
+              >
+                <Brackets className="mr-2 h-4 w-4" />
+                {t("pageBlocks.addMultiBlank")}
+              </Button>
+              <Button
+                variant="outline"
+                onClick={() => void addMatching()}
+                disabled={busy || atLimit}
+              >
+                <ArrowLeftRight className="mr-2 h-4 w-4" />
+                {t("pageBlocks.addMatching")}
+              </Button>
+              <Button
+                variant="outline"
+                onClick={() => void addLinkedDragDrop()}
+                disabled={busy || atLimit}
+              >
+                <Link2 className="mr-2 h-4 w-4" />
+                {t("pageBlocks.addLinkedDragDrop")}
+              </Button>
+            </>
           )}
+          <Button
+            variant="outline"
+            onClick={() => void addGroup()}
+            disabled={busy || atLimit}
+          >
+            <Group className="mr-2 h-4 w-4" />
+            {t("pageBlocks.addGroup")}
+          </Button>
         </div>
-        <DragOverlay>
-          {dragId ? (
-            <div className="rounded-md border bg-card px-3 py-2 text-sm shadow-lg">
-              {t("pageBlocks.block", {
-                n: findBlock(dragId)?.position ?? 0,
-              })}
-            </div>
-          ) : null}
-        </DragOverlay>
-      </DndContext>
-      {layoutSaving && (
-        <p className="text-xs text-muted-foreground" role="status">
-          {t("pageBlocks.layoutSaving")}
-        </p>
-      )}
+        {atLimit && (
+          <p className="text-sm text-muted-foreground">
+            {t("pageBlocks.limit", { max: PAGE_BLOCK_MAX })}
+          </p>
+        )}
+        {actionError && (
+          <p className="text-sm text-destructive">{actionError}</p>
+        )}
 
-      <ImageLibraryDialog
-        open={libraryOpen}
-        onOpenChange={setLibraryOpen}
-        onSelect={(image) => void addImage(image)}
-      />
+        {blocks.length === 0 && editing !== NEW && (
+          <p className="rounded-md border border-dashed p-6 text-center text-sm text-muted-foreground">
+            {t("pageBlocks.empty")}
+          </p>
+        )}
 
-      <AlertDialog
-        open={toDelete !== null}
-        onOpenChange={(o) => !o && setToDelete(null)}
-      >
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>
-              {toDelete?.type === "GROUP"
-                ? t("pageBlocks.deleteGroupTitle")
-                : toDelete?.type === "ACTIVITY"
-                  ? t("pageBlocks.deleteActivityTitle")
-                  : toDelete?.type === "FILL_ANSWER"
-                    ? t("pageBlocks.deleteFillAnswerTitle")
-                    : toDelete?.type === "MULTI_BLANK" ||
-                        toDelete?.type === "MATCHING"
-                      ? t("pageBlocks.deleteMultiBlankTitle")
+        <DndContext
+          id="page-blocks-dnd"
+          sensors={sensors}
+          collisionDetection={pointerWithin}
+          onDragStart={handleDragStart}
+          onDragEnd={handleDragEnd}
+          onDragCancel={() => setDragId(null)}
+        >
+          <div className="space-y-4">
+            {rows.map((row, r) => {
+              const rowFull =
+                dragId !== null &&
+                row.length >= MAX_PER_ROW &&
+                !row.some((b) => b.id === dragId);
+              return (
+                <div key={row[0].id} className="space-y-4">
+                  {dragId && <RowDropZone index={r} />}
+                  <div className={ROW_GRID_CLASSES[row.length] ?? ""}>
+                    {row.map((block) => (
+                      <div
+                        key={block.id}
+                        className={`relative min-w-0 rounded-lg border bg-card p-4 ${
+                          dragId === block.id ? "opacity-40" : ""
+                        }`}
+                      >
+                        {dragId && dragId !== block.id && (
+                          <>
+                            {moveBesideAny(
+                              arrangement,
+                              dragId,
+                              block.id,
+                              "left",
+                            ) && (
+                              <BesideDropZone targetId={block.id} side="left" />
+                            )}
+                            {moveBesideAny(
+                              arrangement,
+                              dragId,
+                              block.id,
+                              "right",
+                            ) && (
+                              <BesideDropZone
+                                targetId={block.id}
+                                side="right"
+                              />
+                            )}
+                          </>
+                        )}
+                        <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+                          <span className="flex items-center gap-1 whitespace-nowrap text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+                            {editing !== block.id && (
+                              <DragHandle id={block.id} disabled={locked} />
+                            )}
+                            {t("pageBlocks.block", { n: block.position })}
+                          </span>
+                          {editing !== block.id && (
+                            <div className="flex min-w-0 flex-wrap justify-end gap-1">
+                              {renderMoves(block, false)}
+                              {renderActions(block)}
+                            </div>
+                          )}
+                        </div>
+                        {block.type === "GROUP"
+                          ? renderGroup(block)
+                          : block.type === "ACTIVITY"
+                            ? renderActivity(block)
+                            : block.type === "FILL_ANSWER"
+                              ? renderFillAnswer(block)
+                              : block.type === "MULTI_BLANK"
+                                ? renderMultiBlank(block)
+                                : block.type === "MATCHING"
+                                  ? renderMatching(block)
+                                  : block.type === "DRAG_DROP_LINKED"
+                                    ? renderLinkedDragDrop(block)
+                                    : renderLeafBody(block)}
+                      </div>
+                    ))}
+                  </div>
+                  {rowFull && (
+                    <p className="text-center text-xs text-muted-foreground">
+                      {t("pageBlocks.rowFull", { max: MAX_PER_ROW })}
+                    </p>
+                  )}
+                </div>
+              );
+            })}
+            {dragId && <RowDropZone index={rows.length} />}
+            {editing === NEW && newParent === null && (
+              <div className="rounded-lg border bg-card p-4">
+                <TextBlockEditor
+                  initial={null}
+                  saving={saving}
+                  error={saveError}
+                  onSave={save}
+                  onCancel={cancelEditing}
+                  onDirtyChange={handleDirty}
+                />
+              </div>
+            )}
+          </div>
+          <DragOverlay>
+            {dragId ? (
+              <div className="rounded-md border bg-card px-3 py-2 text-sm shadow-lg">
+                {t("pageBlocks.block", {
+                  n: findBlock(dragId)?.position ?? 0,
+                })}
+              </div>
+            ) : null}
+          </DragOverlay>
+        </DndContext>
+        {layoutSaving && (
+          <p className="text-xs text-muted-foreground" role="status">
+            {t("pageBlocks.layoutSaving")}
+          </p>
+        )}
+
+        <ImageLibraryDialog
+          open={libraryOpen}
+          onOpenChange={setLibraryOpen}
+          onSelect={(image) => void addImage(image)}
+        />
+
+        <AlertDialog
+          open={toDelete !== null}
+          onOpenChange={(o) => !o && setToDelete(null)}
+        >
+          <AlertDialogContent>
+            <AlertDialogHeader>
+              <AlertDialogTitle>
+                {toDelete?.type === "GROUP"
+                  ? t("pageBlocks.deleteGroupTitle")
+                  : toDelete?.type === "ACTIVITY"
+                    ? t("pageBlocks.deleteActivityTitle")
+                    : toDelete?.type === "FILL_ANSWER"
+                      ? t("pageBlocks.deleteFillAnswerTitle")
+                      : toDelete?.type === "MULTI_BLANK" ||
+                          toDelete?.type === "MATCHING"
+                        ? t("pageBlocks.deleteMultiBlankTitle")
+                        : toDelete?.type === "DRAG_DROP_LINKED"
+                          ? t("pageBlocks.deleteLinkedDragDropTitle")
+                          : t("pageBlocks.deleteTitle")}
+              </AlertDialogTitle>
+              <AlertDialogDescription>
+                {toDelete?.type === "GROUP"
+                  ? t("pageBlocks.deleteGroupBody", {
+                      count: toDelete.children.length,
+                    })
+                  : toDelete?.type === "ACTIVITY"
+                    ? t("pageBlocks.deleteActivityBody")
+                    : toDelete?.type === "MATCHING"
+                      ? t("pageBlocks.deleteMatchingBody")
                       : toDelete?.type === "DRAG_DROP_LINKED"
-                        ? t("pageBlocks.deleteLinkedDragDropTitle")
-                        : t("pageBlocks.deleteTitle")}
-            </AlertDialogTitle>
-            <AlertDialogDescription>
-              {toDelete?.type === "GROUP"
-                ? t("pageBlocks.deleteGroupBody", {
-                    count: toDelete.children.length,
-                  })
-                : toDelete?.type === "ACTIVITY"
-                  ? t("pageBlocks.deleteActivityBody")
-                  : toDelete?.type === "MATCHING"
-                    ? t("pageBlocks.deleteMatchingBody")
-                    : toDelete?.type === "DRAG_DROP_LINKED"
-                      ? t("pageBlocks.deleteLinkedDragDropBody")
-                      : t("pageBlocks.deleteBody")}
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel>{t("pageBlocks.cancel")}</AlertDialogCancel>
-            <AlertDialogAction onClick={confirmDelete}>
-              {toDelete?.type === "GROUP"
-                ? t("pageBlocks.deleteGroup")
-                : t("pageBlocks.delete")}
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
-    </div>
+                        ? t("pageBlocks.deleteLinkedDragDropBody")
+                        : t("pageBlocks.deleteBody")}
+              </AlertDialogDescription>
+            </AlertDialogHeader>
+            <AlertDialogFooter>
+              <AlertDialogCancel>{t("pageBlocks.cancel")}</AlertDialogCancel>
+              <AlertDialogAction onClick={confirmDelete}>
+                {toDelete?.type === "GROUP"
+                  ? t("pageBlocks.deleteGroup")
+                  : t("pageBlocks.delete")}
+              </AlertDialogAction>
+            </AlertDialogFooter>
+          </AlertDialogContent>
+        </AlertDialog>
+      </div>
+    </PageAudioProvider>
   );
 }

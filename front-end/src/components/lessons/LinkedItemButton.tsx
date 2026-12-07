@@ -37,6 +37,7 @@ export function LinkedItemButton({
       )}
     >
       <ButtonBlockView
+        blockId={blockId}
         content={content}
         disabled={locked}
         pressed={item?.selected ?? false}

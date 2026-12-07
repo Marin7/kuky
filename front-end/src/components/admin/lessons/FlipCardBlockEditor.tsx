@@ -18,6 +18,10 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
+import {
+  AudioAttachmentField,
+  type AttachedAudio,
+} from "./AudioAttachmentField";
 import { ColorSizePicker } from "./ColorSizePicker";
 import { ImageLibraryDialog } from "./ImageLibraryDialog";
 
@@ -48,6 +52,7 @@ function cardKey(c: FlipCardContent): string {
     c.back.kind === "IMAGE" ? c.back.alt : "",
     c.color,
     c.size,
+    c.audioId ?? null,
   ]);
 }
 
@@ -155,6 +160,10 @@ export function FlipCardBlockEditor({
   );
   const [color, setColor] = useState<ButtonColor>(initial.color);
   const [size, setSize] = useState<ButtonSize>(initial.size);
+  const [audio, setAudio] = useState<AttachedAudio>({
+    audioId: initial.audioId ?? null,
+    audioVersion: initial.audioVersion,
+  });
   /** Which side the library dialog is picking for (null = closed). */
   const [picking, setPicking] = useState<"front" | "back" | null>(null);
   const [showProblems, setShowProblems] = useState(false);
@@ -181,6 +190,8 @@ export function FlipCardBlockEditor({
           },
     color,
     size,
+    audioId: audio.audioId,
+    audioVersion: audio.audioVersion,
   };
 
   const dirty = cardKey(value) !== cardKey(initial);
@@ -358,6 +369,12 @@ export function FlipCardBlockEditor({
         onSizeChange={setSize}
         colorLabel={t("pageBlocks.flipCardColorLabel")}
         sizeLabel={t("pageBlocks.flipCardSizeLabel")}
+      />
+
+      <AudioAttachmentField
+        value={audio}
+        onChange={setAudio}
+        hint={t("lessonAudio.flipCardHint")}
       />
 
       <div>

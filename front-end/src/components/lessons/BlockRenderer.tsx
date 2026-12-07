@@ -54,6 +54,7 @@ function LinkedButton({
   const status = activity?.status;
   return (
     <ButtonBlockView
+      blockId={block.id}
       content={block.content}
       disabled={activity?.locked}
       state={
@@ -110,7 +111,7 @@ export function BlockView({ block }: { block: PageBlock }) {
     return block.activityId && !block.activityRole ? (
       <LinkedButton activityId={block.activityId} block={block} />
     ) : (
-      <ButtonBlockView content={block.content} />
+      <ButtonBlockView blockId={block.id} content={block.content} />
     );
   }
   if (block.type === "TEXT_INPUT") {

@@ -30,7 +30,11 @@ import com.kuky.backend.scheduling.exception.SlotUnavailableException;
 import com.kuky.backend.courses.exception.CourseNotFoundException;
 import com.kuky.backend.testimonials.exception.TestimonialNotFoundException;
 import com.kuky.backend.lessons.exception.DuplicateLessonTitleException;
+import com.kuky.backend.lessons.exception.InvalidLessonAudioException;
+import com.kuky.backend.lessons.exception.InvalidLessonAudioNameException;
 import com.kuky.backend.lessons.exception.InvalidLessonImageException;
+import com.kuky.backend.lessons.exception.LessonAudioInUseException;
+import com.kuky.backend.lessons.exception.LessonAudioNotFoundException;
 import com.kuky.backend.lessons.exception.LessonImageInUseException;
 import com.kuky.backend.lessons.exception.LessonImageNotFoundException;
 import com.kuky.backend.lessons.exception.LessonNotFoundException;
@@ -376,6 +380,31 @@ public class GlobalExceptionHandler {
     public ResponseEntity<Map<String, String>> handleInvalidLessonImage(InvalidLessonImageException ex) {
         return ResponseEntity.status(HttpStatus.UNPROCESSABLE_ENTITY)
                 .body(Map.of("error", "INVALID_LESSON_IMAGE", "message", ex.getMessage()));
+    }
+
+    @ExceptionHandler(LessonAudioNotFoundException.class)
+    public ResponseEntity<Map<String, String>> handleLessonAudioNotFound(LessonAudioNotFoundException ex) {
+        return ResponseEntity.status(HttpStatus.NOT_FOUND)
+                .body(Map.of("error", "LESSON_AUDIO_NOT_FOUND", "message", ex.getMessage()));
+    }
+
+    @ExceptionHandler(LessonAudioInUseException.class)
+    public ResponseEntity<Map<String, String>> handleLessonAudioInUse(LessonAudioInUseException ex) {
+        return ResponseEntity.status(HttpStatus.CONFLICT)
+                .body(Map.of("error", "LESSON_AUDIO_IN_USE", "message", ex.getMessage()));
+    }
+
+    @ExceptionHandler(InvalidLessonAudioException.class)
+    public ResponseEntity<Map<String, String>> handleInvalidLessonAudio(InvalidLessonAudioException ex) {
+        return ResponseEntity.status(HttpStatus.UNPROCESSABLE_ENTITY)
+                .body(Map.of("error", "INVALID_LESSON_AUDIO", "message", ex.getMessage()));
+    }
+
+    /** Same status as a bean-validation failure on the rename body (spec 081). */
+    @ExceptionHandler(InvalidLessonAudioNameException.class)
+    public ResponseEntity<Map<String, String>> handleInvalidLessonAudioName(InvalidLessonAudioNameException ex) {
+        return ResponseEntity.status(HttpStatus.BAD_REQUEST)
+                .body(Map.of("error", "VALIDATION_ERROR", "message", ex.getMessage()));
     }
 
     @ExceptionHandler(PageBlockLimitException.class)

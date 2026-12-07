@@ -7,6 +7,7 @@ import com.kuky.backend.lessons.dto.RevealAnswerResponse;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.node.ObjectNode;
 import com.kuky.backend.lessons.exception.GroupFullException;
+import com.kuky.backend.lessons.exception.LessonAudioNotFoundException;
 import com.kuky.backend.lessons.exception.LessonImageNotFoundException;
 import com.kuky.backend.lessons.exception.LessonPageNotFoundException;
 import com.kuky.backend.lessons.exception.PageBlockLimitException;
@@ -14,6 +15,7 @@ import com.kuky.backend.lessons.exception.PageBlockNotFoundException;
 import com.kuky.backend.lessons.model.LessonKind;
 import com.kuky.backend.lessons.model.PageBlock;
 import com.kuky.backend.lessons.repository.LessonRepository;
+import com.kuky.backend.lessons.repository.LessonAudioRepository;
 import com.kuky.backend.lessons.repository.LessonImageRepository;
 import com.kuky.backend.lessons.repository.LessonPageRepository;
 import com.kuky.backend.lessons.repository.BlockSet;
@@ -60,13 +62,16 @@ public class PageBlockService {
     private final LessonPageRepository pages;
     private final LessonImageRepository images;
     private final LessonRepository lessons;
+    private final LessonAudioRepository audio;
 
     public PageBlockService(PageBlockRepository blocks, LessonPageRepository pages,
-                            LessonImageRepository images, LessonRepository lessons) {
+                            LessonImageRepository images, LessonRepository lessons,
+                            LessonAudioRepository audio) {
         this.blocks = blocks;
         this.pages = pages;
         this.images = images;
         this.lessons = lessons;
+        this.audio = audio;
     }
 
     @Transactional(readOnly = true)
@@ -231,6 +236,7 @@ public class PageBlockService {
                         "Las lecciones de teoría solo admiten texto, imágenes, tarjetas interactivas y grupos.");
             }
         }
+        UUID audioId = requireAudio(type, content);
         FlipCardContent.Normalized card = TYPE_FLIP_CARD.equals(type)
                 ? FlipCardContent.normalize(content, true) : null;
         JsonNode normalized = card != null ? card.content() : normalizeContent(type, content, true);
@@ -298,6 +304,11 @@ public class PageBlockService {
             PageBlock created = blocks.insert(pageId, type, normalized, displayOrder, imageId, parentId);
             if (card != null) {
                 blocks.setCardImages(created.id(), card.frontImageId(), card.backImageId());
+            }
+            if (audioId != null) {
+                setAudio(created.id(), audioId);
+            }
+            if (card != null || audioId != null) {
                 created = blocks.findById(created.id()).orElseThrow(PageBlockNotFoundException::new);
             }
             return adminOf(created);
@@ -315,6 +326,7 @@ public class PageBlockService {
             }
             images.findById(imageId).orElseThrow(LessonImageNotFoundException::new);
         }
+        UUID audioId = requireAudio(block.type(), content);
         FlipCardContent.Normalized card = TYPE_FLIP_CARD.equals(block.type())
                 ? FlipCardContent.normalize(content, false) : null;
         JsonNode normalized = card != null ? card.content() : normalizeContent(block.type(), content, false);
@@ -327,6 +339,7 @@ public class PageBlockService {
                 // A picture was deleted between the check and the update.
                 throw new LessonImageNotFoundException();
             }
+            setAudio(id, audioId);
             return adminOf(blocks.findById(id).orElseThrow(PageBlockNotFoundException::new));
         }
         if (TYPE_ACTIVITY.equals(block.type()) || TYPE_DRAG_DROP_LINKED.equals(block.type())
@@ -336,6 +349,10 @@ public class PageBlockService {
             requireLinks(block.lessonPageId(), id, block.type(), normalized);
         }
         blocks.updateContent(id, normalized);
+        if (BlockAudio.accepts(block.type())) {
+            // Content replaces the whole block: no audioId means the button has no clip any more.
+            setAudio(id, audioId);
+        }
         if (imageId != null) {
             try {
                 blocks.setImage(id, imageId);
@@ -662,6 +679,31 @@ public class PageBlockService {
             if (b.displayOrder() != i || b.rowIndex() != row) {
                 blocks.setPlacement(b.id(), parentId, i, row);
             }
+        }
+    }
+
+    /**
+     * Spec 081: the clip a BUTTON or FLIP_CARD asks for in its content ({@code audioId}), which must exist
+     * in the audio library (404 otherwise); null when none (other block types never carry one — their
+     * normalizers drop the key).
+     */
+    private UUID requireAudio(String type, JsonNode content) {
+        if (!BlockAudio.accepts(type)) {
+            return null;
+        }
+        UUID audioId = BlockAudio.idOf(content);
+        if (audioId != null) {
+            audio.findById(audioId).orElseThrow(LessonAudioNotFoundException::new);
+        }
+        return audioId;
+    }
+
+    /** Stores the block's clip; a clip deleted since {@link #requireAudio} was checked is a 404. */
+    private void setAudio(UUID blockId, UUID audioId) {
+        try {
+            blocks.setAudio(blockId, audioId);
+        } catch (DataIntegrityViolationException e) {
+            throw new LessonAudioNotFoundException();
         }
     }
 
