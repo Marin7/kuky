@@ -33,6 +33,10 @@ spring:
 
 server:
   port: 8081
+  # Trust X-Forwarded-For only from internal proxies (Tomcat RemoteIpValve), so rate limits
+  # can't be bypassed with a forged header (config/ClientIp). If the reverse proxy is not on
+  # a private/loopback address, also set server.tomcat.remoteip.internal-proxies.
+  forward-headers-strategy: native
 
 app:
   cookie:
@@ -65,3 +69,7 @@ app:
     storage-dir: ${IMAGES_STORAGE_DIR:./data/images}
   presentation-files:
     storage-dir: ${PRESENTATION_FILES_STORAGE_DIR:./data/presentation-files}
+  exams:
+    rate-limit:
+      max-attempts: 10
+      window: PT1H
