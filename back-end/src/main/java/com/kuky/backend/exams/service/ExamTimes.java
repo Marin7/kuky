@@ -14,15 +14,15 @@ import java.util.Locale;
 /**
  * Exams happen in a classroom in Romania, so their wall-clock time is the truth (FR-025).
  * The API speaks local {@code date} + {@code time}; this converts to/from stored instants and
- * formats the Spanish strings used in emails. Browsers never convert exam times.
+ * formats the Romanian strings used in the students' emails. Browsers never convert exam times.
  */
 @Component
 public class ExamTimes {
 
-    private static final Locale SPANISH = Locale.forLanguageTag("es-ES");
+    private static final Locale ROMANIAN = Locale.forLanguageTag("ro-RO");
     private static final DateTimeFormatter TIME = DateTimeFormatter.ofPattern("HH:mm");
-    private static final DateTimeFormatter LONG_DATE = DateTimeFormatter.ofPattern("EEEE, d 'de' MMMM 'de' yyyy", SPANISH);
-    private static final DateTimeFormatter SHORT_DATE = DateTimeFormatter.ofPattern("d/M/yyyy");
+    private static final DateTimeFormatter LONG_DATE = DateTimeFormatter.ofPattern("EEEE, d MMMM yyyy", ROMANIAN);
+    private static final DateTimeFormatter SHORT_DATE = DateTimeFormatter.ofPattern("d.MM.yyyy");
 
     private final ZoneId zone;
 
@@ -56,12 +56,12 @@ public class ExamTimes {
         return TIME.format(instant.atZone(zone));
     }
 
-    /** e.g. "lunes, 20 de enero de 2027". */
+    /** e.g. "miercuri, 20 ianuarie 2027". */
     public String longDate(Instant instant) {
         return LONG_DATE.format(instant.atZone(zone));
     }
 
-    /** e.g. "20/1/2027", for email subjects. */
+    /** e.g. "20.01.2027", for email subjects. */
     public String shortDate(Instant instant) {
         return SHORT_DATE.format(instant.atZone(zone));
     }

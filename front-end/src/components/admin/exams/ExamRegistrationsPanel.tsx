@@ -1,6 +1,6 @@
-import { useCallback, useEffect, useState, type FormEvent } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Download, Trash2 } from "lucide-react";
+import { Download, Trash2, UserPlus } from "lucide-react";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -14,7 +14,6 @@ import {
 } from "@/components/ui/alert-dialog";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
 import {
   Table,
   TableBody,
@@ -24,18 +23,21 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { examErrorMessage } from "@/components/exams/examErrorMessage";
+import { ExamRegistrantDialog } from "./ExamRegistrantDialog";
 import {
-  addRegistration,
+  EXAM_LEVELS,
+  EXAM_TYPES,
+  STUDY_YEARS,
   downloadRegistrationsCsv,
   formatRegisteredAt,
   getSlotRegistrations,
   removeRegistration,
   type AdminExamRegistration,
   type AdminExamSlot,
-  type RegistrantInput,
 } from "@/lib/exams";
 
-const EMPTY: RegistrantInput = { firstName: "", lastName: "", email: "" };
+// Registrations older than the detail fields (V33_2) have none: shown as a dash.
+const NONE = "—";
 
 interface ExamRegistrationsPanelProps {
   slot: AdminExamSlot;
@@ -50,9 +52,8 @@ export function ExamRegistrationsPanel({
 }: ExamRegistrationsPanelProps) {
   const { t } = useTranslation();
   const [rows, setRows] = useState<AdminExamRegistration[] | null>(null);
-  const [form, setForm] = useState<RegistrantInput>(EMPTY);
   const [error, setError] = useState<string | null>(null);
-  const [adding, setAdding] = useState(false);
+  const [addOpen, setAddOpen] = useState(false);
 
   const load = useCallback(() => {
     getSlotRegistrations(slot.id)
@@ -63,26 +64,6 @@ export function ExamRegistrationsPanel({
   useEffect(() => {
     load();
   }, [load]);
-
-  const add = async (e: FormEvent) => {
-    e.preventDefault();
-    setAdding(true);
-    setError(null);
-    try {
-      await addRegistration(slot.id, {
-        firstName: form.firstName.trim(),
-        lastName: form.lastName.trim(),
-        email: form.email.trim(),
-      });
-      setForm(EMPTY);
-      load();
-      onChanged();
-    } catch (err) {
-      setError(examErrorMessage(t, err));
-    } finally {
-      setAdding(false);
-    }
-  };
 
   const remove = async (id: string) => {
     setError(null);
@@ -121,6 +102,12 @@ export function ExamRegistrationsPanel({
               <TableHead>{t("exams.admin.lastName")}</TableHead>
               <TableHead>{t("exams.admin.firstName")}</TableHead>
               <TableHead>{t("exams.admin.email")}</TableHead>
+              <TableHead>
+                {t("exams.admin.faculty")} / {t("exams.admin.specialization")}
+              </TableHead>
+              <TableHead>{t("exams.admin.studyYear")}</TableHead>
+              <TableHead>{t("exams.admin.examType")}</TableHead>
+              <TableHead>{t("exams.admin.level")}</TableHead>
               <TableHead>{t("exams.admin.registeredAt")}</TableHead>
               <TableHead className="w-12" />
             </TableRow>
@@ -138,6 +125,27 @@ export function ExamRegistrationsPanel({
                 </TableCell>
                 <TableCell>{r.firstName}</TableCell>
                 <TableCell className="whitespace-nowrap">{r.email}</TableCell>
+                <TableCell className="min-w-40">
+                  {r.faculty ?? NONE}
+                  {r.specialization && (
+                    <span className="block text-xs text-muted-foreground">
+                      {r.specialization}
+                    </span>
+                  )}
+                </TableCell>
+                <TableCell className="whitespace-nowrap">
+                  {STUDY_YEARS.find((y) => y.value === r.studyYear)?.short ??
+                    NONE}
+                </TableCell>
+                <TableCell
+                  className="whitespace-nowrap"
+                  title={EXAM_TYPES.find((o) => o.value === r.examType)?.label}
+                >
+                  {r.examType ?? NONE}
+                </TableCell>
+                <TableCell className="whitespace-nowrap">
+                  {EXAM_LEVELS.find((o) => o.value === r.level)?.label ?? NONE}
+                </TableCell>
                 <TableCell className="whitespace-nowrap">
                   {formatRegisteredAt(r.registeredAt)}
                 </TableCell>
@@ -183,39 +191,21 @@ export function ExamRegistrationsPanel({
       )}
 
       {slot.upcoming && (
-        <form
-          onSubmit={add}
-          className="grid gap-2 sm:grid-cols-[1fr_1fr_1.4fr_auto]"
-        >
-          <Input
-            aria-label={t("exams.admin.firstName")}
-            placeholder={t("exams.admin.firstName")}
-            maxLength={100}
-            required
-            value={form.firstName}
-            onChange={(e) => setForm({ ...form, firstName: e.target.value })}
-          />
-          <Input
-            aria-label={t("exams.admin.lastName")}
-            placeholder={t("exams.admin.lastName")}
-            maxLength={100}
-            required
-            value={form.lastName}
-            onChange={(e) => setForm({ ...form, lastName: e.target.value })}
-          />
-          <Input
-            aria-label={t("exams.admin.email")}
-            placeholder={t("exams.admin.email")}
-            type="email"
-            maxLength={254}
-            required
-            value={form.email}
-            onChange={(e) => setForm({ ...form, email: e.target.value })}
-          />
-          <Button type="submit" disabled={adding}>
-            {adding ? t("exams.admin.adding") : t("exams.admin.add")}
+        <>
+          <Button size="sm" onClick={() => setAddOpen(true)}>
+            <UserPlus className="mr-1.5 h-4 w-4" aria-hidden />
+            {t("exams.admin.add")}
           </Button>
-        </form>
+          <ExamRegistrantDialog
+            open={addOpen}
+            slotId={slot.id}
+            onOpenChange={setAddOpen}
+            onAdded={() => {
+              load();
+              onChanged();
+            }}
+          />
+        </>
       )}
 
       {error && (

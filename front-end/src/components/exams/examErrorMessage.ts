@@ -13,14 +13,24 @@ const KNOWN_CODES = [
 
 type KnownCode = (typeof KNOWN_CODES)[number];
 
-/** Spanish message for an exam API error; validation errors show the server's own message. */
-export function examErrorMessage(t: TFunction, error: unknown): string {
+/**
+ * Message for an exam API error, in the language of `t`. Validation errors show the server's
+ * own (Spanish) message in the admin tab; the Romanian student pages pass
+ * `serverMessage: false` to get the generic `exams.errors.VALIDATION_ERROR` instead.
+ */
+export function examErrorMessage(
+  t: TFunction,
+  error: unknown,
+  { serverMessage = true }: { serverMessage?: boolean } = {},
+): string {
   if (isApiError(error)) {
     if ((KNOWN_CODES as readonly string[]).includes(error.error)) {
       return t(`exams.errors.${error.error as KnownCode}`);
     }
-    if (error.error === "VALIDATION_ERROR" && error.message) {
-      return error.message;
+    if (error.error === "VALIDATION_ERROR") {
+      return serverMessage && error.message
+        ? error.message
+        : t("exams.errors.VALIDATION_ERROR");
     }
   }
   return t("exams.errors.generic");

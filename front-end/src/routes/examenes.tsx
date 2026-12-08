@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import { createFileRoute } from "@tanstack/react-router";
-import { useTranslation } from "react-i18next";
+import { useExamTranslation } from "@/components/exams/useExamTranslation";
 import { ExamSlotList } from "@/components/exams/ExamSlotList";
 import { ExamRegistrationForm } from "@/components/exams/ExamRegistrationForm";
 import { getExamSlots, type PublicExamSlot } from "@/lib/exams";
@@ -12,7 +12,7 @@ export const Route = createFileRoute("/examenes")({
   head: () => ({
     meta: [
       ...seo({
-        title: "Inscripción en exámenes — Destino: Español",
+        title: "Înscriere la examen — Destino: Español",
         path: "/examenes",
       }),
       { name: "robots", content: "noindex, nofollow" },
@@ -22,7 +22,7 @@ export const Route = createFileRoute("/examenes")({
 });
 
 function ExamenesPage() {
-  const { t } = useTranslation();
+  const { t } = useExamTranslation();
   const [slots, setSlots] = useState<PublicExamSlot[] | null>(null);
   const [loadError, setLoadError] = useState(false);
   const [selectedId, setSelectedId] = useState<string | null>(null);
@@ -44,7 +44,7 @@ function ExamenesPage() {
   const selectable = selected && selected.seatsLeft > 0 ? selected : null;
 
   return (
-    <div className="mx-auto max-w-4xl px-4 py-12 sm:px-6 md:py-16">
+    <div lang="ro" className="mx-auto max-w-4xl px-4 py-12 sm:px-6 md:py-16">
       <h1 className="font-display text-3xl font-semibold text-primary md:text-4xl">
         {t("exams.public.title")}
       </h1>

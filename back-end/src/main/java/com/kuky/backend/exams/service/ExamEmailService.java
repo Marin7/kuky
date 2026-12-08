@@ -2,6 +2,7 @@ package com.kuky.backend.exams.service;
 
 import com.kuky.backend.exams.model.ExamRegistration;
 import com.kuky.backend.exams.model.ExamSlot;
+import com.kuky.backend.exams.model.RegistrationDetails;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
@@ -13,15 +14,15 @@ import org.springframework.transaction.support.TransactionSynchronization;
 import org.springframework.transaction.support.TransactionSynchronizationManager;
 
 /**
- * Spanish plain-text emails for the exam zone. Every public method only <em>schedules</em> the
- * send: it runs after the surrounding transaction commits (a rolled-back registration never
+ * Romanian plain-text emails to the university students of the exam zone. Every public method
+ * only <em>schedules</em> the send: it runs after the surrounding transaction commits (a rolled-back registration never
  * emails) and each send is logged-and-swallowed, so it can never fail the request (FR-007).
  */
 @Service
 public class ExamEmailService {
 
     private static final Logger log = LoggerFactory.getLogger(ExamEmailService.class);
-    private static final String SIGNATURE = "\nUn saludo,\nPaula — Destino: Español\n";
+    private static final String SIGNATURE = "\nToate cele bune,\nPaula — Destino: Español\n";
 
     private final JavaMailSender mailSender;
     private final ExamTimes times;
@@ -43,67 +44,84 @@ public class ExamEmailService {
     /** New registration (public or added by the teacher) or a move to another slot. */
     public void sendConfirmation(ExamRegistration reg, ExamSlot slot) {
         String body = """
-                Hola, %s:
+                Bună, %s,
 
-                Tu inscripción en el examen está confirmada.
+                Înscrierea ta la examen este confirmată.
 
+                %s%s
+                Dacă trebuie să anulezi înscrierea sau să alegi altă dată, folosește acest link personal (nu-l trimite altcuiva):
                 %s
-                Si necesitas cancelar tu inscripción o cambiar a otra fecha, usa este enlace personal (no lo compartas):
-                %s
-                """.formatted(reg.firstName(), details(slot), manageLink(reg)) + SIGNATURE;
-        afterCommit(reg.email(), "Inscripción confirmada: examen del " + times.shortDate(slot.startsAt()), body);
+                """.formatted(reg.firstName(), details(slot), studentDetails(reg.details()), manageLink(reg))
+                + SIGNATURE;
+        afterCommit(reg.email(), "Înscriere confirmată: examenul din " + times.shortDate(slot.startsAt()), body);
     }
 
     /** The teacher changed the date, time or classroom of the student's slot. */
     public void sendSlotChanged(ExamRegistration reg, ExamSlot slot) {
         String body = """
-                Hola, %s:
+                Bună, %s,
 
-                Ha cambiado la información de tu examen. Estos son los datos actualizados:
+                Informațiile despre examenul tău s-au schimbat. Iată datele actualizate:
 
                 %s
-                Si con este cambio no puedes asistir, usa tu enlace personal para cambiar de fecha o cancelar:
+                Dacă după această schimbare nu mai poți participa, folosește linkul personal pentru a alege altă dată sau pentru a anula înscrierea:
                 %s
                 """.formatted(reg.firstName(), details(slot), manageLink(reg)) + SIGNATURE;
-        afterCommit(reg.email(), "Cambios en tu examen del " + times.shortDate(slot.startsAt()), body);
+        afterCommit(reg.email(), "Modificări la examenul tău din " + times.shortDate(slot.startsAt()), body);
     }
 
     /** The teacher deleted the student's (upcoming) slot. */
     public void sendSlotCancelled(ExamRegistration reg, ExamSlot slot) {
         String body = """
-                Hola, %s:
+                Bună, %s,
 
-                El siguiente examen se ha cancelado y tu inscripción ya no es válida:
+                Următorul examen a fost anulat, iar înscrierea ta nu mai este valabilă:
 
                 %s
-                Puedes inscribirte en otra fecha disponible aquí:
+                Te poți înscrie la o altă dată disponibilă aici:
                 %s
                 """.formatted(reg.firstName(), details(slot), examsPage()) + SIGNATURE;
-        afterCommit(reg.email(), "Examen cancelado: " + times.shortDate(slot.startsAt()), body);
+        afterCommit(reg.email(), "Examen anulat: " + times.shortDate(slot.startsAt()), body);
     }
 
     /** The student cancelled, or the teacher removed the registration. */
     public void sendRegistrationCancelled(ExamRegistration reg, ExamSlot slot) {
         String body = """
-                Hola, %s:
+                Bună, %s,
 
-                Tu inscripción en este examen se ha cancelado:
+                Înscrierea ta la acest examen a fost anulată:
 
                 %s
-                Si quieres, puedes inscribirte de nuevo en una fecha disponible aquí:
+                Dacă dorești, te poți înscrie din nou la o dată disponibilă aici:
                 %s
                 """.formatted(reg.firstName(), details(slot), examsPage()) + SIGNATURE;
-        afterCommit(reg.email(), "Inscripción cancelada: examen del " + times.shortDate(slot.startsAt()), body);
+        afterCommit(reg.email(), "Înscriere anulată: examenul din " + times.shortDate(slot.startsAt()), body);
     }
 
     private String details(ExamSlot slot) {
         return """
-                  Fecha: %s
-                  Hora: %s (hora de Rumanía)
-                  Aula: %s
+                  Data: %s
+                  Ora: %s (ora României)
+                  Sala: %s
                 """.formatted(times.longDate(slot.startsAt()), times.time(slot.startsAt()), slot.classroom());
     }
 
+    /** What the student declared on the form; empty only for registrations older than V33_2. */
+    private static String studentDetails(RegistrationDetails d) {
+        if (d == null) {
+            return "";
+        }
+        return """
+
+                Datele tale:
+                  Facultate: %s
+                  Specializare: %s
+                  An de studiu: %s
+                  Tip examen: %s
+                  Nivel: %s
+                """.formatted(d.faculty(), d.specialization(), d.studyYear().label(), d.examType().label(),
+                d.level().label());
+    }
     private String manageLink(ExamRegistration reg) {
         return baseUrl + "/examenes/gestionar/" + reg.manageToken();
     }

@@ -3,6 +3,9 @@ package com.kuky.backend.exams;
 import com.kuky.backend.exams.dto.RegisterRequest;
 import com.kuky.backend.exams.exception.ExamEmailAlreadyRegisteredException;
 import com.kuky.backend.exams.exception.ExamSlotFullException;
+import com.kuky.backend.exams.model.ExamLevel;
+import com.kuky.backend.exams.model.ExamType;
+import com.kuky.backend.exams.model.StudyYear;
 import com.kuky.backend.exams.service.ExamRegistrationService;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -37,8 +40,8 @@ class ExamCapacityConcurrencyIntegrationTest extends ExamIntegrationTestSupport 
 
         List<String> outcomes = runConcurrently(50, i -> () -> {
             try {
-                service.registerPublic(new RegisterRequest(slot, "S" + i, "Concurrent",
-                        "student" + i + "@example.com"), "10.0.0." + i);
+                service.registerPublic(request(slot, "S" + i, "Concurrent", "student" + i + "@example.com"),
+                        "10.0.0." + i);
                 return "OK";
             } catch (ExamSlotFullException e) {
                 return "FULL";
@@ -59,7 +62,7 @@ class ExamCapacityConcurrencyIntegrationTest extends ExamIntegrationTestSupport 
 
         List<String> outcomes = runConcurrently(5, i -> () -> {
             try {
-                service.registerPublic(new RegisterRequest(slots.get(i), "Ana", "Pérez", "ana@example.com"),
+                service.registerPublic(request(slots.get(i), "Ana", "Pérez", "ana@example.com"),
                         "10.0.1." + i);
                 return "OK";
             } catch (ExamEmailAlreadyRegisteredException e) {
@@ -98,5 +101,10 @@ class ExamCapacityConcurrencyIntegrationTest extends ExamIntegrationTestSupport 
         } finally {
             pool.shutdownNow();
         }
+    }
+
+    private static RegisterRequest request(UUID slot, String first, String last, String email) {
+        return new RegisterRequest(slot, first, last, email, "Litere", "Limbi moderne aplicate",
+                StudyYear.LICENTA_1, ExamType.L1, ExamLevel.A2);
     }
 }

@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
-import { useTranslation } from "react-i18next";
+import { useExamTranslation } from "@/components/exams/useExamTranslation";
 import { Link } from "@tanstack/react-router";
 import {
   AlertDialog,
@@ -40,7 +40,7 @@ type State =
  * lets them cancel it or move to another upcoming slot with free seats.
  */
 export function ExamManageView({ token }: { token: string }) {
-  const { t } = useTranslation();
+  const { t } = useExamTranslation();
   const [state, setState] = useState<State>({ kind: "loading" });
   const [notice, setNotice] = useState<string | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
@@ -56,7 +56,10 @@ export function ExamManageView({ token }: { token: string }) {
         if (examErrorCode(err) === "EXAM_REGISTRATION_NOT_FOUND") {
           setState({ kind: "inactive" });
         } else {
-          setState({ kind: "error", message: examErrorMessage(t, err) });
+          setState({
+            kind: "error",
+            message: examErrorMessage(t, err, { serverMessage: false }),
+          });
         }
       });
   }, [token, t]);
@@ -69,7 +72,9 @@ export function ExamManageView({ token }: { token: string }) {
     setSlots(null);
     getExamSlots()
       .then(setSlots)
-      .catch((err) => setActionError(examErrorMessage(t, err)));
+      .catch((err) =>
+        setActionError(examErrorMessage(t, err, { serverMessage: false })),
+      );
   };
 
   const startMove = () => {
@@ -90,7 +95,7 @@ export function ExamManageView({ token }: { token: string }) {
       setMoving(false);
       setNotice(t("exams.manage.moved"));
     } catch (err) {
-      setActionError(examErrorMessage(t, err));
+      setActionError(examErrorMessage(t, err, { serverMessage: false }));
       loadSlots();
       setTarget(null);
     } finally {
@@ -105,7 +110,7 @@ export function ExamManageView({ token }: { token: string }) {
       await cancelOwnRegistration(token);
       setState({ kind: "cancelled" });
     } catch (err) {
-      setActionError(examErrorMessage(t, err));
+      setActionError(examErrorMessage(t, err, { serverMessage: false }));
       load();
     } finally {
       setBusy(false);

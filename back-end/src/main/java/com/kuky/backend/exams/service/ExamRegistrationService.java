@@ -12,9 +12,13 @@ import com.kuky.backend.exams.exception.ExamRegistrationNotFoundException;
 import com.kuky.backend.exams.exception.ExamSlotClosedException;
 import com.kuky.backend.exams.exception.ExamSlotFullException;
 import com.kuky.backend.exams.exception.ExamSlotNotFoundException;
+import com.kuky.backend.exams.model.ExamLevel;
 import com.kuky.backend.exams.model.ExamRegistration;
 import com.kuky.backend.exams.model.ExamSlot;
+import com.kuky.backend.exams.model.ExamType;
+import com.kuky.backend.exams.model.RegistrationDetails;
 import com.kuky.backend.exams.model.RegistrationSource;
+import com.kuky.backend.exams.model.StudyYear;
 import com.kuky.backend.exams.repository.ExamRegistrationRepository;
 import com.kuky.backend.exams.repository.ExamSlotRepository;
 import org.springframework.stereotype.Service;
@@ -44,6 +48,7 @@ public class ExamRegistrationService {
     private static final Pattern EMAIL = Pattern.compile("^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$");
     private static final int MAX_NAME = 100;
     private static final int MAX_EMAIL = 254;
+    private static final int MAX_DETAIL = 150;
     private static final SecureRandom RANDOM = new SecureRandom();
 
     private final ExamSlotRepository slotRepository;
@@ -81,6 +86,8 @@ public class ExamRegistrationService {
     public RegistrationConfirmationResponse registerPublic(RegisterRequest request, String clientIp) {
         rateLimiter.consume(clientIp);
         Seat seat = takeSeat(request.slotId(), request.firstName(), request.lastName(), request.email(),
+                details(request.faculty(), request.specialization(), request.studyYear(), request.examType(),
+                        request.level()),
                 RegistrationSource.PUBLIC);
         return new RegistrationConfirmationResponse(summary(seat.slot()), seat.registration().firstName(),
                 seat.registration().lastName());
@@ -140,6 +147,8 @@ public class ExamRegistrationService {
 
     public AdminExamRegistrationResponse addByAdmin(UUID slotId, RegistrantRequest request) {
         Seat seat = takeSeat(slotId, request.firstName(), request.lastName(), request.email(),
+                details(request.faculty(), request.specialization(), request.studyYear(), request.examType(),
+                        request.level()),
                 RegistrationSource.ADMIN);
         return admin(seat.registration());
     }
@@ -173,7 +182,8 @@ public class ExamRegistrationService {
     private record Seat(ExamRegistration registration, ExamSlot slot) {
     }
 
-    private Seat takeSeat(UUID slotId, String firstName, String lastName, String email, RegistrationSource source) {
+    private Seat takeSeat(UUID slotId, String firstName, String lastName, String email,
+                          RegistrationDetails details, RegistrationSource source) {
         String first = name(firstName, "El nombre es obligatorio.",
                 "El nombre no puede superar los 100 caracteres.");
         String last = name(lastName, "Los apellidos son obligatorios.",
@@ -192,7 +202,7 @@ public class ExamRegistrationService {
             throw new ExamSlotFullException();
         }
         ExamRegistration reg = registrationRepository.insert(slot.id(), first, last, normalizedEmail,
-                newToken(), source);
+                details, newToken(), source);
         emailService.sendConfirmation(reg, slot);
         return new Seat(reg, slot);
     }
@@ -220,6 +230,40 @@ public class ExamRegistrationService {
         return trimmed;
     }
 
+    /**
+     * Trimmed, validated form details. Bean validation on both request records already rejects
+     * blank or missing values; this is the service-level guard (same rule for public and teacher).
+     */
+    private static RegistrationDetails details(String faculty, String specialization, StudyYear studyYear,
+                                               ExamType examType, ExamLevel level) {
+        return new RegistrationDetails(
+                detail(faculty, "Facultatea este obligatorie.",
+                        "Facultatea poate avea cel mult 150 de caractere."),
+                detail(specialization, "Specializarea este obligatorie.",
+                        "Specializarea poate avea cel mult 150 de caractere."),
+                required(studyYear, "Alege anul de studiu."),
+                required(examType, "Alege tipul examenului."),
+                required(level, "Alege nivelul examenului."));
+    }
+
+    private static String detail(String value, String requiredMessage, String tooLongMessage) {
+        String trimmed = value == null ? "" : value.strip();
+        if (trimmed.isEmpty()) {
+            throw new IllegalArgumentException(requiredMessage);
+        }
+        if (trimmed.length() > MAX_DETAIL) {
+            throw new IllegalArgumentException(tooLongMessage);
+        }
+        return trimmed;
+    }
+
+    private static <T> T required(T value, String message) {
+        if (value == null) {
+            throw new IllegalArgumentException(message);
+        }
+        return value;
+    }
+
     static String normalizeEmail(String email) {
         String normalized = email == null ? "" : email.strip().toLowerCase(Locale.ROOT);
         if (normalized.length() > MAX_EMAIL || !EMAIL.matcher(normalized).matches()) {
@@ -244,7 +288,10 @@ public class ExamRegistrationService {
     }
 
     private static AdminExamRegistrationResponse admin(ExamRegistration reg) {
+        RegistrationDetails d = reg.details();
         return new AdminExamRegistrationResponse(reg.id(), reg.firstName(), reg.lastName(), reg.email(),
+                d == null ? null : d.faculty(), d == null ? null : d.specialization(),
+                d == null ? null : d.studyYear(), d == null ? null : d.examType(), d == null ? null : d.level(),
                 reg.createdAt(), reg.source());
     }
 }
