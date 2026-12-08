@@ -167,4 +167,52 @@ class ExamPublicRegistrationIntegrationTest extends ExamIntegrationTestSupport {
             jdbc.update("DELETE FROM users WHERE id = ?", userId);
         }
     }
+
+    private org.springframework.test.web.servlet.ResultActions registerRaw(String json, String ip) throws Exception {
+        return mockMvc.perform(post("/api/v1/exams/registrations")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(json)
+                .with(fromIp(ip)));
+    }
+
+    @Test
+    void requiresEveryDetailAndRejectsUnknownOptions() throws Exception {
+        UUID slot = insertSlot(tomorrow, 5);
+        String base = "{\"slotId\":\"" + slot + "\",\"firstName\":\"Ana\",\"lastName\":\"Pop\",\"email\":\"ana@example.com\",";
+
+        // No faculty.
+        registerRaw(base + "\"specialization\":\"Drept\",\"studyYear\":\"MASTER_1\",\"examType\":\"L2\",\"level\":\"B1_B2\"}",
+                "10.2.0.1").andExpect(status().isBadRequest());
+        // Blank specialization.
+        registerRaw(base + "\"faculty\":\"Drept\",\"specialization\":\"   \",\"studyYear\":\"MASTER_1\","
+                + "\"examType\":\"L2\",\"level\":\"B1_B2\"}", "10.2.0.2").andExpect(status().isBadRequest());
+        // No exam type.
+        registerRaw(base + "\"faculty\":\"Drept\",\"specialization\":\"Drept\",\"studyYear\":\"MASTER_1\","
+                + "\"level\":\"B1_B2\"}", "10.2.0.3").andExpect(status().isBadRequest());
+        // Master has no third year; C2 is not offered.
+        registerRaw(base + "\"faculty\":\"Drept\",\"specialization\":\"Drept\",\"studyYear\":\"MASTER_3\","
+                + "\"examType\":\"L2\",\"level\":\"B1_B2\"}", "10.2.0.4").andExpect(status().isBadRequest());
+        registerRaw(base + "\"faculty\":\"Drept\",\"specialization\":\"Drept\",\"studyYear\":\"MASTER_1\","
+                + "\"examType\":\"L2\",\"level\":\"C2\"}", "10.2.0.5").andExpect(status().isBadRequest());
+
+        assertThat(seatsTaken(slot)).isZero();
+    }
+
+    @Test
+    void storesTheTrimmedDetailsForTheTeacher() throws Exception {
+        UUID slot = insertSlot(tomorrow, 5);
+        registerRaw("{\"slotId\":\"" + slot + "\",\"firstName\":\"Ana\",\"lastName\":\"Pop\","
+                + "\"email\":\"ana@example.com\",\"faculty\":\"  Facultatea de Litere  \","
+                + "\"specialization\":\" Limbi moderne aplicate \",\"studyYear\":\"LICENTA_3\","
+                + "\"examType\":\"L2\",\"level\":\"B2_C1\"}", "10.2.0.6")
+                .andExpect(status().isCreated());
+
+        mockMvc.perform(get("/api/v1/admin/exams/slots/" + slot + "/registrations").with(asAdmin()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[0].faculty").value("Facultatea de Litere"))
+                .andExpect(jsonPath("$[0].specialization").value("Limbi moderne aplicate"))
+                .andExpect(jsonPath("$[0].studyYear").value("LICENTA_3"))
+                .andExpect(jsonPath("$[0].examType").value("L2"))
+                .andExpect(jsonPath("$[0].level").value("B2_C1"));
+    }
 }

@@ -1,10 +1,16 @@
 import { useState, type FormEvent } from "react";
-import { useTranslation } from "react-i18next";
 import { CheckCircle2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { ExamDetailsFields } from "@/components/exams/ExamDetailsFields";
+import {
+  EMPTY_DETAILS,
+  checkExamDetails,
+  type ExamDetailsValue,
+} from "@/lib/examDetails";
 import { ExamSlotDetails } from "@/components/exams/ExamSlotDetails";
+import { useExamTranslation } from "@/components/exams/useExamTranslation";
 import {
   examErrorCode,
   examErrorMessage,
@@ -12,6 +18,7 @@ import {
 import {
   registerForExam,
   type PublicExamSlot,
+  type RegistrantInput,
   type RegistrationConfirmation,
 } from "@/lib/exams";
 
@@ -23,6 +30,8 @@ const STALE_CODES = [
   "EXAM_SLOT_CLOSED",
   "EXAM_SLOT_NOT_FOUND",
 ];
+
+const EMPTY_NAME: RegistrantInput = { lastName: "", firstName: "", email: "" };
 
 interface ExamRegistrationFormProps {
   slot: PublicExamSlot | null;
@@ -37,49 +46,55 @@ export function ExamRegistrationForm({
   onSlotsChanged,
   onReset,
 }: ExamRegistrationFormProps) {
-  const { t } = useTranslation();
-  const [firstName, setFirstName] = useState("");
-  const [lastName, setLastName] = useState("");
-  const [email, setEmail] = useState("");
+  const { t } = useExamTranslation();
+  const [name, setName] = useState<RegistrantInput>(EMPTY_NAME);
+  const [details, setDetails] = useState<ExamDetailsValue>(EMPTY_DETAILS);
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const [confirmation, setConfirmation] =
     useState<RegistrationConfirmation | null>(null);
 
-  const validate = (): string | null => {
-    if (!firstName.trim() || !lastName.trim() || !email.trim()) {
-      return t("exams.public.required");
-    }
-    if (
-      firstName.trim().length > MAX_NAME ||
-      lastName.trim().length > MAX_NAME
-    ) {
-      return t("exams.public.tooLong");
-    }
-    if (!EMAIL_RE.test(email.trim())) return t("exams.public.invalidEmail");
-    return null;
-  };
-
   const submit = async (e: FormEvent) => {
     e.preventDefault();
     if (!slot) return;
-    const invalid = validate();
-    if (invalid) {
-      setError(invalid);
+    const checked = checkExamDetails(details);
+    const firstName = name.firstName.trim();
+    const lastName = name.lastName.trim();
+    const email = name.email.trim();
+    if (
+      !firstName ||
+      !lastName ||
+      !email ||
+      (!checked.ok && checked.reason === "required")
+    ) {
+      setError(t("exams.public.required"));
+      return;
+    }
+    if (firstName.length > MAX_NAME || lastName.length > MAX_NAME) {
+      setError(t("exams.public.tooLong"));
+      return;
+    }
+    if (!checked.ok) {
+      setError(t("exams.public.detailTooLong"));
+      return;
+    }
+    if (!EMAIL_RE.test(email)) {
+      setError(t("exams.public.invalidEmail"));
       return;
     }
     setError(null);
     setSubmitting(true);
     try {
       const result = await registerForExam(slot.id, {
-        firstName: firstName.trim(),
-        lastName: lastName.trim(),
-        email: email.trim(),
+        firstName,
+        lastName,
+        email,
+        ...checked.details,
       });
       setConfirmation(result);
       onSlotsChanged();
     } catch (err) {
-      setError(examErrorMessage(t, err));
+      setError(examErrorMessage(t, err, { serverMessage: false }));
       const code = examErrorCode(err);
       if (code && STALE_CODES.includes(code)) onSlotsChanged();
     } finally {
@@ -89,9 +104,8 @@ export function ExamRegistrationForm({
 
   const startOver = () => {
     setConfirmation(null);
-    setFirstName("");
-    setLastName("");
-    setEmail("");
+    setName(EMPTY_NAME);
+    setDetails(EMPTY_DETAILS);
     onReset();
   };
 
@@ -136,23 +150,23 @@ export function ExamRegistrationForm({
       )}
       <div className="grid gap-4 sm:grid-cols-2">
         <div className="space-y-1.5">
-          <Label htmlFor="exam-first-name">{t("exams.public.firstName")}</Label>
-          <Input
-            id="exam-first-name"
-            autoComplete="given-name"
-            maxLength={MAX_NAME}
-            value={firstName}
-            onChange={(e) => setFirstName(e.target.value)}
-          />
-        </div>
-        <div className="space-y-1.5">
           <Label htmlFor="exam-last-name">{t("exams.public.lastName")}</Label>
           <Input
             id="exam-last-name"
             autoComplete="family-name"
             maxLength={MAX_NAME}
-            value={lastName}
-            onChange={(e) => setLastName(e.target.value)}
+            value={name.lastName}
+            onChange={(e) => setName({ ...name, lastName: e.target.value })}
+          />
+        </div>
+        <div className="space-y-1.5">
+          <Label htmlFor="exam-first-name">{t("exams.public.firstName")}</Label>
+          <Input
+            id="exam-first-name"
+            autoComplete="given-name"
+            maxLength={MAX_NAME}
+            value={name.firstName}
+            onChange={(e) => setName({ ...name, firstName: e.target.value })}
           />
         </div>
       </div>
@@ -163,10 +177,23 @@ export function ExamRegistrationForm({
           type="email"
           autoComplete="email"
           maxLength={254}
-          value={email}
-          onChange={(e) => setEmail(e.target.value)}
+          value={name.email}
+          onChange={(e) => setName({ ...name, email: e.target.value })}
         />
       </div>
+      <ExamDetailsFields
+        idPrefix="exam"
+        value={details}
+        onChange={setDetails}
+        labels={{
+          faculty: t("exams.public.faculty"),
+          specialization: t("exams.public.specialization"),
+          studyYear: t("exams.public.studyYear"),
+          examType: t("exams.public.examType"),
+          level: t("exams.public.level"),
+          select: t("exams.public.select"),
+        }}
+      />
       {error && (
         <p role="alert" className="text-sm text-destructive">
           {error}

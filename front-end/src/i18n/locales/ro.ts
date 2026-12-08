@@ -1742,4 +1742,86 @@ export const roDict = {
     rootDescription:
       "Învață spaniola cu o profesoară dedicată. Lecții personalizate pentru studenți români de toate nivelurile.",
   },
+  // Public university-exam pages (/examenes) are always shown in Romanian, whatever the
+  // site language; Paula's admin tab stays on the Spanish strings (exams.admin in es.ts).
+  exams: {
+    romanianTime: "ora României",
+    public: {
+      title: "Înscriere la examen",
+      intro:
+        "Alege data examenului și completează-ți datele. Vei primi un e-mail de confirmare cu un link personal prin care poți schimba sau anula înscrierea.",
+      loading: "Se încarcă examenele…",
+      loadError: "Examenele nu au putut fi încărcate. Încearcă din nou.",
+      empty: "Momentan nu există examene disponibile.",
+      seatsLeft_one: "{{count}} loc liber",
+      seatsLeft_few: "{{count}} locuri libere",
+      seatsLeft_other: "{{count}} de locuri libere",
+      full: "Complet",
+      choose: "Alege",
+      chosen: "Ales",
+      formTitle: "Datele tale",
+      formHint: "Alege mai întâi un examen din listă.",
+      lastName: "Nume",
+      firstName: "Prenume",
+      email: "Adresă de e-mail",
+      faculty: "Facultate",
+      specialization: "Specializare",
+      studyYear: "An de studiu",
+      examType: "Tip examen",
+      level: "Doresc să susțin examenul de nivel",
+      select: "Alege…",
+      date: "Data",
+      time: "Ora",
+      classroom: "Sala",
+      submit: "Înscrie-mă",
+      submitting: "Se trimite…",
+      required: "Completează toate câmpurile.",
+      tooLong: "Numele și prenumele pot avea cel mult 100 de caractere.",
+      invalidEmail: "Adresa de e-mail nu este validă.",
+      detailTooLong:
+        "Facultatea și specializarea pot avea cel mult 150 de caractere.",
+      confirmedTitle: "Înscriere confirmată!",
+      confirmedText:
+        "{{name}}, ți-am trimis un e-mail de confirmare. Păstrează-l: conține linkul tău personal pentru a schimba sau anula înscrierea.",
+      another: "Înscrie altă persoană",
+    },
+    manage: {
+      title: "Înscrierea ta",
+      loading: "Se încarcă înscrierea…",
+      inactiveTitle: "Această înscriere nu mai este activă",
+      inactiveText:
+        "Este posibil să fi fost anulată sau ca examenul să fi avut deja loc.",
+      startedText: "Examenul a început deja; nu se mai pot face modificări.",
+      goToExams: "Vezi examenele disponibile",
+      cancel: "Anulează înscrierea",
+      cancelTitle: "Anulezi înscrierea?",
+      cancelText:
+        "Îți vei pierde locul la acest examen. Te poți înscrie din nou dacă mai sunt locuri libere.",
+      cancelConfirm: "Da, anulează",
+      keep: "Nu, păstrează",
+      cancelled: "Înscrierea ta a fost anulată. Ți-am trimis un e-mail.",
+      move: "Schimbă examenul",
+      moveTitle: "Alege noul examen",
+      moveEmpty: "Nu există alte examene cu locuri libere.",
+      moveConfirm: "Confirmă schimbarea",
+      moved:
+        "Înscrierea ta a fost schimbată. Ți-am trimis un e-mail cu noile date.",
+      back: "Înapoi",
+    },
+    errors: {
+      EXAM_SLOT_FULL:
+        "Locurile la acest examen s-au ocupat. Alege altă dată din lista actualizată.",
+      EXAM_SLOT_CLOSED: "Acest examen a început deja.",
+      EXAM_SLOT_NOT_FOUND:
+        "Acest examen nu mai există. Alege altă dată din lista actualizată.",
+      EXAM_EMAIL_ALREADY_REGISTERED:
+        "Această adresă de e-mail este deja înscrisă la un examen. Folosește linkul din e-mailul de confirmare pentru a schimba sau anula înscrierea.",
+      EXAM_REGISTRATION_NOT_FOUND: "Această înscriere nu mai este activă.",
+      EXAM_CAPACITY_BELOW_REGISTRATIONS:
+        "Nu poți stabili mai puține locuri decât studenți înscriși.",
+      RATE_LIMIT_EXCEEDED: "Prea multe încercări. Încearcă mai târziu.",
+      VALIDATION_ERROR: "Verifică datele introduse și încearcă din nou.",
+      generic: "A apărut o eroare. Încearcă din nou.",
+    },
+  },
 } as const;

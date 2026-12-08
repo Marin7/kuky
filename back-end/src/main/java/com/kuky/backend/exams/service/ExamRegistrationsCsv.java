@@ -1,6 +1,7 @@
 package com.kuky.backend.exams.service;
 
 import com.kuky.backend.exams.model.ExamRegistration;
+import com.kuky.backend.exams.model.RegistrationDetails;
 
 import java.nio.charset.StandardCharsets;
 import java.time.ZoneId;
@@ -23,9 +24,17 @@ public final class ExamRegistrationsCsv {
 
     public static byte[] build(List<ExamRegistration> registrations, ZoneId zone) {
         StringBuilder sb = new StringBuilder(BOM);
-        row(sb, "Apellido", "Nombre", "Email", "Fecha de inscripción");
+        row(sb, "Apellido", "Nombre", "Email", "Facultad", "Especialidad", "Año de estudio", "Tipo de examen",
+                "Nivel", "Fecha de inscripción");
         for (ExamRegistration r : registrations) {
-            row(sb, r.lastName(), r.firstName(), r.email(), REGISTERED_AT.format(r.createdAt().atZone(zone)));
+            RegistrationDetails d = r.details();
+            row(sb, r.lastName(), r.firstName(), r.email(),
+                    d == null ? "" : d.faculty(),
+                    d == null ? "" : d.specialization(),
+                    d == null ? "" : d.studyYear().label(),
+                    d == null ? "" : d.examType().label(),
+                    d == null ? "" : d.level().label(),
+                    REGISTERED_AT.format(r.createdAt().atZone(zone)));
         }
         return sb.toString().getBytes(StandardCharsets.UTF_8);
     }

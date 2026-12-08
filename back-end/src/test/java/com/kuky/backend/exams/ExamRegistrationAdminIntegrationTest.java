@@ -25,7 +25,8 @@ class ExamRegistrationAdminIntegrationTest extends ExamIntegrationTestSupport {
     private ResultActions add(UUID slot, String first, String last, String email) throws Exception {
         return mockMvc.perform(post("/api/v1/admin/exams/slots/" + slot + "/registrations").with(asAdmin())
                 .contentType(MediaType.APPLICATION_JSON)
-                .content("{\"firstName\":\"%s\",\"lastName\":\"%s\",\"email\":\"%s\"}".formatted(first, last, email)));
+                .content("{\"firstName\":\"%s\",\"lastName\":\"%s\",\"email\":\"%s\",%s}"
+                        .formatted(first, last, email, DETAILS_JSON)));
     }
 
     @Test
@@ -100,7 +101,8 @@ class ExamRegistrationAdminIntegrationTest extends ExamIntegrationTestSupport {
                 .andReturn().getResponse().getContentAsByteArray();
 
         String text = new String(csv, StandardCharsets.UTF_8);
-        assertThat(text).startsWith("﻿\"Apellido\";\"Nombre\";\"Email\";\"Fecha de inscripción\"\r\n");
+        assertThat(text).startsWith("﻿\"Apellido\";\"Nombre\";\"Email\";\"Facultad\";\"Especialidad\";"
+                + "\"Año de estudio\";\"Tipo de examen\";\"Nivel\";\"Fecha de inscripción\"\r\n");
         assertThat(text).contains("\"Ataque\";\"'=HYPERLINK(\"\"x\"\")\";\"evil@example.com\"");
         assertThat(text).contains("\"Brâncuși\";\"Ștefan\";\"stefan@example.com\"");
     }
@@ -110,5 +112,39 @@ class ExamRegistrationAdminIntegrationTest extends ExamIntegrationTestSupport {
         mockMvc.perform(get("/api/v1/admin/exams/slots/" + UUID.randomUUID() + "/registrations").with(asAdmin()))
                 .andExpect(status().isNotFound())
                 .andExpect(jsonPath("$.error").value("EXAM_SLOT_NOT_FOUND"));
+    }
+
+    @Test
+    void manualAddRequiresAndStoresTheSameDetails() throws Exception {
+        UUID slot = insertSlot(tomorrow, 5);
+        mockMvc.perform(post("/api/v1/admin/exams/slots/" + slot + "/registrations").with(asAdmin())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"firstName\":\"Mihai\",\"lastName\":\"Ionescu\",\"email\":\"mihai@example.com\"}"))
+                .andExpect(status().isBadRequest());
+        assertThat(seatsTaken(slot)).isZero();
+
+        add(slot, "Mihai", "Ionescu", "mihai@example.com")
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.faculty").value("Litere"))
+                .andExpect(jsonPath("$.specialization").value("Limbi moderne aplicate"))
+                .andExpect(jsonPath("$.studyYear").value("LICENTA_2"))
+                .andExpect(jsonPath("$.examType").value("L1"))
+                .andExpect(jsonPath("$.level").value("A2_B1"));
+    }
+
+    @Test
+    void csvIncludesTheStudentsDetailsWithTheirRomanianLabels() throws Exception {
+        UUID slot = insertSlot(tomorrow, 5);
+        register(slot, "Ioana", "Popescu", "ioana@example.com", "10.3.0.1").andExpect(status().isCreated());
+        insertRegistration(slot, "Vechi", "Inscris", "vechi@example.com"); // older than V33_2: no details
+
+        String text = new String(mockMvc.perform(get("/api/v1/admin/exams/slots/" + slot + "/registrations.csv")
+                        .with(asAdmin()))
+                .andExpect(status().isOk())
+                .andReturn().getResponse().getContentAsByteArray(), StandardCharsets.UTF_8);
+
+        assertThat(text).contains("\"Popescu\";\"Ioana\";\"ioana@example.com\";\"Litere\";\"Limbi moderne aplicate\";"
+                + "\"Anul 2 – licență\";\"L1 – curs obligatoriu limbaj specializat\";\"A2/B1\";");
+        assertThat(text).contains("\"Inscris\";\"Vechi\";\"vechi@example.com\";\"\";\"\";\"\";\"\";\"\";");
     }
 }

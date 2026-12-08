@@ -1,4 +1,7 @@
-import { useTranslation } from "react-i18next";
+import {
+  EXAM_DATE_LOCALE,
+  useExamTranslation,
+} from "@/components/exams/useExamTranslation";
 import { CalendarDays, Clock, MapPin } from "lucide-react";
 import { formatExamDate, type PublicExamSlot } from "@/lib/exams";
 import { cn } from "@/lib/utils";
@@ -21,7 +24,7 @@ export function ExamSlotList({
   onSelect,
   excludeSlotId,
 }: ExamSlotListProps) {
-  const { t } = useTranslation();
+  const { t } = useExamTranslation();
   const visible = slots.filter((s) => s.id !== excludeSlotId);
   const days = groupByDate(visible);
 
@@ -31,7 +34,7 @@ export function ExamSlotList({
         <section key={date}>
           <h3 className="flex items-center gap-2 text-sm font-semibold text-foreground">
             <CalendarDays className="h-4 w-4 text-primary" aria-hidden />
-            {formatExamDate(date)}
+            {formatExamDate(date, EXAM_DATE_LOCALE)}
           </h3>
           <ul className="mt-2 grid gap-2">
             {daySlots.map((slot) => {

@@ -105,10 +105,14 @@ abstract class ExamIntegrationTestSupport extends AbstractIntegrationTest {
                 String.class, email);
     }
 
+    /** The five details every public registration must carry, as JSON members. */
+    protected static final String DETAILS_JSON = "\"faculty\":\"Litere\",\"specialization\":\"Limbi moderne aplicate\","
+            + "\"studyYear\":\"LICENTA_2\",\"examType\":\"L1\",\"level\":\"A2_B1\"";
+
     protected static String registerJson(UUID slotId, String first, String last, String email) {
         return """
-                {"slotId":"%s","firstName":"%s","lastName":"%s","email":"%s"}
-                """.formatted(slotId, first, last, email);
+                {"slotId":"%s","firstName":"%s","lastName":"%s","email":"%s",%s}
+                """.formatted(slotId, first, last, email, DETAILS_JSON);
     }
 
     protected ResultActions register(UUID slotId, String first, String last, String email, String ip)

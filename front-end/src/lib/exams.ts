@@ -53,6 +53,42 @@ export interface RegistrantInput {
   email: string;
 }
 
+// Options of the public (Romanian) form. Values match the back-end enums; labels match
+// the ones the back-end uses in the students' emails and the CSV export.
+export const STUDY_YEARS = [
+  { value: "LICENTA_1", label: "Anul 1 – licență", short: "Licență 1" },
+  { value: "LICENTA_2", label: "Anul 2 – licență", short: "Licență 2" },
+  { value: "LICENTA_3", label: "Anul 3 – licență", short: "Licență 3" },
+  { value: "MASTER_1", label: "Anul 1 – master", short: "Master 1" },
+  { value: "MASTER_2", label: "Anul 2 – master", short: "Master 2" },
+] as const;
+
+export const EXAM_TYPES = [
+  { value: "L1", label: "L1 – curs obligatoriu limbaj specializat" },
+  { value: "L2", label: "L2 – facultativ" },
+] as const;
+
+export const EXAM_LEVELS = [
+  { value: "A1", label: "A1" },
+  { value: "A2", label: "A2" },
+  { value: "A2_B1", label: "A2/B1" },
+  { value: "B1_B2", label: "B1/B2" },
+  { value: "B2_C1", label: "B2/C1" },
+] as const;
+
+export type StudyYear = (typeof STUDY_YEARS)[number]["value"];
+export type ExamType = (typeof EXAM_TYPES)[number]["value"];
+export type ExamLevel = (typeof EXAM_LEVELS)[number]["value"];
+
+/** A full registration: name, email and the five details, all required (public page and teacher). */
+export interface PublicRegistrationInput extends RegistrantInput {
+  faculty: string;
+  specialization: string;
+  studyYear: StudyYear;
+  examType: ExamType;
+  level: ExamLevel;
+}
+
 export interface RegistrationConfirmation {
   slot: ExamSlotSummary;
   firstName: string;
@@ -86,6 +122,12 @@ export interface AdminExamRegistration {
   firstName: string;
   lastName: string;
   email: string;
+  // null for students the teacher added by hand.
+  faculty: string | null;
+  specialization: string | null;
+  studyYear: StudyYear | null;
+  examType: ExamType | null;
+  level: ExamLevel | null;
   registeredAt: string;
   source: RegistrationSource;
 }
@@ -94,7 +136,10 @@ export interface AdminExamRegistration {
 
 export const getExamSlots = () => apiCall<PublicExamSlot[]>("/exams/slots");
 
-export const registerForExam = (slotId: string, input: RegistrantInput) =>
+export const registerForExam = (
+  slotId: string,
+  input: PublicRegistrationInput,
+) =>
   apiCall<RegistrationConfirmation>("/exams/registrations", {
     method: "POST",
     body: JSON.stringify({ slotId, ...input }),
@@ -140,7 +185,10 @@ export const getSlotRegistrations = (slotId: string) =>
     `/admin/exams/slots/${slotId}/registrations`,
   );
 
-export const addRegistration = (slotId: string, input: RegistrantInput) =>
+export const addRegistration = (
+  slotId: string,
+  input: PublicRegistrationInput,
+) =>
   apiCall<AdminExamRegistration>(`/admin/exams/slots/${slotId}/registrations`, {
     method: "POST",
     body: JSON.stringify(input),
@@ -171,10 +219,13 @@ export async function downloadRegistrationsCsv(slot: AdminExamSlot) {
 
 // ---- Display helpers (no time-zone conversion) ---------------------------
 
-/** "Lunes, 20 de enero de 2027" from a YYYY-MM-DD string, rendered identically on server and client. */
-export function formatExamDate(date: string): string {
+/**
+ * "Lunes, 20 de enero de 2027" (or, with "ro-RO", "Miercuri, 20 ianuarie 2027") from a
+ * YYYY-MM-DD string, rendered identically on server and client.
+ */
+export function formatExamDate(date: string, locale = "es-ES"): string {
   const [y, m, d] = date.split("-").map(Number);
-  const text = new Date(Date.UTC(y, m - 1, d)).toLocaleDateString("es-ES", {
+  const text = new Date(Date.UTC(y, m - 1, d)).toLocaleDateString(locale, {
     timeZone: "UTC",
     weekday: "long",
     day: "numeric",
