@@ -4,6 +4,7 @@ import com.kuky.backend.lessons.dto.LessonPageAdminResponse;
 import com.kuky.backend.lessons.dto.LessonPagePreviewResponse;
 import com.kuky.backend.lessons.dto.LessonPageRequest;
 import com.kuky.backend.lessons.dto.ReorderLessonPagesRequest;
+import com.kuky.backend.lessons.dto.UpdateVocabularyRequest;
 import com.kuky.backend.lessons.service.LessonPageService;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
@@ -57,6 +58,13 @@ public class LessonPageAdminController {
     public LessonPageAdminResponse update(@PathVariable UUID id,
                                           @Valid @RequestBody LessonPageRequest req) {
         return service.update(id, req);
+    }
+
+    /** Spec 084: replaces the page's draft vocabulary list (the whole list, in order). */
+    @PutMapping("/lesson-pages/{id}/vocabulary")
+    public LessonPageAdminResponse updateVocabulary(@PathVariable UUID id,
+                                                    @Valid @RequestBody UpdateVocabularyRequest req) {
+        return service.updateVocabulary(id, req);
     }
 
     /** Spec 079: makes the saved draft the version visitors see. */

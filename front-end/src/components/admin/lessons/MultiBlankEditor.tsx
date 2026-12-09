@@ -1,10 +1,3 @@
-import { TranslationFields } from "./TranslationFields";
-import {
-  sameTranslations,
-  translationsToSave,
-  type Translations,
-  type WithTranslations,
-} from "@/lib/translations";
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Plus, X } from "lucide-react";
@@ -29,11 +22,9 @@ interface Props {
   /** Every text box of the page (top level and inside groups), for the blank links. */
   textInputs: LinkableBlock[];
   initial: MultiBlankContent;
-  /** Spec 082: the activity's saved instruction and explanation translations. */
-  initialTranslations?: Translations | null;
   saving: boolean;
   error: string | null;
-  onSave: (value: WithTranslations<MultiBlankContent>) => void;
+  onSave: (value: MultiBlankContent) => void;
   onCancel: () => void;
   onDirtyChange: (dirty: boolean) => void;
 }
@@ -46,7 +37,6 @@ export function MultiBlankEditor({
   activityId,
   textInputs,
   initial,
-  initialTranslations,
   saving,
   error,
   onSave,
@@ -57,13 +47,9 @@ export function MultiBlankEditor({
   const [prompt, setPrompt] = useState(initial.prompt);
   const [blanks, setBlanks] = useState<MultiBlankBlank[]>(initial.blanks);
   const [explanation, setExplanation] = useState(initial.explanation);
-  const [translations, setTranslations] = useState<Translations | undefined>(
-    initialTranslations ?? undefined,
-  );
   const [problem, setProblem] = useState<string | null>(null);
 
   const dirty =
-    !sameTranslations(translations, initialTranslations) ||
     prompt !== initial.prompt ||
     explanation !== initial.explanation ||
     JSON.stringify(blanks.map((b) => [b.inputId, clean(b.acceptedAnswers)])) !==
@@ -107,8 +93,6 @@ export function MultiBlankEditor({
     }
     setProblem(null);
     onSave({
-      translations: translationsToSave(translations, { prompt, explanation }),
-
       prompt: prompt.trim(),
       blanks: blanks.map((b) => ({
         inputId: b.inputId,
@@ -138,15 +122,6 @@ export function MultiBlankEditor({
             max: MULTI_BLANK_PROMPT_MAX_LENGTH,
           })}
         </p>
-        <TranslationFields
-          kind="plain"
-          field="prompt"
-          label={t("pageBlocks.translations.promptField")}
-          original={prompt}
-          translations={translations}
-          onChange={setTranslations}
-          maxLength={MULTI_BLANK_PROMPT_MAX_LENGTH}
-        />
       </div>
       <LinkedBlocksPicker
         activityId={activityId}
@@ -242,15 +217,6 @@ export function MultiBlankEditor({
             max: MULTI_BLANK_EXPLANATION_MAX_LENGTH,
           })}
         </p>
-        <TranslationFields
-          kind="multiline"
-          field="explanation"
-          label={t("pageBlocks.translations.explanationField")}
-          original={explanation}
-          translations={translations}
-          onChange={setTranslations}
-          maxLength={MULTI_BLANK_EXPLANATION_MAX_LENGTH}
-        />
       </div>
       {(problem ?? error) && (
         <p className="text-sm text-destructive">{problem ?? error}</p>

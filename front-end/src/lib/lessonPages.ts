@@ -4,7 +4,7 @@
 import { API_ORIGIN } from "@/lib/api";
 import type { ApiError, LessonKind } from "@/lib/lessons";
 import type { PageBlock } from "@/lib/pageBlocks";
-import type { Translations } from "@/lib/translations";
+import type { VocabularyWord } from "@/lib/vocabulary";
 
 const API_BASE = `${API_ORIGIN}/api/v1`;
 
@@ -12,14 +12,14 @@ export const LESSON_PAGE_TITLE_MAX = 100;
 export const LESSON_PAGE_DESCRIPTION_MAX = 300;
 export const LESSON_PAGE_MAX = 50;
 
-/** Public view of a page (title, optional description, and its content blocks in order). */
+/** Public view of a page (title, optional description, its content blocks and its vocabulary). */
 export interface LessonPage {
   id: string;
   title: string;
   description: string;
   blocks: PageBlock[];
-  /** Spec 082: optional Romanian/English title and description (published). */
-  translations?: Translations | null;
+  /** Spec 084: the published vocabulary list, in order (empty when none). */
+  vocabulary: VocabularyWord[];
 }
 
 export interface LessonView {
@@ -58,8 +58,8 @@ export interface AdminLessonPage {
   status: LessonPageStatus;
   /** Last publish time; null while the page has never been published. */
   publishedAt: string | null;
-  /** Spec 082: the draft's optional Romanian/English title and description. */
-  translations?: Translations | null;
+  /** Spec 084: the DRAFT vocabulary list, in order. */
+  vocabulary: VocabularyWord[];
 }
 
 /** Teacher-only "Vista previa": one page's draft in the public shape, with full (admin) block content. */
@@ -70,15 +70,13 @@ export interface LessonPagePreview {
   lessonId: string;
   lessonTitle: string;
   blocks: PageBlock[];
-  /** Spec 082: the draft's title/description translations. */
-  translations?: Translations | null;
+  /** Spec 084: the draft vocabulary list. */
+  vocabulary: VocabularyWord[];
 }
 
 export interface LessonPageInput {
   title: string;
   description: string;
-  /** Spec 082: sent by the page update only; absent clears the translations. */
-  translations?: Translations;
 }
 
 async function apiCall<T>(endpoint: string, options?: RequestInit): Promise<T> {
@@ -139,3 +137,16 @@ export const discardLessonPageChanges = (id: string) =>
 
 export const getLessonPagePreview = (id: string) =>
   apiCall<LessonPagePreview>(`/admin/lesson-pages/${id}/preview`);
+
+/**
+ * Spec 084: replaces the page's DRAFT vocabulary list with `words` (the complete list, in order; a
+ * word without id is new). 422 VALIDATION_ERROR with a Spanish message when a rule fails.
+ */
+export const updatePageVocabulary = (
+  id: string,
+  words: Array<Omit<VocabularyWord, "id"> & { id?: string }>,
+) =>
+  apiCall<AdminLessonPage>(`/admin/lesson-pages/${id}/vocabulary`, {
+    method: "PUT",
+    body: JSON.stringify({ words }),
+  });

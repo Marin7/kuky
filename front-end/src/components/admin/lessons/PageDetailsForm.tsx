@@ -11,12 +11,6 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
-import {
-  sameTranslations,
-  translationsToSave,
-  type Translations,
-} from "@/lib/translations";
-import { TranslationFields } from "./TranslationFields";
 
 interface Props {
   page: AdminLessonPage;
@@ -30,20 +24,12 @@ export function PageDetailsForm({ page, onSaved, onDirtyChange }: Props) {
   const { t } = useTranslation();
   const [title, setTitle] = useState(page.title);
   const [description, setDescription] = useState(page.description);
-  // Spec 082: optional Romanian/English title and subtitle.
-  const [translations, setTranslations] = useState<Translations | undefined>(
-    page.translations ?? undefined,
-  );
-  // Visitors never see a theory page's title (one scrollable page), so it is not translated.
-  const isTheory = page.lessonKind === "THEORY";
   const [saving, setSaving] = useState(false);
   const [saved, setSaved] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   const dirty =
-    title.trim() !== page.title ||
-    description.trim() !== page.description ||
-    !sameTranslations(translations, page.translations);
+    title.trim() !== page.title || description.trim() !== page.description;
 
   useEffect(() => {
     onDirtyChange(dirty);
@@ -62,14 +48,9 @@ export function PageDetailsForm({ page, onSaved, onDirtyChange }: Props) {
       const updated = await updateLessonPage(page.id, {
         title: cleanTitle,
         description: description.trim(),
-        translations: translationsToSave(translations, {
-          title: isTheory ? null : cleanTitle,
-          description,
-        }),
       });
       setTitle(updated.title);
       setDescription(updated.description);
-      setTranslations(updated.translations ?? undefined);
       onSaved(updated);
       setSaved(true);
     } catch (e) {
@@ -93,20 +74,6 @@ export function PageDetailsForm({ page, onSaved, onDirtyChange }: Props) {
             setSaved(false);
           }}
         />
-        {!isTheory && (
-          <TranslationFields
-            kind="plain"
-            field="title"
-            label={t("pageBlocks.titleLabel")}
-            original={title}
-            translations={translations}
-            onChange={(next) => {
-              setTranslations(next);
-              setSaved(false);
-            }}
-            maxLength={LESSON_PAGE_TITLE_MAX}
-          />
-        )}
       </div>
       <div className="space-y-1.5">
         <Label htmlFor="page-description">
@@ -125,18 +92,6 @@ export function PageDetailsForm({ page, onSaved, onDirtyChange }: Props) {
         <p className="text-xs text-muted-foreground">
           {description.length}/{LESSON_PAGE_DESCRIPTION_MAX}
         </p>
-        <TranslationFields
-          kind="multiline"
-          field="description"
-          label={t("pageBlocks.descriptionLabel")}
-          original={description}
-          translations={translations}
-          onChange={(next) => {
-            setTranslations(next);
-            setSaved(false);
-          }}
-          maxLength={LESSON_PAGE_DESCRIPTION_MAX}
-        />
       </div>
       {error && <p className="text-sm text-destructive">{error}</p>}
       <div className="flex items-center justify-end gap-3">

@@ -1,8 +1,3 @@
-import { TranslatedExplanation, TranslatedText } from "./TranslatedText";
-import {
-  explanationTranslationsFor,
-  type Translations,
-} from "@/lib/translations";
 import { useTranslation } from "react-i18next";
 import {
   MATCHING_WRONG_TRIES_TO_REVEAL,
@@ -18,8 +13,6 @@ import { useReportActivityDone } from "./PageCompletionContext";
 interface Props {
   activityId: string;
   content: MatchingPublicContent;
-  /** Spec 082: prompt (and, in the builder, explanation) translations. */
-  translations?: Translations | null;
   /** The server on the public page, a local compare in the builder preview. */
   check: (pairs: (string | null)[]) => Promise<MatchingResult>;
   reveal: () => Promise<MatchingReveal>;
@@ -34,7 +27,6 @@ interface Props {
 export function MatchingBlockView({
   activityId,
   content,
-  translations,
   check,
   reveal,
 }: Props) {
@@ -84,15 +76,7 @@ export function MatchingBlockView({
 
   return (
     <GroupBlockFrame className="my-6 space-y-3">
-      {prompt !== "" && (
-        <p className="font-medium">
-          <TranslatedText
-            translations={translations}
-            field="prompt"
-            original={prompt}
-          />
-        </p>
-      )}
+      {prompt !== "" && <p className="font-medium">{prompt}</p>}
       <div className="flex flex-wrap justify-center gap-2">
         <Button
           type="button"
@@ -126,17 +110,7 @@ export function MatchingBlockView({
           {message}
         </p>
         {explanation && (
-          <p className="mt-1 text-muted-foreground">
-            <TranslatedExplanation
-              translations={explanationTranslationsFor(
-                "explanationTranslations" in status
-                  ? status.explanationTranslations
-                  : undefined,
-                translations,
-              )}
-              original={explanation}
-            />
-          </p>
+          <p className="mt-1 text-muted-foreground">{explanation}</p>
         )}
       </div>
     </GroupBlockFrame>

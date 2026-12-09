@@ -1246,8 +1246,13 @@ export const enDict = {
   },
   lessonView: {
     closeLesson: "Close the lesson",
-    textLanguage: "Text language: {{name}}",
-    textLanguageMenu: "Text language",
+    vocabulary: {
+      toggle: "Vocabulary ({{count}})",
+      cardLabel: {
+        ro: "Romanian translation of “{{word}}”",
+        en: "English translation of “{{word}}”",
+      },
+    },
     audio: {
       hasAudio: ", with audio",
       failed: "The audio could not be played",
@@ -1340,18 +1345,6 @@ export const enDict = {
     imageAlt: "Preview of {{name}}",
   },
   pageBlocks: {
-    translations: {
-      title: "Translations",
-      ro: "Romanian",
-      en: "English",
-      fieldLabel: "{{field}} in {{language}}",
-      needsOriginal: "Write the Spanish text first.",
-      willRemove:
-        "This text's translations will be removed on save, because the Spanish text is empty.",
-      badge: "Translations: {{languages}}",
-      promptField: "Instruction",
-      explanationField: "Explanation",
-    },
     editorTitle: "Page editor",
     titleLabel: "Title",
     descriptionLabel: "Short description (optional)",
@@ -1647,6 +1640,33 @@ export const enDict = {
       linkPrompt:
         "Link address (https://…, mailto:, tel: or a site path such as /cursos)",
       linkInvalid: "That address isn't valid for a link.",
+    },
+  },
+  pageVocabulary: {
+    title: "Vocabulary",
+    help: "Words on this page the learner may not know. They appear at the end of the page, with their translation hidden behind a card showing the Romanian or the United States flag.",
+    empty: "This page has no vocabulary yet.",
+    add: "Add word",
+    limit: "At most {{max}} words per page.",
+    es: "Spanish",
+    ro: "Romanian",
+    en: "English",
+    save: "Save",
+    saving: "Saving…",
+    cancel: "Cancel",
+    moveUp: "Move “{{word}}” up",
+    moveDown: "Move “{{word}}” down",
+    delete: "Delete “{{word}}”",
+    deleteTitle: "Delete “{{word}}” from the vocabulary?",
+    deleteBody:
+      "The word leaves the draft; learners keep seeing it until you publish.",
+    deleteConfirm: "Delete",
+    errors: {
+      esRequired: "Write the Spanish word.",
+      translationRequired: "Add the Romanian or the English translation.",
+      tooLong: "Each text can have at most 60 characters.",
+      duplicate: "This word is already in the list.",
+      saveFailed: "The vocabulary could not be saved.",
     },
   },
   pagePublish: {

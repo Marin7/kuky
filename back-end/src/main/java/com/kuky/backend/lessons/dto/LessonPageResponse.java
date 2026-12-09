@@ -1,15 +1,13 @@
 package com.kuky.backend.lessons.dto;
 
-import com.fasterxml.jackson.annotation.JsonInclude;
-import com.fasterxml.jackson.databind.JsonNode;
+import com.kuky.backend.lessons.model.VocabularyWord;
 
 import java.util.List;
 import java.util.UUID;
 
 /**
- * Public view of a lesson page, with its content blocks in order ({@code []} when none).
- * {@code translations} (spec 082) is the published Romanian/English title/description, omitted when none.
+ * Public view of a lesson page, with its content blocks in order ({@code []} when none) and its
+ * PUBLISHED vocabulary list (spec 084, {@code []} when none — not secret).
  */
 public record LessonPageResponse(UUID id, String title, String description,
-                                 List<PageBlockResponse> blocks,
-                                 @JsonInclude(JsonInclude.Include.NON_EMPTY) JsonNode translations) {}
+                                 List<PageBlockResponse> blocks, List<VocabularyWord> vocabulary) {}

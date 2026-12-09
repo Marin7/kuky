@@ -17,6 +17,7 @@ import {
 import { PageContentEditor } from "@/components/admin/lessons/PageContentEditor";
 import { PageDetailsForm } from "@/components/admin/lessons/PageDetailsForm";
 import { PublishBar } from "@/components/admin/lessons/PublishBar";
+import { VocabularyEditor } from "@/components/admin/lessons/VocabularyEditor";
 
 export const Route = createFileRoute("/panel_/paginas/$pageId")({
   head: () => ({
@@ -40,6 +41,7 @@ function PageContentRoute() {
   >("loading");
   const [blocksDirty, setBlocksDirty] = useState(false);
   const [detailsDirty, setDetailsDirty] = useState(false);
+  const [vocabularyDirty, setVocabularyDirty] = useState(false);
   const handleBlocksDirty = useCallback(
     (value: boolean) => setBlocksDirty(value),
     [],
@@ -48,7 +50,12 @@ function PageContentRoute() {
     (value: boolean) => setDetailsDirty(value),
     [],
   );
-  const dirty = blocksDirty || detailsDirty;
+  // Spec 084: unsaved vocabulary rows count too (leave-page guard, Publicar disabled).
+  const handleVocabularyDirty = useCallback(
+    (value: boolean) => setVocabularyDirty(value),
+    [],
+  );
+  const dirty = blocksDirty || detailsDirty || vocabularyDirty;
   // Publication (spec 079): which action is running, its error, and a key that remounts the
   // editors after a discard so they show the restored draft.
   const [busy, setBusy] = useState<"publish" | "discard" | null>(null);
@@ -89,6 +96,7 @@ function PageContentRoute() {
       const restored = await discardLessonPageChanges(pageId);
       setBlocksDirty(false);
       setDetailsDirty(false);
+      setVocabularyDirty(false);
       setPage(restored);
       setReloadKey((k) => k + 1);
     } catch {
@@ -184,6 +192,26 @@ function PageContentRoute() {
             pageId={pageId}
             onContentSaved={refreshStatus}
             onDirtyChange={handleBlocksDirty}
+          />
+          <VocabularyEditor
+            key={`vocabulary-${reloadKey}`}
+            pageId={pageId}
+            words={page.vocabulary ?? []}
+            onSaved={(saved) =>
+              // Only the vocabulary and the publication state change: the details form keeps
+              // its own (possibly unsaved) edits.
+              setPage((current) =>
+                current
+                  ? {
+                      ...current,
+                      vocabulary: saved.vocabulary,
+                      status: saved.status,
+                      publishedAt: saved.publishedAt,
+                    }
+                  : saved,
+              )
+            }
+            onDirtyChange={handleVocabularyDirty}
           />
         </>
       )}

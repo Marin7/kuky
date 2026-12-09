@@ -1,4 +1,3 @@
-import type { ExplanationTranslations } from "@/lib/translations";
 import {
   createContext,
   useCallback,
@@ -19,17 +18,8 @@ export type FillStatus =
   | { kind: "idle" }
   | { kind: "checking" }
   | { kind: "wrong" }
-  | {
-      kind: "correct";
-      explanation?: string;
-      explanationTranslations?: ExplanationTranslations;
-    }
-  | {
-      kind: "revealed";
-      answer: string;
-      explanation?: string;
-      explanationTranslations?: ExplanationTranslations;
-    };
+  | { kind: "correct"; explanation?: string }
+  | { kind: "revealed"; answer: string; explanation?: string };
 
 interface FillState {
   typed: string;
@@ -112,11 +102,7 @@ export function FillAnswerProvider({ children }: { children: ReactNode }) {
         const result = await a.check(current.typed);
         if (result.correct) {
           patch(id, {
-            status: {
-              kind: "correct",
-              explanation: result.explanation,
-              explanationTranslations: result.explanationTranslations,
-            },
+            status: { kind: "correct", explanation: result.explanation },
           });
         } else {
           patch(id, {
@@ -154,7 +140,6 @@ export function FillAnswerProvider({ children }: { children: ReactNode }) {
             kind: "revealed",
             answer: result.answer,
             explanation: result.explanation,
-            explanationTranslations: result.explanationTranslations,
           },
         });
       } catch (e) {

@@ -18,8 +18,6 @@ import java.util.UUID;
  * {@code backImageId} (with their versions); their stored {@code content} never holds the ids.
  * BUTTON and FLIP_CARD blocks may reference a library audio clip (spec 081, {@code audioId} and
  * {@code audioVersion}); like the pictures, the id lives in a column, never in the stored {@code content}.
- * {@code translations} holds the block's optional Romanian/English texts (spec 082, {@code null} = none),
- * in its own column; public paths must read it through {@link #publicTranslations()} only.
  */
 public record PageBlock(UUID id, UUID lessonPageId, String type, JsonNode content,
                         int displayOrder, Instant createdAt, Instant updatedAt,
@@ -27,22 +25,9 @@ public record PageBlock(UUID id, UUID lessonPageId, String type, JsonNode conten
                         UUID parentBlockId,
                         UUID frontImageId, Integer frontImageVersion,
                         UUID backImageId, Integer backImageVersion,
-                        UUID audioId, Integer audioVersion,
-                        JsonNode translations) {
+                        UUID audioId, Integer audioVersion) {
 
     private static final ObjectMapper MAPPER = new ObjectMapper();
-
-    /** A block without translations. */
-    public PageBlock(UUID id, UUID lessonPageId, String type, JsonNode content,
-                     int displayOrder, Instant createdAt, Instant updatedAt,
-                     UUID imageId, Integer imageVersion, int rowIndex, UUID parentBlockId,
-                     UUID frontImageId, Integer frontImageVersion,
-                     UUID backImageId, Integer backImageVersion,
-                     UUID audioId, Integer audioVersion) {
-        this(id, lessonPageId, type, content, displayOrder, createdAt, updatedAt, imageId, imageVersion,
-                rowIndex, parentBlockId, frontImageId, frontImageVersion, backImageId, backImageVersion,
-                audioId, audioVersion, null);
-    }
 
     /** A block without audio. */
     public PageBlock(UUID id, UUID lessonPageId, String type, JsonNode content,
@@ -77,34 +62,6 @@ public record PageBlock(UUID id, UUID lessonPageId, String type, JsonNode conten
         ObjectNode node = MAPPER.createObjectNode();
         node.set("prompt", content.path("prompt"));
         return node;
-    }
-
-    /**
-     * Translations for non-teacher callers (spec 082; the only translations accessor allowed on public
-     * paths, the companion of {@link #publicContent()}): TEXT and FLIP_CARD keep everything; an activity
-     * (ACTIVITY, FILL_ANSWER, MULTI_BLANK, MATCHING, DRAG_DROP_LINKED) keeps only each language's
-     * {@code prompt} — its explanation leaves the server only with a correct check or a reveal. Other
-     * types, or nothing left, give {@code null}.
-     */
-    public JsonNode publicTranslations() {
-        if (translations == null || !translations.isObject()) {
-            return null;
-        }
-        if ("TEXT".equals(type) || "FLIP_CARD".equals(type)) {
-            return translations;
-        }
-        if (!"ACTIVITY".equals(type) && !"FILL_ANSWER".equals(type) && !"MULTI_BLANK".equals(type)
-                && !"MATCHING".equals(type) && !"DRAG_DROP_LINKED".equals(type)) {
-            return null;
-        }
-        ObjectNode result = MAPPER.createObjectNode();
-        translations.properties().forEach(language -> {
-            JsonNode prompt = language.getValue().get("prompt");
-            if (prompt != null && prompt.isTextual() && !prompt.asText().isEmpty()) {
-                result.putObject(language.getKey()).put("prompt", prompt.asText());
-            }
-        });
-        return result.isEmpty() ? null : result;
     }
 
     /**

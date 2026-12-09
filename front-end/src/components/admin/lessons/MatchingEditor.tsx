@@ -1,10 +1,3 @@
-import { TranslationFields } from "./TranslationFields";
-import {
-  sameTranslations,
-  translationsToSave,
-  type Translations,
-  type WithTranslations,
-} from "@/lib/translations";
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import {
@@ -31,13 +24,11 @@ const NO_PAIR = "__none__";
 interface Props {
   activityId: string;
   initial: MatchingContent;
-  /** Spec 082: the activity's saved instruction and explanation translations. */
-  initialTranslations?: Translations | null;
   /** Every button, text and image block of the page: the pool both sides come from. */
   options: LinkableBlock[];
   saving: boolean;
   error: string | null;
-  onSave: (value: WithTranslations<MatchingContent>) => void;
+  onSave: (value: MatchingContent) => void;
   onCancel: () => void;
   onDirtyChange: (dirty: boolean) => void;
 }
@@ -54,7 +45,6 @@ const pairsKey = (pairs: MatchingPair[]) =>
 export function MatchingEditor({
   activityId,
   initial,
-  initialTranslations,
   options,
   saving,
   error,
@@ -65,15 +55,11 @@ export function MatchingEditor({
   const { t } = useTranslation();
   const [prompt, setPrompt] = useState(initial.prompt);
   const [explanation, setExplanation] = useState(initial.explanation);
-  const [translations, setTranslations] = useState<Translations | undefined>(
-    initialTranslations ?? undefined,
-  );
   const [leftIds, setLeftIds] = useState(initial.leftIds);
   const [rightIds, setRightIds] = useState(initial.rightIds);
   const [pairs, setPairs] = useState(initial.pairs);
 
   const dirty =
-    !sameTranslations(translations, initialTranslations) ||
     prompt !== initial.prompt ||
     explanation !== initial.explanation ||
     leftIds.join(",") !== initial.leftIds.join(",") ||
@@ -130,15 +116,6 @@ export function MatchingEditor({
             max: MATCHING_PROMPT_MAX_LENGTH,
           })}
         </p>
-        <TranslationFields
-          kind="plain"
-          field="prompt"
-          label={t("pageBlocks.translations.promptField")}
-          original={prompt}
-          translations={translations}
-          onChange={setTranslations}
-          maxLength={MATCHING_PROMPT_MAX_LENGTH}
-        />
       </div>
       <div className="space-y-1.5">
         <Label htmlFor="matching-explanation">
@@ -158,15 +135,6 @@ export function MatchingEditor({
             max: MATCHING_EXPLANATION_MAX_LENGTH,
           })}
         </p>
-        <TranslationFields
-          kind="multiline"
-          field="explanation"
-          label={t("pageBlocks.translations.explanationField")}
-          original={explanation}
-          translations={translations}
-          onChange={setTranslations}
-          maxLength={MATCHING_EXPLANATION_MAX_LENGTH}
-        />
       </div>
 
       <LinkedBlocksPicker
@@ -243,17 +211,7 @@ export function MatchingEditor({
         <Button
           disabled={saving}
           onClick={() =>
-            onSave({
-              translations: translationsToSave(translations, {
-                prompt,
-                explanation,
-              }),
-              prompt,
-              explanation,
-              leftIds,
-              rightIds,
-              pairs,
-            })
+            onSave({ prompt, explanation, leftIds, rightIds, pairs })
           }
         >
           {saving ? t("pageBlocks.saving") : t("pageBlocks.save")}

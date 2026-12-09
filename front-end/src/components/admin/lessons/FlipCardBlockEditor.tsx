@@ -24,23 +24,13 @@ import {
 } from "./AudioAttachmentField";
 import { ColorSizePicker } from "./ColorSizePicker";
 import { ImageLibraryDialog } from "./ImageLibraryDialog";
-import { TranslationFields } from "./TranslationFields";
-import {
-  hasFieldTranslation,
-  sameTranslations,
-  translationsToSave,
-  type Translations,
-  type WithTranslations,
-} from "@/lib/translations";
 
 interface Props {
   id: string;
   initial: FlipCardContent;
-  /** The card's saved translations (spec 082): front label and back text. */
-  initialTranslations?: Translations | null;
   saving: boolean;
   error: string | null;
-  onSave: (value: WithTranslations<FlipCardContent>) => void;
+  onSave: (value: FlipCardContent) => void;
   onCancel: () => void;
   onDirtyChange: (dirty: boolean) => void;
 }
@@ -133,7 +123,6 @@ function PicturePicker({
 export function FlipCardBlockEditor({
   id,
   initial,
-  initialTranslations,
   saving,
   error,
   onSave,
@@ -178,9 +167,6 @@ export function FlipCardBlockEditor({
   /** Which side the library dialog is picking for (null = closed). */
   const [picking, setPicking] = useState<"front" | "back" | null>(null);
   const [showProblems, setShowProblems] = useState(false);
-  const [translations, setTranslations] = useState<Translations | undefined>(
-    initialTranslations ?? undefined,
-  );
 
   const value: FlipCardContent = {
     front:
@@ -208,9 +194,7 @@ export function FlipCardBlockEditor({
     audioVersion: audio.audioVersion,
   };
 
-  const dirty =
-    cardKey(value) !== cardKey(initial) ||
-    !sameTranslations(translations, initialTranslations);
+  const dirty = cardKey(value) !== cardKey(initial);
   useEffect(() => {
     onDirtyChange(dirty);
   }, [dirty, onDirtyChange]);
@@ -225,13 +209,7 @@ export function FlipCardBlockEditor({
       return;
     }
     setShowProblems(false);
-    onSave({
-      ...value,
-      translations: translationsToSave(translations, {
-        label,
-        text: backKind === "TEXT" ? backText : null,
-      }),
-    });
+    onSave(value);
   };
 
   return (
@@ -318,15 +296,6 @@ export function FlipCardBlockEditor({
             })}
           </p>
         </div>
-        <TranslationFields
-          kind="plain"
-          field="label"
-          label={t("pageBlocks.flipCardLabelLabel")}
-          original={label}
-          translations={translations}
-          onChange={setTranslations}
-          maxLength={FLIP_CARD_LABEL_MAX_LENGTH}
-        />
       </fieldset>
 
       <fieldset className="space-y-3 rounded-md border p-3">
@@ -360,23 +329,9 @@ export function FlipCardBlockEditor({
                 max: FLIP_CARD_TEXT_MAX_LENGTH,
               })}
             </p>
-            <TranslationFields
-              kind="multiline"
-              field="text"
-              label={t("pageBlocks.flipCardTextLabel")}
-              original={backText}
-              translations={translations}
-              onChange={setTranslations}
-              maxLength={FLIP_CARD_TEXT_MAX_LENGTH}
-            />
           </div>
         ) : (
           <>
-            {hasFieldTranslation(translations, "text") && (
-              <p className="text-xs text-destructive" role="status">
-                {t("pageBlocks.translations.willRemove")}
-              </p>
-            )}
             <PicturePicker
               image={backImage}
               disabled={saving}

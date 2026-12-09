@@ -1,5 +1,7 @@
 # Feature Specification: Optional Translations of Lesson Page Texts
 
+> **Superseded by [spec 084 — page vocabulary cards](../084-page-vocabulary-cards/spec.md).** The whole-text translations described here were removed; `V62__page_vocabulary.sql` drops their columns (V61 stays in migration history). Kept for the record only.
+
 **Feature Branch**: `082-lesson-text-translations`
 
 **Created**: 2026-12-07

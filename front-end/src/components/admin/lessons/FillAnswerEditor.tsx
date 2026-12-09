@@ -1,10 +1,3 @@
-import { TranslationFields } from "./TranslationFields";
-import {
-  sameTranslations,
-  translationsToSave,
-  type Translations,
-  type WithTranslations,
-} from "@/lib/translations";
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Plus, X } from "lucide-react";
@@ -27,11 +20,9 @@ interface Props {
   /** Every text box of the page (top level and inside groups), for the answer-box link. */
   textInputs: LinkableBlock[];
   initial: FillAnswerContent;
-  /** Spec 082: the activity's saved instruction and explanation translations. */
-  initialTranslations?: Translations | null;
   saving: boolean;
   error: string | null;
-  onSave: (value: WithTranslations<FillAnswerContent>) => void;
+  onSave: (value: FillAnswerContent) => void;
   onCancel: () => void;
   onDirtyChange: (dirty: boolean) => void;
 }
@@ -41,7 +32,6 @@ export function FillAnswerEditor({
   activityId,
   textInputs,
   initial,
-  initialTranslations,
   saving,
   error,
   onSave,
@@ -54,15 +44,11 @@ export function FillAnswerEditor({
     initial.answers.length > 0 ? initial.answers : [""],
   );
   const [explanation, setExplanation] = useState(initial.explanation);
-  const [translations, setTranslations] = useState<Translations | undefined>(
-    initialTranslations ?? undefined,
-  );
   const [inputId, setInputId] = useState<string | null>(initial.inputId);
   const [problem, setProblem] = useState<string | null>(null);
 
   const cleaned = answers.map((a) => a.trim()).filter((a) => a !== "");
   const dirty =
-    !sameTranslations(translations, initialTranslations) ||
     prompt !== initial.prompt ||
     explanation !== initial.explanation ||
     inputId !== initial.inputId ||
@@ -79,13 +65,7 @@ export function FillAnswerEditor({
       return;
     }
     setProblem(null);
-    onSave({
-      translations: translationsToSave(translations, { prompt, explanation }),
-      prompt: prompt.trim(),
-      inputId,
-      answers: cleaned,
-      explanation,
-    });
+    onSave({ prompt: prompt.trim(), inputId, answers: cleaned, explanation });
   };
 
   const setAnswer = (i: number, value: string) =>
@@ -111,15 +91,6 @@ export function FillAnswerEditor({
             max: FILL_ANSWER_PROMPT_MAX_LENGTH,
           })}
         </p>
-        <TranslationFields
-          kind="plain"
-          field="prompt"
-          label={t("pageBlocks.translations.promptField")}
-          original={prompt}
-          translations={translations}
-          onChange={setTranslations}
-          maxLength={FILL_ANSWER_PROMPT_MAX_LENGTH}
-        />
       </div>
       <LinkedBlocksPicker
         activityId={activityId}
@@ -193,15 +164,6 @@ export function FillAnswerEditor({
             max: FILL_ANSWER_EXPLANATION_MAX_LENGTH,
           })}
         </p>
-        <TranslationFields
-          kind="multiline"
-          field="explanation"
-          label={t("pageBlocks.translations.explanationField")}
-          original={explanation}
-          translations={translations}
-          onChange={setTranslations}
-          maxLength={FILL_ANSWER_EXPLANATION_MAX_LENGTH}
-        />
       </div>
       {(problem ?? error) && (
         <p className="text-sm text-destructive">{problem ?? error}</p>

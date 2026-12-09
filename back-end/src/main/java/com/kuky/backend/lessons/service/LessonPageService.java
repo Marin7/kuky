@@ -1,6 +1,5 @@
 package com.kuky.backend.lessons.service;
 
-import com.fasterxml.jackson.databind.JsonNode;
 import com.kuky.backend.courses.exception.CourseNotFoundException;
 import com.kuky.backend.courses.model.Course;
 import com.kuky.backend.courses.repository.CourseRepository;
@@ -10,6 +9,8 @@ import com.kuky.backend.lessons.dto.LessonPageResponse;
 import com.kuky.backend.lessons.dto.LessonViewResponse;
 import com.kuky.backend.lessons.dto.PageBlockResponse;
 import com.kuky.backend.lessons.dto.LessonPagePreviewResponse;
+import com.kuky.backend.lessons.dto.UpdateVocabularyRequest;
+import com.kuky.backend.lessons.model.VocabularyWord;
 import com.kuky.backend.lessons.exception.LessonPageNotPublishedException;
 import com.kuky.backend.lessons.repository.BlockSet;
 import com.kuky.backend.lessons.repository.PageBlockRepository;
@@ -78,7 +79,7 @@ public class LessonPageService {
                         lessons.findNextNonEmptyLessonId(unit.id(), lesson.displayOrder()).orElse(null)),
                 pages.findPublishedByLesson(lessonId).stream()
                         .map(p -> new LessonPageResponse(p.id(), p.publishedTitle(), p.publishedDescription(),
-                                blocksByPage.getOrDefault(p.id(), List.of()), p.publishedTranslations()))
+                                blocksByPage.getOrDefault(p.id(), List.of()), p.publishedVocabulary()))
                         .toList());
     }
 
@@ -93,7 +94,7 @@ public class LessonPageService {
         List<PageBlockResponse> pageBlocks = PublicPageAssembler.blocksByPage(
                 blocks.findByPage(id, BlockSet.DRAFT), true).getOrDefault(id, List.of());
         return new LessonPagePreviewResponse(page.id(), page.title(), page.description(), lesson.id(),
-                lesson.title(), pageBlocks, page.translations());
+                lesson.title(), pageBlocks, page.vocabulary());
     }
 
     /**
@@ -161,13 +162,27 @@ public class LessonPageService {
 
     public LessonPageAdminResponse update(UUID id, LessonPageRequest req) {
         LessonPage page = lockAndReload(id);
-        String title = req.title().trim();
-        String description = description(req);
-        JsonNode translations = Translations.normalize(Translations.Owner.PAGE, req.translations(),
-                Map.of("title", title, "description", description), null);
-        pages.updateText(id, title, description, translations);
+        pages.updateText(id, req.title().trim(), description(req));
         pages.markDraftChanged(id);
         return toAdmin(pages.findById(page.id()).orElseThrow(LessonPageNotFoundException::new));
+    }
+
+    /**
+     * Replaces the page's DRAFT vocabulary list (spec 084). The page row is locked so concurrent saves
+     * serialise (last write wins). The page is marked as having unpublished changes only when the
+     * normalized list actually differs from the stored draft, so re-saving an unchanged word keeps a
+     * published page "Publicada".
+     */
+    public LessonPageAdminResponse updateVocabulary(UUID id, UpdateVocabularyRequest req) {
+        pages.findById(id).orElseThrow(LessonPageNotFoundException::new);
+        pages.lockPage(id);
+        LessonPage page = pages.findById(id).orElseThrow(LessonPageNotFoundException::new);
+        List<VocabularyWord> words = Vocabulary.normalize(req.words());
+        if (!words.equals(page.vocabulary())) {
+            pages.updateVocabulary(id, words);
+            pages.markDraftChanged(id);
+        }
+        return toAdmin(pages.findById(id).orElseThrow(LessonPageNotFoundException::new));
     }
 
     public void delete(UUID id) {
@@ -210,6 +225,6 @@ public class LessonPageService {
         return new LessonPageAdminResponse(p.id(), p.lessonId(),
                 lessons.findById(p.lessonId()).orElseThrow(LessonNotFoundException::new).kind(),
                 p.title(), p.description(), p.displayOrder() + 1, p.createdAt(), p.updatedAt(),
-                p.status(), p.publishedAt(), p.translations());
+                p.status(), p.publishedAt(), p.vocabulary());
     }
 }

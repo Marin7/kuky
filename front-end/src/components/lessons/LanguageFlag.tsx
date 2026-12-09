@@ -1,70 +1,76 @@
-import type { ContentLanguage } from "@/lib/translations";
+import type { VocabularyLanguage } from "@/lib/vocabulary";
 import { cn } from "@/lib/utils";
 
 /**
- * A small flag for a lesson text language (spec 082): Spain for Spanish, Romania for Romanian and the
- * United Kingdom for English. Drawn as inline SVG rather than emoji, because Windows browsers show flag
- * emoji as two letters. Decorative only — the language name always sits next to it (or in the label).
+ * The flag of a vocabulary translation language (spec 084): Romania for Romanian and the United
+ * States for English. Drawn as inline SVG rather than emoji, because Windows browsers show flag emoji
+ * as two letters. Decorative only — the card that shows it carries an accessible name with the
+ * language.
  */
 export function LanguageFlag({
   lang,
   className,
 }: {
-  lang: ContentLanguage;
+  lang: VocabularyLanguage;
   className?: string;
 }) {
+  return lang === "ro" ? (
+    <RomaniaFlag className={className} />
+  ) : (
+    <UnitedStatesFlag className={className} />
+  );
+}
+
+const FLAG_CLASSES =
+  "h-8 w-12 shrink-0 overflow-hidden rounded-[3px] ring-1 ring-black/10";
+
+function RomaniaFlag({ className }: { className?: string }) {
   return (
     <svg
-      viewBox="0 0 60 40"
+      viewBox="0 0 3 2"
       aria-hidden="true"
       focusable="false"
-      className={cn(
-        "h-4 w-6 shrink-0 overflow-hidden rounded-[2px] ring-1 ring-black/10",
-        className,
-      )}
+      preserveAspectRatio="none"
+      className={cn(FLAG_CLASSES, className)}
     >
-      {lang === "es" && <SpainFlag />}
-      {lang === "ro" && <RomaniaFlag />}
-      {lang === "en" && <UnitedKingdomFlag />}
+      <rect width="1" height="2" x="0" fill="#002B7F" />
+      <rect width="1" height="2" x="1" fill="#FCD116" />
+      <rect width="1" height="2" x="2" fill="#CE1126" />
     </svg>
   );
 }
 
-/** Red–yellow–red horizontal bands, 1:2:1 (no coat of arms at this size). */
-function SpainFlag() {
-  return (
-    <>
-      <rect width="60" height="40" fill="#AA151B" />
-      <rect y="10" width="60" height="20" fill="#F1BF00" />
-    </>
-  );
-}
+// 13 stripes on a 26-unit-high field; the canton covers the top 7 stripes (14 units).
+const STRIPES = Array.from({ length: 13 }, (_, i) => i);
+const STAR_ROWS = [2.2, 5.3, 8.4, 11.5];
+const STAR_COLUMNS = [2.6, 6.5, 10.4, 14.3, 18.2];
 
-/** Blue–yellow–red vertical bands. */
-function RomaniaFlag() {
+function UnitedStatesFlag({ className }: { className?: string }) {
   return (
-    <>
-      <rect width="20" height="40" fill="#002B7F" />
-      <rect x="20" width="20" height="40" fill="#FCD116" />
-      <rect x="40" width="20" height="40" fill="#CE1126" />
-    </>
-  );
-}
-
-/** A simplified Union Jack. */
-function UnitedKingdomFlag() {
-  return (
-    <>
-      <clipPath id="kuky-uk-flag">
-        <rect width="60" height="40" />
-      </clipPath>
-      <g clipPath="url(#kuky-uk-flag)">
-        <rect width="60" height="40" fill="#012169" />
-        <path d="M0,0 L60,40 M60,0 L0,40" stroke="#FFFFFF" strokeWidth="8" />
-        <path d="M0,0 L60,40 M60,0 L0,40" stroke="#C8102E" strokeWidth="3" />
-        <path d="M30,0 V40 M0,20 H60" stroke="#FFFFFF" strokeWidth="12" />
-        <path d="M30,0 V40 M0,20 H60" stroke="#C8102E" strokeWidth="7" />
-      </g>
-    </>
+    <svg
+      viewBox="0 0 39 26"
+      aria-hidden="true"
+      focusable="false"
+      preserveAspectRatio="none"
+      className={cn(FLAG_CLASSES, className)}
+    >
+      {STRIPES.map((i) => (
+        <rect
+          key={i}
+          x="0"
+          y={i * 2}
+          width="39"
+          height="2"
+          fill={i % 2 === 0 ? "#B22234" : "#FFFFFF"}
+        />
+      ))}
+      <rect x="0" y="0" width="20.8" height="14" fill="#3C3B6E" />
+      {/* Simplified stars: a grid of small white dots, legible at card size. */}
+      {STAR_ROWS.flatMap((cy) =>
+        STAR_COLUMNS.map((cx) => (
+          <circle key={`${cx}-${cy}`} cx={cx} cy={cy} r="0.75" fill="#FFFFFF" />
+        )),
+      )}
+    </svg>
   );
 }

@@ -1295,8 +1295,13 @@ export const esDict = {
   },
   lessonView: {
     closeLesson: "Cerrar la lección",
-    textLanguage: "Idioma del texto: {{name}}",
-    textLanguageMenu: "Idioma del texto",
+    vocabulary: {
+      toggle: "Vocabulario ({{count}})",
+      cardLabel: {
+        ro: "Traducción al rumano de «{{word}}»",
+        en: "Traducción al inglés de «{{word}}»",
+      },
+    },
     audio: {
       hasAudio: ", con audio",
       failed: "No se pudo reproducir el audio",
@@ -1389,18 +1394,6 @@ export const esDict = {
     imageAlt: "Vista previa de {{name}}",
   },
   pageBlocks: {
-    translations: {
-      title: "Traducciones",
-      ro: "Rumano",
-      en: "Inglés",
-      fieldLabel: "{{field}} en {{language}}",
-      needsOriginal: "Escribe primero el texto en español.",
-      willRemove:
-        "Se eliminarán las traducciones de este texto al guardar, porque el texto en español está vacío.",
-      badge: "Traducciones: {{languages}}",
-      promptField: "Instrucción",
-      explanationField: "Explicación",
-    },
     editorTitle: "Editor de página",
     titleLabel: "Título",
     descriptionLabel: "Descripción breve (opcional)",
@@ -1705,6 +1698,33 @@ export const esDict = {
       linkPrompt:
         "Dirección del enlace (https://…, mailto:, tel: o una ruta del sitio como /cursos)",
       linkInvalid: "Esa dirección no es válida para un enlace.",
+    },
+  },
+  pageVocabulary: {
+    title: "Vocabulario",
+    help: "Palabras de esta página que el alumno puede no conocer. Aparecen al final de la página, con su traducción oculta tras una tarjeta con la bandera de Rumanía o de Estados Unidos.",
+    empty: "Esta página todavía no tiene vocabulario.",
+    add: "Añadir palabra",
+    limit: "Máximo {{max}} palabras por página.",
+    es: "Español",
+    ro: "Rumano",
+    en: "Inglés",
+    save: "Guardar",
+    saving: "Guardando…",
+    cancel: "Cancelar",
+    moveUp: "Subir «{{word}}»",
+    moveDown: "Bajar «{{word}}»",
+    delete: "Eliminar «{{word}}»",
+    deleteTitle: "¿Eliminar «{{word}}» del vocabulario?",
+    deleteBody:
+      "La palabra desaparece del borrador; los alumnos la siguen viendo hasta que publiques.",
+    deleteConfirm: "Eliminar",
+    errors: {
+      esRequired: "Escribe la palabra en español.",
+      translationRequired: "Añade la traducción al rumano o al inglés.",
+      tooLong: "Cada texto admite como máximo 60 caracteres.",
+      duplicate: "Esta palabra ya está en la lista.",
+      saveFailed: "No se pudo guardar el vocabulario.",
     },
   },
   pagePublish: {

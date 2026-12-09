@@ -36,7 +36,7 @@ import { LinkedAnswerBox } from "./LinkedAnswerBox";
 import { ImageBlockView } from "./ImageBlockView";
 import { FlipCardBlockView } from "./FlipCardBlockView";
 import { TextInputBlockView } from "./TextInputBlockView";
-import { TranslatedRichText } from "./TranslatedText";
+import { RichTextDocument } from "./RichTextDocument";
 import { ROW_GRID_CLASSES } from "./rowGrid";
 
 /**
@@ -96,13 +96,7 @@ export function BlockView({ block }: { block: PageBlock }) {
       />
     );
   }
-  if (block.type === "TEXT")
-    return (
-      <TranslatedRichText
-        translations={block.translations}
-        doc={block.content}
-      />
-    );
+  if (block.type === "TEXT") return <RichTextDocument doc={block.content} />;
   if (block.type === "IMAGE") return <ImageBlockView content={block.content} />;
   if (block.type === "BUTTON") {
     if (linked && block.activityId && block.activityRole === "ITEM") {
@@ -150,22 +144,10 @@ export function BlockView({ block }: { block: PageBlock }) {
     return <TextInputBlockView content={block.content} />;
   }
   if (block.type === "FLIP_CARD") {
-    return (
-      <FlipCardBlockView
-        id={block.id}
-        content={block.content}
-        translations={block.translations}
-      />
-    );
+    return <FlipCardBlockView id={block.id} content={block.content} />;
   }
   if (block.type === "ACTIVITY") {
-    return (
-      <ActivityBlockView
-        activityId={block.id}
-        content={block.content}
-        translations={block.translations}
-      />
-    );
+    return <ActivityBlockView activityId={block.id} content={block.content} />;
   }
   if (block.type === "FILL_ANSWER") {
     // Public content is checked by the server; admin content (builder) is checked locally.
@@ -174,7 +156,6 @@ export function BlockView({ block }: { block: PageBlock }) {
       <FillAnswerBlockView
         activityId={block.id}
         content={block.content}
-        translations={block.translations}
         check={actions.check}
         reveal={actions.reveal}
       />
@@ -186,7 +167,6 @@ export function BlockView({ block }: { block: PageBlock }) {
       <MultiBlankBlockView
         activityId={block.id}
         content={block.content}
-        translations={block.translations}
         check={multiBlankCheck(block.id, block.content)}
       />
     );
@@ -198,7 +178,6 @@ export function BlockView({ block }: { block: PageBlock }) {
       <MatchingBlockView
         activityId={block.id}
         content={block.content}
-        translations={block.translations}
         check={actions.check}
         reveal={actions.reveal}
       />
@@ -206,11 +185,7 @@ export function BlockView({ block }: { block: PageBlock }) {
   }
   if (block.type === "DRAG_DROP_LINKED") {
     return (
-      <LinkedDragDropBlockView
-        activityId={block.id}
-        content={block.content}
-        translations={block.translations}
-      />
+      <LinkedDragDropBlockView activityId={block.id} content={block.content} />
     );
   }
   if (block.type === "GROUP") {

@@ -1,8 +1,3 @@
-import { TranslatedExplanation, TranslatedText } from "./TranslatedText";
-import {
-  explanationTranslationsFor,
-  type Translations,
-} from "@/lib/translations";
 import { useEffect } from "react";
 import { useTranslation } from "react-i18next";
 import type {
@@ -17,8 +12,6 @@ import { useReportActivityDone } from "./PageCompletionContext";
 interface Props {
   activityId: string;
   content: MultiBlankPublicContent;
-  /** Spec 082: prompt (and, in the builder, explanation) translations. */
-  translations?: Translations | null;
   /** The server on the public page, a local compare in the builder preview. */
   check: (answers: string[]) => Promise<MultiBlankResult>;
 }
@@ -29,12 +22,7 @@ interface Props {
  * (`LinkedBlankBox`); what they hold lives in the page-level MultiBlankProvider. `check` asks the
  * server on the public page (a local compare in the builder). Nothing is stored.
  */
-export function MultiBlankBlockView({
-  activityId,
-  content,
-  translations,
-  check,
-}: Props) {
+export function MultiBlankBlockView({ activityId, content, check }: Props) {
   const { t } = useTranslation();
   const blank = useMultiBlank(activityId);
   useReportActivityDone(activityId, blank?.status.kind === "correct");
@@ -68,15 +56,7 @@ export function MultiBlankBlockView({
 
   return (
     <GroupBlockFrame className="my-6 space-y-3">
-      {prompt !== "" && (
-        <p className="font-medium">
-          <TranslatedText
-            translations={translations}
-            field="prompt"
-            original={prompt}
-          />
-        </p>
-      )}
+      {prompt !== "" && <p className="font-medium">{prompt}</p>}
       <div className="flex justify-center">
         <Button
           type="button"
@@ -103,17 +83,7 @@ export function MultiBlankBlockView({
           </p>
         )}
         {explanation && (
-          <p className="mt-1 text-muted-foreground">
-            <TranslatedExplanation
-              translations={explanationTranslationsFor(
-                "explanationTranslations" in status
-                  ? status.explanationTranslations
-                  : undefined,
-                translations,
-              )}
-              original={explanation}
-            />
-          </p>
+          <p className="mt-1 text-muted-foreground">{explanation}</p>
         )}
       </div>
     </GroupBlockFrame>

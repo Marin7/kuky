@@ -1,4 +1,3 @@
-import type { ExplanationTranslations } from "@/lib/translations";
 import {
   createContext,
   useCallback,
@@ -22,16 +21,8 @@ export type MatchingStatus =
   | { kind: "checking" }
   | { kind: "wrong" }
   | { kind: "failed"; stale?: boolean }
-  | {
-      kind: "correct";
-      explanation?: string;
-      explanationTranslations?: ExplanationTranslations;
-    }
-  | {
-      kind: "revealed";
-      explanation?: string;
-      explanationTranslations?: ExplanationTranslations;
-    };
+  | { kind: "correct"; explanation?: string }
+  | { kind: "revealed"; explanation?: string };
 
 interface MatchingState {
   /** The item picked and waiting for one of the other side. */
@@ -174,11 +165,7 @@ export function MatchingProvider({ children }: { children: ReactNode }) {
           res.correct
             ? {
                 marks,
-                status: {
-                  kind: "correct",
-                  explanation: res.explanation,
-                  explanationTranslations: res.explanationTranslations,
-                },
+                status: { kind: "correct", explanation: res.explanation },
               }
             : {
                 marks,
@@ -210,11 +197,7 @@ export function MatchingProvider({ children }: { children: ReactNode }) {
         patch(id, {
           pairs,
           marks,
-          status: {
-            kind: "revealed",
-            explanation: res.explanation,
-            explanationTranslations: res.explanationTranslations,
-          },
+          status: { kind: "revealed", explanation: res.explanation },
         });
       } catch (e) {
         patch(id, { status: { kind: "failed", stale: isActivityGone(e) } });

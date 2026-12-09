@@ -164,8 +164,6 @@ import { activityChecker } from "@/lib/pageBlocks";
 import { ImageBlockEditor } from "./ImageBlockEditor";
 import { ImageLibraryDialog } from "./ImageLibraryDialog";
 import { TextBlockEditor } from "./TextBlockEditor";
-import { TranslationBadge } from "./TranslationBadge";
-import type { Translations, WithTranslations } from "@/lib/translations";
 import { FlipCardBlockEditor } from "./FlipCardBlockEditor";
 import { FlipCardBlockCard } from "./FlipCardBlockCard";
 import { PageAudioProvider } from "@/components/lessons/PageAudioContext";
@@ -368,17 +366,15 @@ export function PageContentEditor({
     stopEditing();
   };
 
-  const save = async (doc: RichTextDoc, translations?: Translations) => {
+  const save = async (doc: RichTextDoc) => {
     if (!editing) return;
-    // Spec 082: translations travel inside the request content.
-    const content = translations ? { ...doc, translations } : doc;
     setSaving(true);
     setSaveError(null);
     try {
       if (editing === NEW) {
-        await createTextBlock(pageId, content, newParent ?? undefined);
+        await createTextBlock(pageId, doc, newParent ?? undefined);
       } else {
-        await updateBlock(editing, content);
+        await updateBlock(editing, doc);
       }
       await load();
       stopEditing();
@@ -481,7 +477,7 @@ export function PageContentEditor({
     }
   };
 
-  const saveFlipCard = async (value: WithTranslations<FlipCardContent>) => {
+  const saveFlipCard = async (value: FlipCardContent) => {
     if (!editing || editing === NEW) return;
     setSaving(true);
     setSaveError(null);
@@ -511,9 +507,7 @@ export function PageContentEditor({
     }
   };
 
-  const saveActivityDetails = async (
-    value: WithTranslations<ActivityContent>,
-  ) => {
+  const saveActivityDetails = async (value: ActivityContent) => {
     const activity =
       editing && editing !== NEW ? findBlock(editing) : undefined;
     if (!activity || activity.type !== "ACTIVITY") return;
@@ -530,9 +524,7 @@ export function PageContentEditor({
     }
   };
 
-  const saveLinkedDragDrop = async (
-    value: WithTranslations<LinkedDragDropContent>,
-  ) => {
+  const saveLinkedDragDrop = async (value: LinkedDragDropContent) => {
     if (!editing || editing === NEW) return;
     setSaving(true);
     setSaveError(null);
@@ -554,7 +546,7 @@ export function PageContentEditor({
     }
   };
 
-  const saveMatching = async (value: WithTranslations<MatchingContent>) => {
+  const saveMatching = async (value: MatchingContent) => {
     if (!editing || editing === NEW) return;
     setSaving(true);
     setSaveError(null);
@@ -574,7 +566,7 @@ export function PageContentEditor({
     }
   };
 
-  const saveMultiBlank = async (value: WithTranslations<MultiBlankContent>) => {
+  const saveMultiBlank = async (value: MultiBlankContent) => {
     if (!editing || editing === NEW) return;
     setSaving(true);
     setSaveError(null);
@@ -589,7 +581,7 @@ export function PageContentEditor({
     }
   };
 
-  const saveFillAnswer = async (value: WithTranslations<FillAnswerContent>) => {
+  const saveFillAnswer = async (value: FillAnswerContent) => {
     if (!editing || editing === NEW) return;
     setSaving(true);
     setSaveError(null);
@@ -793,7 +785,6 @@ export function PageContentEditor({
         <FlipCardBlockEditor
           id={block.id}
           initial={block.content}
-          initialTranslations={block.translations}
           onSave={saveFlipCard}
           saving={saving}
           error={saveError}
@@ -867,12 +858,7 @@ export function PageContentEditor({
       );
     }
     return (
-      <TextBlockEditor
-        initial={block.content}
-        initialTranslations={block.translations}
-        onSave={save}
-        {...common}
-      />
+      <TextBlockEditor initial={block.content} onSave={save} {...common} />
     );
   };
 
@@ -1035,9 +1021,6 @@ export function PageContentEditor({
             <DragHandle id={child.id} disabled={locked} />
           )}
           {t("pageBlocks.block", { n: child.position })}
-          {"translations" in child && (
-            <TranslationBadge translations={child.translations} />
-          )}
         </span>
         {editing !== child.id && (
           <div className="flex min-w-0 flex-wrap justify-end gap-1">
@@ -1173,7 +1156,6 @@ export function PageContentEditor({
             <ActivityDetailsEditor
               activityId={activity.id}
               initial={activity.content}
-              initialTranslations={activity.translations}
               buttons={pageButtons}
               saving={saving}
               error={saveError}
@@ -1240,7 +1222,6 @@ export function PageContentEditor({
               activityId={block.id}
               textInputs={pageTextInputs}
               initial={block.content}
-              initialTranslations={block.translations}
               saving={saving}
               error={saveError}
               onSave={saveFillAnswer}
@@ -1283,7 +1264,6 @@ export function PageContentEditor({
               activityId={block.id}
               textInputs={pageTextInputs}
               initial={block.content}
-              initialTranslations={block.translations}
               saving={saving}
               error={saveError}
               onSave={saveMultiBlank}
@@ -1340,7 +1320,6 @@ export function PageContentEditor({
             <MatchingEditor
               activityId={block.id}
               initial={block.content}
-              initialTranslations={block.translations}
               options={pageItemOptions}
               saving={saving}
               error={saveError}
@@ -1400,7 +1379,6 @@ export function PageContentEditor({
             <LinkedDragDropEditor
               activityId={block.id}
               initial={block.content}
-              initialTranslations={block.translations}
               buttons={pageButtons}
               textInputs={pageTextInputs}
               saving={saving}
@@ -1592,11 +1570,6 @@ export function PageContentEditor({
                               <DragHandle id={block.id} disabled={locked} />
                             )}
                             {t("pageBlocks.block", { n: block.position })}
-                            {"translations" in block && (
-                              <TranslationBadge
-                                translations={block.translations}
-                              />
-                            )}
                           </span>
                           {editing !== block.id && (
                             <div className="flex min-w-0 flex-wrap justify-end gap-1">

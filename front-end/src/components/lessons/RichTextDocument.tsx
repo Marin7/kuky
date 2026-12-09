@@ -79,16 +79,9 @@ function renderItems(items: RichTextNode[] | undefined): ReactNode[] {
   ));
 }
 
-export function RichTextDocument({
-  doc,
-  lang,
-}: {
-  doc: RichTextDoc;
-  /** Set when the document is a translation (spec 082). */
-  lang?: string;
-}) {
+export function RichTextDocument({ doc }: { doc: RichTextDoc }) {
   return (
-    <div lang={lang} className="space-y-3 break-words [&_a]:break-all">
+    <div className="space-y-3 break-words [&_a]:break-all">
       {(doc.content ?? []).map(renderBlock)}
     </div>
   );

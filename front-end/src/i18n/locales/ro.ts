@@ -1289,8 +1289,13 @@ export const roDict = {
   },
   lessonView: {
     closeLesson: "Închide lecția",
-    textLanguage: "Limba textului: {{name}}",
-    textLanguageMenu: "Limba textului",
+    vocabulary: {
+      toggle: "Vocabular ({{count}})",
+      cardLabel: {
+        ro: "Traducerea în română a cuvântului „{{word}}”",
+        en: "Traducerea în engleză a cuvântului „{{word}}”",
+      },
+    },
     audio: {
       hasAudio: ", cu audio",
       failed: "Audio-ul nu a putut fi redat",
@@ -1384,18 +1389,6 @@ export const roDict = {
     imageAlt: "Previzualizare {{name}}",
   },
   pageBlocks: {
-    translations: {
-      title: "Traduceri",
-      ro: "Română",
-      en: "Engleză",
-      fieldLabel: "{{field}} în {{language}}",
-      needsOriginal: "Scrie mai întâi textul în spaniolă.",
-      willRemove:
-        "Traducerile acestui text vor fi șterse la salvare, pentru că textul în spaniolă este gol.",
-      badge: "Traduceri: {{languages}}",
-      promptField: "Instrucțiune",
-      explanationField: "Explicație",
-    },
     editorTitle: "Editor de pagină",
     titleLabel: "Titlu",
     descriptionLabel: "Scurtă descriere (opțional)",
@@ -1701,6 +1694,33 @@ export const roDict = {
       linkPrompt:
         "Adresa linkului (https://…, mailto:, tel: sau o cale a site-ului, de ex. /cursos)",
       linkInvalid: "Această adresă nu este validă pentru un link.",
+    },
+  },
+  pageVocabulary: {
+    title: "Vocabular",
+    help: "Cuvintele din această pagină pe care elevul s-ar putea să nu le știe. Apar la finalul paginii, cu traducerea ascunsă sub un card cu steagul României sau al Statelor Unite.",
+    empty: "Această pagină nu are încă vocabular.",
+    add: "Adaugă un cuvânt",
+    limit: "Cel mult {{max}} cuvinte pe pagină.",
+    es: "Spaniolă",
+    ro: "Română",
+    en: "Engleză",
+    save: "Salvează",
+    saving: "Se salvează…",
+    cancel: "Anulează",
+    moveUp: "Mută în sus „{{word}}”",
+    moveDown: "Mută în jos „{{word}}”",
+    delete: "Șterge „{{word}}”",
+    deleteTitle: "Ștergi „{{word}}” din vocabular?",
+    deleteBody:
+      "Cuvântul dispare din ciornă; elevii îl văd în continuare până când publici.",
+    deleteConfirm: "Șterge",
+    errors: {
+      esRequired: "Scrie cuvântul în spaniolă.",
+      translationRequired: "Adaugă traducerea în română sau în engleză.",
+      tooLong: "Fiecare text poate avea cel mult 60 de caractere.",
+      duplicate: "Acest cuvânt este deja în listă.",
+      saveFailed: "Vocabularul nu a putut fi salvat.",
     },
   },
   pagePublish: {
