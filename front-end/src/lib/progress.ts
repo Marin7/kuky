@@ -66,3 +66,36 @@ export const getUnitProgress = (unitId: string) =>
 
 export const getLessonProgress = (lessonId: string) =>
   call<LessonProgress>(`/lessons/${lessonId}`);
+
+/** One published page in the course outline, marked once this account completed it. */
+export interface OutlinePage {
+  pageId: string;
+  title: string;
+  completed: boolean;
+}
+
+export interface OutlineLesson extends ProgressCount {
+  lessonId: string;
+  title: string;
+  kind: "REGULAR" | "THEORY";
+  pages: OutlinePage[];
+}
+
+export interface OutlineUnit extends ProgressCount {
+  unitId: string;
+  title: string;
+  lessons: OutlineLesson[];
+}
+
+/**
+ * The whole course in reading order (units → lessons → published pages) with this account's
+ * completed pages. Units and lessons without published pages are left out.
+ */
+export interface CourseOutline extends ProgressCount {
+  courseId: string;
+  courseName: string;
+  units: OutlineUnit[];
+}
+
+export const getCourseOutline = (courseId: string) =>
+  call<CourseOutline>(`/courses/${courseId}/outline`);

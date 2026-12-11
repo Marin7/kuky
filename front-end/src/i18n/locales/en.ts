@@ -1246,6 +1246,12 @@ export const enDict = {
   },
   lessonView: {
     closeLesson: "Close the lesson",
+    outline: {
+      label: "Course contents",
+      course: "Course {{name}}",
+      current: "current page",
+      completed: "completed",
+    },
     vocabulary: {
       toggle: "Vocabulary ({{count}})",
       cardLabel: {

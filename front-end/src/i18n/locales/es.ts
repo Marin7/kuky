@@ -1295,6 +1295,12 @@ export const esDict = {
   },
   lessonView: {
     closeLesson: "Cerrar la lección",
+    outline: {
+      label: "Contenido del curso",
+      course: "Curso {{name}}",
+      current: "página actual",
+      completed: "completada",
+    },
     vocabulary: {
       toggle: "Vocabulario ({{count}})",
       cardLabel: {

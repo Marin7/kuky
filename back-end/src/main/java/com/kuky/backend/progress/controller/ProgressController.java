@@ -1,5 +1,6 @@
 package com.kuky.backend.progress.controller;
 
+import com.kuky.backend.progress.dto.CourseOutlineResponse;
 import com.kuky.backend.progress.dto.CourseProgressResponse;
 import com.kuky.backend.progress.dto.LessonProgressResponse;
 import com.kuky.backend.progress.dto.PageCompletionResponse;
@@ -37,6 +38,12 @@ public class ProgressController {
     @GetMapping("/courses/{courseId}")
     public CourseProgressResponse course(@AuthenticationPrincipal String email, @PathVariable String courseId) {
         return service.course(email, courseId);
+    }
+
+    /** The whole course (units → lessons → published pages) with this account's completed pages. */
+    @GetMapping("/courses/{courseId}/outline")
+    public CourseOutlineResponse courseOutline(@AuthenticationPrincipal String email, @PathVariable String courseId) {
+        return service.courseOutline(email, courseId);
     }
 
     @GetMapping("/units/{unitId}")

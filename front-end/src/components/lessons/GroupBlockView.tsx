@@ -14,7 +14,7 @@ export function GroupBlockFrame({
 }) {
   return (
     <div
-      className={`min-w-0 space-y-4 rounded-lg border bg-muted/20 p-4 [&>*>:first-child]:mt-0 [&>*>:last-child]:mb-0 ${className}`}
+      className={`@container min-w-0 space-y-4 rounded-lg border bg-muted/20 p-4 [&>*>:first-child]:mt-0 [&>*>:last-child]:mb-0 ${className}`}
     >
       {children}
     </div>

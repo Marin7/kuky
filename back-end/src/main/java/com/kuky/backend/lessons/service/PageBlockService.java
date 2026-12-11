@@ -662,7 +662,7 @@ public class PageBlockService {
         compact(blocks.findTopLevel(pageId), null);
     }
 
-    /** Same for a group's children (rows of 1..2). */
+    /** Same for a group's children (rows of 1..6). */
     private void compactChildren(UUID groupId) {
         compact(blocks.findChildren(groupId), groupId);
     }

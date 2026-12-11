@@ -4,7 +4,7 @@
 // The builder's drag-and-drop and its move buttons both go through these.
 
 /** Mirrors PageLayout.MAX_PER_ROW in the back-end — keep identical. */
-export const MAX_PER_ROW = 3;
+export const MAX_PER_ROW = 6;
 
 export type Layout = string[][];
 
@@ -141,7 +141,7 @@ export function joinNextRow(
 
 /** Mirror PageLayout.MAX_GROUP_CHILDREN / MAX_GROUP_PER_ROW in the back-end — keep identical. */
 export const GROUP_MAX_CHILDREN = 10;
-export const GROUP_MAX_PER_ROW = 2;
+export const GROUP_MAX_PER_ROW = 6;
 
 export interface Arrangement {
   rows: Layout;

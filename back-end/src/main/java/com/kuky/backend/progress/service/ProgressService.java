@@ -7,6 +7,10 @@ import com.kuky.backend.lessons.exception.LessonNotFoundException;
 import com.kuky.backend.lessons.exception.LessonPageNotFoundException;
 import com.kuky.backend.lessons.repository.LessonPageRepository;
 import com.kuky.backend.lessons.repository.LessonRepository;
+import com.kuky.backend.progress.dto.CourseOutlineResponse;
+import com.kuky.backend.progress.dto.CourseOutlineResponse.LessonOutline;
+import com.kuky.backend.progress.dto.CourseOutlineResponse.PageOutline;
+import com.kuky.backend.progress.dto.CourseOutlineResponse.UnitOutline;
 import com.kuky.backend.progress.dto.CourseProgressResponse;
 import com.kuky.backend.progress.dto.LessonProgressResponse;
 import com.kuky.backend.progress.dto.PageCompletionResponse;
@@ -19,7 +23,10 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 
 /**
@@ -66,6 +73,45 @@ public class ProgressService {
                 list.stream().mapToInt(CourseProgressResponse.UnitProgress::completedPages).sum(),
                 list.stream().mapToInt(CourseProgressResponse.UnitProgress::totalPages).sum(),
                 list);
+    }
+
+    /**
+     * The whole course in reading order with this account's completed pages. Units and lessons
+     * without published pages are left out: there is nothing in them to visit.
+     */
+    @Transactional(readOnly = true)
+    public CourseOutlineResponse courseOutline(String email, String courseId) {
+        var course = (courseId == null ? null : courses.findById(courseId).orElse(null));
+        if (course == null) throw new CourseNotFoundException();
+        // Rows arrive in reading order, so insertion-ordered maps keep units and lessons in order.
+        Map<UUID, Map<UUID, List<ProgressRepository.OutlineRow>>> byUnit = new LinkedHashMap<>();
+        for (ProgressRepository.OutlineRow row : progress.courseOutline(userId(email), courseId)) {
+            byUnit.computeIfAbsent(row.unitId(), k -> new LinkedHashMap<>())
+                    .computeIfAbsent(row.lessonId(), k -> new ArrayList<>()).add(row);
+        }
+        List<UnitOutline> unitList = new ArrayList<>();
+        byUnit.forEach((unitId, lessonRows) -> {
+            List<LessonOutline> lessonList = new ArrayList<>();
+            String unitTitle = null;
+            for (List<ProgressRepository.OutlineRow> rows : lessonRows.values()) {
+                ProgressRepository.OutlineRow first = rows.get(0);
+                unitTitle = first.unitTitle();
+                List<PageOutline> pageList = rows.stream()
+                        .map(r -> new PageOutline(r.pageId(), r.pageTitle(), r.completed()))
+                        .toList();
+                int done = (int) pageList.stream().filter(PageOutline::completed).count();
+                lessonList.add(new LessonOutline(first.lessonId(), first.lessonTitle(), first.lessonKind(),
+                        done, pageList.size(), pageList));
+            }
+            unitList.add(new UnitOutline(unitId, unitTitle,
+                    lessonList.stream().mapToInt(LessonOutline::completedPages).sum(),
+                    lessonList.stream().mapToInt(LessonOutline::totalPages).sum(),
+                    lessonList));
+        });
+        return new CourseOutlineResponse(courseId, course.name(),
+                unitList.stream().mapToInt(UnitOutline::completedPages).sum(),
+                unitList.stream().mapToInt(UnitOutline::totalPages).sum(),
+                unitList);
     }
 
     @Transactional(readOnly = true)

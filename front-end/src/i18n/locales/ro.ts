@@ -1289,6 +1289,12 @@ export const roDict = {
   },
   lessonView: {
     closeLesson: "Închide lecția",
+    outline: {
+      label: "Conținutul cursului",
+      course: "Cursul {{name}}",
+      current: "pagina curentă",
+      completed: "finalizată",
+    },
     vocabulary: {
       toggle: "Vocabular ({{count}})",
       cardLabel: {

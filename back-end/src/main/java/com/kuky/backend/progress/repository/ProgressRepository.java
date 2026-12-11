@@ -23,6 +23,10 @@ public class ProgressRepository {
     /** Page/total counts of one unit or lesson. */
     public record Count(UUID id, int completed, int total) {}
 
+    /** One published page of a course, with its lesson and unit, as a row of the course outline. */
+    public record OutlineRow(UUID unitId, String unitTitle, UUID lessonId, String lessonTitle, String lessonKind,
+                             UUID pageId, String pageTitle, boolean completed) {}
+
     private final NamedParameterJdbcTemplate jdbc;
 
     public ProgressRepository(NamedParameterJdbcTemplate jdbc) {
@@ -79,5 +83,27 @@ public class ProgressRepository {
                         + "WHERE p.lesson_id = :l AND p.published_at IS NOT NULL ORDER BY p.display_order",
                 new MapSqlParameterSource().addValue("u", userId).addValue("l", lessonId),
                 (rs, n) -> rs.getObject("id", UUID.class));
+    }
+
+    /**
+     * Every published page of the course in reading order (unit, lesson, page), with its lesson and
+     * unit and whether this user completed it. Units and lessons without published pages yield no row.
+     */
+    public List<OutlineRow> courseOutline(UUID userId, String courseId) {
+        return jdbc.query(
+                "SELECT un.id AS unit_id, un.title AS unit_title, l.id AS lesson_id, l.title AS lesson_title, "
+                        + "l.kind AS lesson_kind, p.id AS page_id, p.published_title AS page_title, "
+                        + "(c.lesson_page_id IS NOT NULL) AS completed "
+                        + "FROM units un "
+                        + "JOIN lessons l ON l.unit_id = un.id "
+                        + "JOIN lesson_pages p ON p.lesson_id = l.id AND p.published_at IS NOT NULL "
+                        + "LEFT JOIN lesson_page_completions c ON c.lesson_page_id = p.id AND c.user_id = :u "
+                        + "WHERE un.course_id = :course "
+                        + "ORDER BY un.display_order, l.display_order, p.display_order",
+                new MapSqlParameterSource().addValue("u", userId).addValue("course", courseId),
+                (rs, n) -> new OutlineRow(rs.getObject("unit_id", UUID.class), rs.getString("unit_title"),
+                        rs.getObject("lesson_id", UUID.class), rs.getString("lesson_title"),
+                        rs.getString("lesson_kind"), rs.getObject("page_id", UUID.class),
+                        rs.getString("page_title"), rs.getBoolean("completed")));
     }
 }

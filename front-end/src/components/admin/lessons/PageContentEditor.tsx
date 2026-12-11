@@ -130,7 +130,10 @@ import {
   type Layout,
 } from "@/lib/pageLayout";
 import { BlockView } from "@/components/lessons/BlockRenderer";
-import { ROW_GRID_CLASSES } from "@/components/lessons/rowGrid";
+import {
+  GROUP_ROW_GRID_CLASSES,
+  ROW_GRID_CLASSES,
+} from "@/components/lessons/rowGrid";
 import {
   BesideDropZone,
   DragHandle,
@@ -1124,7 +1127,7 @@ export function PageContentEditor({
         {childRows.map((row, r) => (
           <div key={row[0].id} className="space-y-4">
             {canDrop && <GroupDropZone groupId={group.id} index={r} />}
-            <div className={ROW_GRID_CLASSES[row.length] ?? ""}>
+            <div className={GROUP_ROW_GRID_CLASSES[row.length] ?? ""}>
               {row.map(renderChild)}
             </div>
           </div>

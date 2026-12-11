@@ -140,24 +140,27 @@ class PageBlockLayoutIntegrationTest extends AbstractIntegrationTest {
     }
 
     @Test
-    void rowOfThree_accepted_rowOfFour_rejected() throws Exception {
+    void rowOfSix_accepted_rowOfSeven_rejected() throws Exception {
         String page = lessonAndPage()[1];
         String a = createBlock(page, "A");
         String b = createBlock(page, "B");
         String c = createBlock(page, "C");
         String d = createBlock(page, "D");
+        String e = createBlock(page, "E");
+        String f = createBlock(page, "F");
+        String g = createBlock(page, "G");
         mvc.perform(put(layoutUrl(page)).with(admin).contentType(MediaType.APPLICATION_JSON)
-                        .content(rows(row(a, b, c), row(d))))
+                        .content(rows(row(a, b, c, d, e, f), row(g))))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$[2].row").value(1))
-                .andExpect(jsonPath("$[3].row").value(2));
+                .andExpect(jsonPath("$[5].row").value(1))
+                .andExpect(jsonPath("$[6].row").value(2));
         mvc.perform(put(layoutUrl(page)).with(admin).contentType(MediaType.APPLICATION_JSON)
-                        .content(rows(row(a, b, c, d))))
+                        .content(rows(row(a, b, c, d, e, f, g))))
                 .andExpect(status().isUnprocessableEntity())
                 .andExpect(jsonPath("$.error").value("VALIDATION_ERROR"));
         // unchanged after the rejected request
         mvc.perform(get("/api/v1/admin/lesson-pages/" + page + "/blocks").with(admin))
-                .andExpect(jsonPath("$[3].row").value(2));
+                .andExpect(jsonPath("$[6].row").value(2));
     }
 
     @Test

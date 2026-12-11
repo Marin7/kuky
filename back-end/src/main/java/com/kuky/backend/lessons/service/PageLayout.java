@@ -20,8 +20,8 @@ import java.util.UUID;
  */
 public final class PageLayout {
 
-    public static final int MAX_PER_ROW = 3;
-    public static final int MAX_GROUP_PER_ROW = 2;
+    public static final int MAX_PER_ROW = 6;
+    public static final int MAX_GROUP_PER_ROW = 6;
     public static final int MAX_GROUP_CHILDREN = 10;
 
     private static final String MISMATCH =

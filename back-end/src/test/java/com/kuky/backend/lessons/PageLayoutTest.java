@@ -20,10 +20,11 @@ class PageLayoutTest {
     private final UUID b = UUID.randomUUID();
     private final UUID c = UUID.randomUUID();
     private final UUID d = UUID.randomUUID();
+    private final UUID f = UUID.randomUUID();
 
     @Test
-    void maxPerRow_isThree() {
-        assertEquals(3, PageLayout.MAX_PER_ROW);
+    void maxPerRow_isSix() {
+        assertEquals(6, PageLayout.MAX_PER_ROW);
     }
 
     @Test
@@ -58,9 +59,19 @@ class PageLayoutTest {
     }
 
     @Test
-    void rowOfFour_rejected() {
+    void rowsOfFourToSix_accepted() {
+        assertDoesNotThrow(() -> PageLayout.validate(
+                List.of(List.of(a, b, c, d), List.of(e, f)), Set.of(a, b, c, d, e, f)));
+        assertDoesNotThrow(() -> PageLayout.validate(
+                List.of(List.of(a, b, c, d, e), List.of(f)), Set.of(a, b, c, d, e, f)));
+        assertDoesNotThrow(() -> PageLayout.validate(
+                List.of(List.of(a, b, c, d, e, f)), Set.of(a, b, c, d, e, f)));
+    }
+
+    @Test
+    void rowOfSeven_rejected() {
         assertThrows(IllegalArgumentException.class, () -> PageLayout.validate(
-                List.of(List.of(a, b, c, d)), Set.of(a, b, c, d)));
+                List.of(List.of(a, b, c, d, e, f, g)), Set.of(a, b, c, d, e, f, g)));
     }
 
     @Test
@@ -99,7 +110,7 @@ class PageLayoutTest {
 
     @Test
     void groupLimits() {
-        assertEquals(2, PageLayout.MAX_GROUP_PER_ROW);
+        assertEquals(6, PageLayout.MAX_GROUP_PER_ROW);
         assertEquals(10, PageLayout.MAX_GROUP_CHILDREN);
     }
 
@@ -120,10 +131,18 @@ class PageLayoutTest {
     }
 
     @Test
-    void groupRowOfThree_rejected() {
-        Map<UUID, String> t = types(List.of(a, b, c), g);
+    void groupRowOfSix_accepted() {
+        Map<UUID, String> t = types(List.of(a, b, c, d, e, f), g);
+        assertDoesNotThrow(() -> PageLayout.validate(
+                List.of(List.of(g)), Map.of(g, List.of(List.of(a, b, c, d, e, f))), t));
+    }
+
+    @Test
+    void groupRowOfSeven_rejected() {
+        UUID h = UUID.randomUUID();
+        Map<UUID, String> t = types(List.of(a, b, c, d, e, f, h), g);
         assertThrows(IllegalArgumentException.class, () -> PageLayout.validate(
-                List.of(List.of(g)), Map.of(g, List.of(List.of(a, b, c))), t));
+                List.of(List.of(g)), Map.of(g, List.of(List.of(a, b, c, d, e, f, h))), t));
     }
 
     @Test

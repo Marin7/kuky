@@ -37,7 +37,7 @@ import { ImageBlockView } from "./ImageBlockView";
 import { FlipCardBlockView } from "./FlipCardBlockView";
 import { TextInputBlockView } from "./TextInputBlockView";
 import { RichTextDocument } from "./RichTextDocument";
-import { ROW_GRID_CLASSES } from "./rowGrid";
+import { GROUP_ROW_GRID_CLASSES, ROW_GRID_CLASSES } from "./rowGrid";
 
 /**
  * A button linked as an answer of an activity (spec 074): clicking it checks it; the result shows
@@ -194,7 +194,7 @@ export function BlockView({ block }: { block: PageBlock }) {
     return (
       <GroupBlockFrame>
         {groupIntoRows(block.children).map((row) => (
-          <div key={row[0].id} className={ROW_GRID_CLASSES[row.length]}>
+          <div key={row[0].id} className={GROUP_ROW_GRID_CLASSES[row.length]}>
             {row.map((child) => (
               <div key={child.id}>
                 <BlockView block={child} />

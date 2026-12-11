@@ -208,13 +208,16 @@ class GroupBlockIntegrationTest extends AbstractIntegrationTest {
     }
 
     @Test
-    void groupRowOfThree_isRefused() throws Exception {
+    void groupRowOfSix_isAccepted_rowOfSeven_isRefused() throws Exception {
         String page = lessonAndPage()[1];
         String g = group(page);
-        String a = textBlock(page, "A", null);
-        String b = textBlock(page, "B", null);
-        String c = textBlock(page, "C", null);
-        layout(page, "{\"rows\":[" + ids(g) + "],\"groups\":{\"" + g + "\":[" + ids(a, b, c) + "]}}", 422);
+        String[] t = new String[7];
+        for (int i = 0; i < 7; i++) {
+            t[i] = textBlock(page, "T" + i, null);
+        }
+        layout(page, "{\"rows\":[" + ids(g) + "],\"groups\":{\"" + g + "\":["
+                + ids(t[0], t[1], t[2], t[3], t[4], t[5]) + "," + ids(t[6]) + "]}}", 200);
+        layout(page, "{\"rows\":[" + ids(g) + "],\"groups\":{\"" + g + "\":[" + ids(t) + "]}}", 422);
     }
 
     @Test

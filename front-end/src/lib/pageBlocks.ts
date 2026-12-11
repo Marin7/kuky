@@ -1,5 +1,5 @@
 // Page content blocks: up to 100 typed blocks (TEXT, IMAGE, BUTTON, TEXT_INPUT, GROUP) under a lesson page's title and
-// description, arranged in rows of 1–3 (see lib/pageLayout.ts). TEXT content is a rich-text
+// description, arranged in rows of 1–6 (see lib/pageLayout.ts). TEXT content is a rich-text
 // document (ProseMirror-style JSON) that the server normalizes before storing. The public view
 // receives blocks inside GET /lessons/{id}; the admin calls are teacher-only (/api/v1/admin/**).
 import { API_ORIGIN } from "@/lib/api";

@@ -221,6 +221,51 @@ class ProgressIntegrationTest extends AbstractIntegrationTest {
     }
 
     @Test
+    void outlineListsTheCourseInReadingOrderWithOwnCompletions() throws Exception {
+        String u1 = unit("U1");
+        unit("Vacía");
+        String u3 = unit("U3");
+        String l1 = lesson(u1, "L1");
+        lesson(u1, "Sin páginas");
+        String p1 = page(l1, "P1");
+        String p2 = page(l1, "P2");
+        String l3 = lesson(u3, "L3");
+        String p3 = page(l3, "P3");
+        complete(learnerA, p2);
+        page(l3, "Borrador"); // never published: left out
+
+        mvc.perform(get("/api/v1/me/progress/courses/" + COURSE + "/outline").with(learnerA))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.courseId").value(COURSE))
+                .andExpect(jsonPath("$.courseName").isNotEmpty())
+                .andExpect(jsonPath("$.completedPages").value(1))
+                .andExpect(jsonPath("$.totalPages").value(3))
+                .andExpect(jsonPath("$.units.length()").value(2))
+                .andExpect(jsonPath("$.units[0].unitId").value(u1))
+                .andExpect(jsonPath("$.units[0].title").value("U1"))
+                .andExpect(jsonPath("$.units[0].completedPages").value(1))
+                .andExpect(jsonPath("$.units[0].lessons.length()").value(1))
+                .andExpect(jsonPath("$.units[0].lessons[0].lessonId").value(l1))
+                .andExpect(jsonPath("$.units[0].lessons[0].kind").value("REGULAR"))
+                .andExpect(jsonPath("$.units[0].lessons[0].totalPages").value(2))
+                .andExpect(jsonPath("$.units[0].lessons[0].pages[0].pageId").value(p1))
+                .andExpect(jsonPath("$.units[0].lessons[0].pages[0].completed").value(false))
+                .andExpect(jsonPath("$.units[0].lessons[0].pages[1].pageId").value(p2))
+                .andExpect(jsonPath("$.units[0].lessons[0].pages[1].completed").value(true))
+                .andExpect(jsonPath("$.units[1].unitId").value(u3))
+                .andExpect(jsonPath("$.units[1].lessons[0].pages.length()").value(1))
+                .andExpect(jsonPath("$.units[1].lessons[0].pages[0].pageId").value(p3));
+
+        mvc.perform(get("/api/v1/me/progress/courses/" + COURSE + "/outline").with(learnerB))
+                .andExpect(jsonPath("$.completedPages").value(0))
+                .andExpect(jsonPath("$.units[0].lessons[0].pages[1].completed").value(false));
+        mvc.perform(get("/api/v1/me/progress/courses/zz/outline").with(learnerA))
+                .andExpect(status().isNotFound()).andExpect(jsonPath("$.error").value("COURSE_NOT_FOUND"));
+        mvc.perform(get("/api/v1/me/progress/courses/" + COURSE + "/outline"))
+                .andExpect(status().isUnauthorized());
+    }
+
+    @Test
     void deletingContentOrTheAccountRemovesCompletions() throws Exception {
         String u = unit("U");
         String l1 = lesson(u, "L1");

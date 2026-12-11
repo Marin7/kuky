@@ -9,7 +9,12 @@ import {
   type LessonPage,
   type LessonView,
 } from "@/lib/lessonPages";
-import { getLessonProgress, markPageCompleted } from "@/lib/progress";
+import {
+  getCourseOutline,
+  getLessonProgress,
+  markPageCompleted,
+  type CourseOutline as CourseOutlineData,
+} from "@/lib/progress";
 import { requiredActivityIds, requiredFlipCardIds } from "@/lib/pageProgress";
 import { useSignedIn } from "@/lib/useSignedIn";
 import { Button } from "@/components/ui/button";
@@ -24,6 +29,7 @@ import { CompletedBadge } from "@/components/lessons/CompletedBadge";
 import { ContinueBar } from "@/components/lessons/ContinueBar";
 import { PageNumberButton } from "@/components/lessons/PageNumberButton";
 import { SignInToSaveNote } from "@/components/lessons/SignInToSaveNote";
+import { CourseOutline } from "@/components/progress/CourseOutline";
 import { AudioMuteToggle } from "@/components/lessons/AudioMuteToggle";
 import { PageAudioProvider } from "@/components/lessons/PageAudioContext";
 import { pageHasAudio } from "@/lib/pageAudio";
@@ -123,6 +129,29 @@ function LeccionPage() {
 
   const pageCompleted = page ? completedIds.has(page.id) : false;
 
+  // The whole course, left of the page on wide screens (signed-in learners only). Refetched on every
+  // lesson change so pages completed in the previous lesson show; the old outline stays meanwhile.
+  const courseId = data?.lesson.courseId;
+  const [outline, setOutline] = useState<CourseOutlineData | null>(null);
+  useEffect(() => {
+    if (signedIn !== "signedIn" || !courseId) {
+      setOutline(null);
+      return;
+    }
+    let alive = true;
+    getCourseOutline(courseId)
+      .then((o) => {
+        if (alive) setOutline(o);
+      })
+      .catch(() => {
+        // Without the outline the lesson still works; the left column just stays empty.
+      });
+    return () => {
+      alive = false;
+    };
+  }, [courseId, lessonId, signedIn]);
+  const showOutline = !!outline && outline.courseId === courseId;
+
   // Record the page, then move on: next page → next lesson with pages → the unit page.
   const continueFrom = async (p: LessonPage) => {
     await markPageCompleted(p.id);
@@ -164,8 +193,22 @@ function LeccionPage() {
       {/* With vocabulary, wide screens use three columns: the lesson stays in the centred middle one
         and the vocabulary sits in the space to its right (the lesson only shifts left when that
         space is too narrow for the vocabulary box). */}
-      <div className={hasVocabulary ? LESSON_VOCABULARY_GRID : undefined}>
-        <div className="mx-auto w-full max-w-4xl px-4 pt-3 sm:px-6 xl:col-start-2">
+      {/* Signed-in learners also get the course outline in the left column (spec 085). */}
+      <div
+        className={
+          hasVocabulary || showOutline ? LESSON_VOCABULARY_GRID : undefined
+        }
+      >
+        {showOutline && outline && (
+          <CourseOutline
+            outline={outline}
+            lessonId={lessonId}
+            pageId={page?.id}
+            completedIds={completedIds}
+            className="xl:col-start-1 xl:row-start-1"
+          />
+        )}
+        <div className="mx-auto w-full max-w-4xl px-4 pt-3 sm:px-6 xl:col-start-2 xl:row-start-1">
           <div className="flex items-start gap-3">
             {state === "ready" && data && (
               <h1 className="flex min-w-0 flex-wrap items-center gap-3 font-display text-xl font-semibold break-words md:text-2xl">
@@ -328,7 +371,10 @@ function LeccionPage() {
             </>
           )}
         </div>
-        <VocabularyAside words={vocabulary} className="xl:col-start-3" />
+        <VocabularyAside
+          words={vocabulary}
+          className="xl:col-start-3 xl:row-start-1"
+        />
       </div>
     </PageAudioProvider>
   );

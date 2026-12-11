@@ -13,7 +13,7 @@ import java.util.UUID;
  * {@code content} holds only {@code alt} and {@code caption}. {@code rowIndex} is the 0-based row
  * the block sits in (blocks sharing it are side by side, in {@code displayOrder} order).
  * {@code parentBlockId} is null for a top-level block and the GROUP block it belongs to for a child;
- * children are numbered by {@code displayOrder} inside their group and arranged in rows of 1..2 by {@code rowIndex}, like the top level.
+ * children are numbered by {@code displayOrder} inside their group and arranged in rows of 1..6 by {@code rowIndex}, like the top level.
  * FLIP_CARD blocks (spec 080) reference up to two library images, {@code frontImageId} and
  * {@code backImageId} (with their versions); their stored {@code content} never holds the ids.
  * BUTTON and FLIP_CARD blocks may reference a library audio clip (spec 081, {@code audioId} and
