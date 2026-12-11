@@ -15,7 +15,11 @@ import { useSignedIn } from "@/lib/useSignedIn";
 import { Button } from "@/components/ui/button";
 import { LessonKindBadge } from "@/components/lessons/LessonKindBadge";
 import { BlockRenderer } from "@/components/lessons/BlockRenderer";
-import { VocabularySection } from "@/components/lessons/VocabularySection";
+import {
+  VocabularyAside,
+  VocabularySection,
+  LESSON_VOCABULARY_GRID,
+} from "@/components/lessons/VocabularySection";
 import { CompletedBadge } from "@/components/lessons/CompletedBadge";
 import { ContinueBar } from "@/components/lessons/ContinueBar";
 import { PageNumberButton } from "@/components/lessons/PageNumberButton";
@@ -92,6 +96,9 @@ function LeccionPage() {
 
   const goTo = (n: number) => navigate({ search: { pagina: n } });
   const page = current > 0 ? data?.pages[current - 1] : undefined;
+  const vocabulary = page?.vocabulary ?? [];
+  // A page with vocabulary gets a right-hand column for it on wide screens.
+  const hasVocabulary = vocabulary.length > 0;
 
   // Spec 078: progress is only saved (and "Continuar" only shown) for signed-in learners.
   const signedIn = useSignedIn();
@@ -154,158 +161,174 @@ function LeccionPage() {
     <PageAudioProvider key={page?.id ?? "none"}>
       {/* Full page, built to fit a laptop screen: a compact top, the page card only as tall as its
         content, and the navigation bar stuck to the bottom when the page does need to scroll. */}
-      <div className="mx-auto w-full max-w-4xl px-4 pt-3 sm:px-6">
-        <div className="flex items-start gap-3">
-          {state === "ready" && data && (
-            <h1 className="flex min-w-0 flex-wrap items-center gap-3 font-display text-xl font-semibold break-words md:text-2xl">
-              {data.lesson.title}
-              <LessonKindBadge kind={data.lesson.kind} />
-              {isTheory && pageCompleted && <CompletedBadge />}
-            </h1>
-          )}
-          <div className="ml-auto flex shrink-0 items-center gap-1">
-            {hasAudio && <AudioMuteToggle />}
-            {/* Closing the lesson goes back to its unit (or the courses while it has not loaded). */}
-            <Link
-              {...(state === "ready" && data
-                ? {
-                    to: "/unidades/$unitId",
-                    params: { unitId: data.lesson.unitId },
-                  }
-                : { to: "/cursos" })}
-              aria-label={t("lessonView.closeLesson")}
-              title={t("lessonView.closeLesson")}
-              className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-accent hover:text-foreground focus-visible:ring-1 focus-visible:ring-ring focus-visible:outline-none"
-            >
-              <X className="h-5 w-5" aria-hidden="true" />
-            </Link>
-          </div>
-        </div>
-
-        {state === "loading" && (
-          <p className="mt-8 animate-pulse text-sm text-muted-foreground">
-            {t("common.loading")}
-          </p>
-        )}
-        {state === "notFound" && (
-          <p className="mt-8 text-muted-foreground">
-            {t("lessonView.notFound")}
-          </p>
-        )}
-        {state === "error" && (
-          <p className="mt-8 text-sm text-destructive">
-            {t("lessonView.loadError")}
-          </p>
-        )}
-        {state === "ready" && data && (
-          <>
-            {isTheory && data.lesson.description && (
-              <p className="mt-3 whitespace-pre-line text-muted-foreground break-words">
-                {data.lesson.description}
-              </p>
+      {/* With vocabulary, wide screens use three columns: the lesson stays in the centred middle one
+        and the vocabulary sits in the space to its right (the lesson only shifts left when that
+        space is too narrow for the vocabulary box). */}
+      <div className={hasVocabulary ? LESSON_VOCABULARY_GRID : undefined}>
+        <div className="mx-auto w-full max-w-4xl px-4 pt-3 sm:px-6 xl:col-start-2">
+          <div className="flex items-start gap-3">
+            {state === "ready" && data && (
+              <h1 className="flex min-w-0 flex-wrap items-center gap-3 font-display text-xl font-semibold break-words md:text-2xl">
+                {data.lesson.title}
+                <LessonKindBadge kind={data.lesson.kind} />
+                {isTheory && pageCompleted && <CompletedBadge />}
+              </h1>
             )}
-
-            {total === 0 && (
-              <p className="mt-6 text-muted-foreground">
-                {t("lessonView.empty")}
-              </p>
-            )}
-
-            {!isTheory && total > 1 && (
-              <nav
-                aria-label={t("lessonView.pagesNav")}
-                className="mt-2 flex flex-wrap gap-1.5"
+            <div className="ml-auto flex shrink-0 items-center gap-1">
+              {hasAudio && <AudioMuteToggle />}
+              {/* Closing the lesson goes back to its unit (or the courses while it has not loaded). */}
+              <Link
+                {...(state === "ready" && data
+                  ? {
+                      to: "/unidades/$unitId",
+                      params: { unitId: data.lesson.unitId },
+                    }
+                  : { to: "/cursos" })}
+                aria-label={t("lessonView.closeLesson")}
+                title={t("lessonView.closeLesson")}
+                className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-accent hover:text-foreground focus-visible:ring-1 focus-visible:ring-ring focus-visible:outline-none"
               >
-                {data.pages.map((p, i) => (
-                  <PageNumberButton
-                    key={p.id}
-                    n={i + 1}
-                    active={i + 1 === current}
-                    completed={completedIds.has(p.id)}
-                    onClick={() => goTo(i + 1)}
-                  />
-                ))}
-              </nav>
-            )}
+                <X className="h-5 w-5" aria-hidden="true" />
+              </Link>
+            </div>
+          </div>
 
-            {page && (
-              // Keyed by page: every page change (including coming back) remounts the activities,
-              // so they always start fresh and "Continuar" is gated again (spec 078).
-              <PageCompletionProvider key={page.id}>
-                {isTheory ? (
-                  <section className="mt-4" aria-label={data.lesson.title}>
-                    {(page.blocks ?? []).length === 0 ? (
-                      <p className="text-muted-foreground">
-                        {t("lessonView.empty")}
-                      </p>
-                    ) : (
-                      <BlockRenderer blocks={page.blocks ?? []} />
-                    )}
-                    <VocabularySection words={page.vocabulary ?? []} />
-                  </section>
-                ) : (
-                  <section
-                    className="mt-3 rounded-lg border bg-card p-5"
-                    aria-live="polite"
-                  >
-                    <h2 className="flex flex-wrap items-center gap-3 font-display text-xl font-semibold break-words md:text-2xl">
-                      {page.title}
-                      {pageCompleted && <CompletedBadge />}
-                    </h2>
-                    {page.description && (
-                      <p className="mt-3 whitespace-pre-line text-muted-foreground break-words">
-                        {page.description}
-                      </p>
-                    )}
-                    <BlockRenderer blocks={page.blocks ?? []} />
-                    <VocabularySection words={page.vocabulary ?? []} />
-                  </section>
-                )}
+          {state === "loading" && (
+            <p className="mt-8 animate-pulse text-sm text-muted-foreground">
+              {t("common.loading")}
+            </p>
+          )}
+          {state === "notFound" && (
+            <p className="mt-8 text-muted-foreground">
+              {t("lessonView.notFound")}
+            </p>
+          )}
+          {state === "error" && (
+            <p className="mt-8 text-sm text-destructive">
+              {t("lessonView.loadError")}
+            </p>
+          )}
+          {state === "ready" && data && (
+            <>
+              {isTheory && data.lesson.description && (
+                <p className="mt-3 whitespace-pre-line text-muted-foreground break-words">
+                  {data.lesson.description}
+                </p>
+              )}
 
-                {signedIn === "signedIn" && (
-                  <BottomBar>
-                    <div className="flex items-center gap-3">
-                      {prevButton && (
-                        <div className="shrink-0">{prevButton}</div>
-                      )}
-                      <div className="min-w-0 flex-1">
-                        <PageContinueBar
-                          page={page}
-                          onContinue={() => continueFrom(page)}
-                        />
-                      </div>
-                    </div>
-                  </BottomBar>
-                )}
-              </PageCompletionProvider>
-            )}
+              {total === 0 && (
+                <p className="mt-6 text-muted-foreground">
+                  {t("lessonView.empty")}
+                </p>
+              )}
 
-            {signedIn === "unknown" && prevButton && (
-              <BottomBar>{prevButton}</BottomBar>
-            )}
+              {!isTheory && total > 1 && (
+                <nav
+                  aria-label={t("lessonView.pagesNav")}
+                  className="mt-2 flex flex-wrap gap-1.5"
+                >
+                  {data.pages.map((p, i) => (
+                    <PageNumberButton
+                      key={p.id}
+                      n={i + 1}
+                      active={i + 1 === current}
+                      completed={completedIds.has(p.id)}
+                      onClick={() => goTo(i + 1)}
+                    />
+                  ))}
+                </nav>
+              )}
 
-            {signedIn === "signedOut" && (
-              <>
-                {!isTheory && total > 1 && (
-                  <BottomBar>
-                    <div className="flex items-center justify-between gap-3">
-                      <div className="min-w-24">{prevButton}</div>
-                      <div className="flex min-w-24 justify-end">
-                        {current < total && (
-                          <Button onClick={() => goTo(current + 1)}>
-                            {t("lessonView.next")}
-                            <ChevronRight className="ml-1 h-4 w-4" />
-                          </Button>
+              {page && (
+                // Keyed by page: every page change (including coming back) remounts the activities,
+                // so they always start fresh and "Continuar" is gated again (spec 078).
+                <PageCompletionProvider key={page.id}>
+                  {/* Vocabulary: inline below the content on phones/tablets; from `lg` up it is the
+                    right-hand column instead (`VocabularyAside`, after this column). */}
+                  <div>
+                    {isTheory ? (
+                      <section className="mt-4" aria-label={data.lesson.title}>
+                        {(page.blocks ?? []).length === 0 ? (
+                          <p className="text-muted-foreground">
+                            {t("lessonView.empty")}
+                          </p>
+                        ) : (
+                          <BlockRenderer blocks={page.blocks ?? []} />
                         )}
+                        <VocabularySection
+                          words={vocabulary}
+                          className="xl:hidden"
+                        />
+                      </section>
+                    ) : (
+                      <section
+                        className="mt-3 rounded-lg border bg-card p-5"
+                        aria-live="polite"
+                      >
+                        <h2 className="flex flex-wrap items-center gap-3 font-display text-xl font-semibold break-words md:text-2xl">
+                          {page.title}
+                          {pageCompleted && <CompletedBadge />}
+                        </h2>
+                        {page.description && (
+                          <p className="mt-3 whitespace-pre-line text-muted-foreground break-words">
+                            {page.description}
+                          </p>
+                        )}
+                        <BlockRenderer blocks={page.blocks ?? []} />
+                        <VocabularySection
+                          words={vocabulary}
+                          className="xl:hidden"
+                        />
+                      </section>
+                    )}
+                  </div>
+
+                  {signedIn === "signedIn" && (
+                    <BottomBar>
+                      <div className="flex items-center gap-3">
+                        {prevButton && (
+                          <div className="shrink-0">{prevButton}</div>
+                        )}
+                        <div className="min-w-0 flex-1">
+                          <PageContinueBar
+                            page={page}
+                            onContinue={() => continueFrom(page)}
+                          />
+                        </div>
                       </div>
-                    </div>
-                  </BottomBar>
-                )}
-                {total > 0 && <SignInToSaveNote />}
-              </>
-            )}
-          </>
-        )}
+                    </BottomBar>
+                  )}
+                </PageCompletionProvider>
+              )}
+
+              {signedIn === "unknown" && prevButton && (
+                <BottomBar>{prevButton}</BottomBar>
+              )}
+
+              {signedIn === "signedOut" && (
+                <>
+                  {!isTheory && total > 1 && (
+                    <BottomBar>
+                      <div className="flex items-center justify-between gap-3">
+                        <div className="min-w-24">{prevButton}</div>
+                        <div className="flex min-w-24 justify-end">
+                          {current < total && (
+                            <Button onClick={() => goTo(current + 1)}>
+                              {t("lessonView.next")}
+                              <ChevronRight className="ml-1 h-4 w-4" />
+                            </Button>
+                          )}
+                        </div>
+                      </div>
+                    </BottomBar>
+                  )}
+                  {total > 0 && <SignInToSaveNote />}
+                </>
+              )}
+            </>
+          )}
+        </div>
+        <VocabularyAside words={vocabulary} className="xl:col-start-3" />
       </div>
     </PageAudioProvider>
   );
