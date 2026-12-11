@@ -7,6 +7,7 @@ import type {
 import { Button } from "@/components/ui/button";
 import { GroupBlockFrame } from "./GroupBlockView";
 import { useMultiBlank } from "./MultiBlankContext";
+import { useMergedCheck } from "./PageCheckContext";
 import { useReportActivityDone } from "./PageCompletionContext";
 
 interface Props {
@@ -28,6 +29,17 @@ export function MultiBlankBlockView({ activityId, content, check }: Props) {
   useReportActivityDone(activityId, blank?.status.kind === "correct");
   const blankIds =
     content.blankIds ?? content.blanks?.map((b) => b.inputId) ?? [];
+  const merged = useMergedCheck(
+    activityId,
+    {
+      ready:
+        blankIds.length > 0 &&
+        blankIds.every((b) => (blank?.typed[b] ?? "").trim() !== ""),
+      done: blank?.done ?? false,
+      busy: blank?.busy ?? false,
+    },
+    () => blank?.submit(),
+  );
 
   // The latest check (it closes over the block's content) is what the provider calls.
   useEffect(() => {
@@ -54,19 +66,27 @@ export function MultiBlankBlockView({ activityId, content, check }: Props) {
   const explanation =
     status.kind === "correct" ? status.explanation : undefined;
 
+  // With the page-level button and no instruction, nothing shows until the feedback: no empty frame.
+  const bare = merged && prompt === "" && message === "" && !explanation;
+
   return (
-    <GroupBlockFrame className="my-6 space-y-3">
+    <GroupBlockFrame bare={bare} className="my-6 space-y-3">
       {prompt !== "" && <p className="font-medium">{prompt}</p>}
-      <div className="flex justify-center">
-        <Button
-          type="button"
-          disabled={done || busy}
-          onClick={() => void blank.submit()}
-        >
-          {t("pageBlocks.fillAnswerCheck")}
-        </Button>
-      </div>
-      <div aria-live="polite" className="min-h-5 text-center text-sm">
+      {!merged && (
+        <div className="flex justify-center">
+          <Button
+            type="button"
+            disabled={done || busy}
+            onClick={() => void blank.submit()}
+          >
+            {t("pageBlocks.fillAnswerCheck")}
+          </Button>
+        </div>
+      )}
+      <div
+        aria-live="polite"
+        className={bare ? "text-center text-sm" : "min-h-5 text-center text-sm"}
+      >
         {message !== "" && (
           <p
             className={

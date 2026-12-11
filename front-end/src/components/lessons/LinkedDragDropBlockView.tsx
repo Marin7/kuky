@@ -7,6 +7,7 @@ import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { GroupBlockFrame } from "./GroupBlockView";
 import { useLinkedActivity } from "./LinkedDragDropContext";
+import { useMergedCheck } from "./PageCheckContext";
 import { useReportActivityDone } from "./PageCompletionContext";
 
 /**
@@ -34,6 +35,15 @@ export function LinkedDragDropBlockView({
   const failed = activity?.failed ?? false;
   const complete = activity?.complete ?? false;
   const locked = activity?.locked ?? false;
+  const merged = useMergedCheck(
+    activityId,
+    {
+      ready: activity !== null && complete,
+      done: status.kind === "correct",
+      busy: status.kind === "checking",
+    },
+    () => activity?.runCheck(),
+  );
 
   const message = failed
     ? activity?.stale
@@ -49,27 +59,32 @@ export function LinkedDragDropBlockView({
   const explanation =
     status.kind === "correct" ? status.explanation : undefined;
 
+  // With the page-level button and no instruction, nothing shows until the feedback: no empty frame.
+  const bare = merged && !content.prompt && message === "" && !explanation;
+
   return (
-    <GroupBlockFrame className="my-6 space-y-3">
+    <GroupBlockFrame bare={bare} className="my-6 space-y-3">
       {content.prompt && <p className="font-medium">{content.prompt}</p>}
-      <p className="text-sm text-muted-foreground">
-        {t("pageBlocks.linkedDragDropHelp")}
-      </p>
-      <div className="flex flex-wrap items-center justify-center gap-3">
-        <Button
-          type="button"
-          onClick={() => void activity?.runCheck()}
-          disabled={!activity || !complete || locked}
-        >
-          {t("pageBlocks.linkedDragDropCheck")}
-        </Button>
-        {!complete && !locked && (
-          <p className="text-sm text-muted-foreground">
-            {t("pageBlocks.linkedDragDropFillAll")}
-          </p>
-        )}
-      </div>
-      <div aria-live="polite" className="min-h-5 text-center text-sm">
+      {!merged && (
+        <div className="flex flex-wrap items-center justify-center gap-3">
+          <Button
+            type="button"
+            onClick={() => void activity?.runCheck()}
+            disabled={!activity || !complete || locked}
+          >
+            {t("pageBlocks.linkedDragDropCheck")}
+          </Button>
+          {!complete && !locked && (
+            <p className="text-sm text-muted-foreground">
+              {t("pageBlocks.linkedDragDropFillAll")}
+            </p>
+          )}
+        </div>
+      )}
+      <div
+        aria-live="polite"
+        className={bare ? "text-center text-sm" : "min-h-5 text-center text-sm"}
+      >
         {message !== "" && (
           <p
             className={cn(

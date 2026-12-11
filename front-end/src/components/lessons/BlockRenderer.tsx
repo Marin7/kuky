@@ -1,4 +1,4 @@
-import { useMemo } from "react";
+import { createContext, useContext, useMemo } from "react";
 import {
   activityChecker,
   fillAnswerActions,
@@ -9,7 +9,7 @@ import {
 } from "@/lib/pageBlocks";
 import { GroupBlockFrame } from "./GroupBlockView";
 import { ButtonBlockView } from "./ButtonBlockView";
-import { ActivityBlockView } from "./ActivityBlockView";
+import { ActivityBlockView, ActivityFeedback } from "./ActivityBlockView";
 import { ActivityProvider, useActivity } from "./ActivityContext";
 import {
   LinkedDragDropProvider,
@@ -40,8 +40,29 @@ import { RichTextDocument } from "./RichTextDocument";
 import { GROUP_ROW_GRID_CLASSES, ROW_GRID_CLASSES } from "./rowGrid";
 
 /**
+ * For each button activity, the id of its last answer button in reading order (top level and
+ * inside groups): the activity's feedback is shown right under that button.
+ */
+const FeedbackAnchors = createContext<ReadonlyMap<string, string>>(new Map());
+
+function feedbackAnchors(blocks: PageBlock[]): Map<string, string> {
+  const out = new Map<string, string>();
+  const visit = (b: PageBlock) => {
+    // Activity answers carry an activityId and no role (matching/drag-and-drop pieces have one).
+    if (b.type === "BUTTON" && b.activityId && !b.activityRole) {
+      out.set(b.activityId, b.id);
+    } else if (b.type === "GROUP") {
+      b.children.forEach(visit);
+    }
+  };
+  blocks.forEach(visit);
+  return out;
+}
+
+/**
  * A button linked as an answer of an activity (spec 074): clicking it checks it; the result shows
- * on the button and the feedback in the activity block. Inert when no ActivityProvider is around.
+ * on the button, and the activity's last answer button also carries the feedback underneath.
+ * Inert when no ActivityProvider is around.
  */
 function LinkedButton({
   activityId,
@@ -52,7 +73,8 @@ function LinkedButton({
 }) {
   const activity = useActivity(activityId);
   const status = activity?.status;
-  return (
+  const isAnchor = useContext(FeedbackAnchors).get(activityId) === block.id;
+  const button = (
     <ButtonBlockView
       blockId={block.id}
       content={block.content}
@@ -66,6 +88,13 @@ function LinkedButton({
       }
       onClick={activity ? () => void activity.choose(block.id) : undefined}
     />
+  );
+  if (!isAnchor || !activity) return button;
+  return (
+    <>
+      {button}
+      <ActivityFeedback activityId={activityId} />
+    </>
   );
 }
 
@@ -191,8 +220,10 @@ export function BlockView({ block }: { block: PageBlock }) {
   if (block.type === "GROUP") {
     // An empty group shows nothing to visitors (no empty frame).
     if (block.children.length === 0) return null;
+    // Inside the frame the blocks drop their own vertical margins (frame > row > cell > block):
+    // the frame's padding and its gap between rows are the only spacing, so groups stay compact.
     return (
-      <GroupBlockFrame>
+      <GroupBlockFrame className="[&>*>*>*]:my-0">
         {groupIntoRows(block.children).map((row) => (
           <div key={row[0].id} className={GROUP_ROW_GRID_CLASSES[row.length]}>
             {row.map((child) => (
@@ -238,6 +269,7 @@ export function BlockRenderer({
   localChecks?: boolean;
 }) {
   const labels = useMemo(() => blockLabels(blocks), [blocks]);
+  const anchors = useMemo(() => feedbackAnchors(blocks), [blocks]);
   const localActivityCheck = useMemo(() => {
     if (!localChecks) return undefined;
     const contents = new Map(
@@ -255,25 +287,30 @@ export function BlockRenderer({
   if (blocks.length === 0) return null;
   return (
     <ActivityProvider check={localActivityCheck}>
-      <FillAnswerProvider>
-        <MultiBlankProvider>
-          <MatchingProvider>
-            <LinkedDragDropProvider labels={labels}>
-              <div className="mt-4 space-y-4 border-t pt-4">
-                {groupIntoRows(blocks).map((row) => (
-                  <div key={row[0].id} className={ROW_GRID_CLASSES[row.length]}>
-                    {row.map((block) => (
-                      <div key={block.id}>
-                        <BlockView block={block} />
-                      </div>
-                    ))}
-                  </div>
-                ))}
-              </div>
-            </LinkedDragDropProvider>
-          </MatchingProvider>
-        </MultiBlankProvider>
-      </FillAnswerProvider>
+      <FeedbackAnchors.Provider value={anchors}>
+        <FillAnswerProvider>
+          <MultiBlankProvider>
+            <MatchingProvider>
+              <LinkedDragDropProvider labels={labels}>
+                <div className="mt-4 space-y-4 border-t pt-4">
+                  {groupIntoRows(blocks).map((row) => (
+                    <div
+                      key={row[0].id}
+                      className={ROW_GRID_CLASSES[row.length]}
+                    >
+                      {row.map((block) => (
+                        <div key={block.id}>
+                          <BlockView block={block} />
+                        </div>
+                      ))}
+                    </div>
+                  ))}
+                </div>
+              </LinkedDragDropProvider>
+            </MatchingProvider>
+          </MultiBlankProvider>
+        </FillAnswerProvider>
+      </FeedbackAnchors.Provider>
     </ActivityProvider>
   );
 }

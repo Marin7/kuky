@@ -1323,6 +1323,8 @@ export const esDict = {
     next: "Siguiente",
     pagesNav: "Páginas de la lección",
     continue: "Continuar",
+    check: "Comprobar",
+    checkBlocked: "Completa todas las respuestas para comprobar.",
     continueBlocked: "Completa las actividades de esta página para continuar.",
     continueBlockedCards: "Gira todas las tarjetas para continuar.",
     continueBlockedBoth:
@@ -1533,9 +1535,6 @@ export const esDict = {
     matchingImage: "Imagen",
     deleteMatchingBody:
       "Se eliminará la actividad. Los bloques enlazados se conservan como bloques normales. No se puede deshacer.",
-    matchingHint:
-      "Selecciona un elemento y luego uno del otro lado para emparejarlos. Selecciona uno emparejado para deshacer la pareja.",
-    matchingPickOther: "Ahora selecciona un elemento del otro lado.",
     matchingIncorrect:
       "{{right}} de {{total}} parejas son correctas. Cambia las incorrectas y vuelve a comprobar.",
     matchingRevealed: "Estas son las parejas correctas.",

@@ -1274,6 +1274,8 @@ export const enDict = {
     next: "Next",
     pagesNav: "Lesson pages",
     continue: "Continue",
+    check: "Check",
+    checkBlocked: "Fill in every answer to check.",
     continueBlocked: "Complete the activities on this page to continue.",
     continueBlockedCards: "Turn all the cards to continue.",
     continueBlockedBoth:
@@ -1480,9 +1482,6 @@ export const enDict = {
     matchingImage: "Image",
     deleteMatchingBody:
       "The activity will be deleted. The blocks linked to it are kept as normal blocks. This cannot be undone.",
-    matchingHint:
-      "Select an item, then one from the other side to pair them. Select a paired item to unpair it.",
-    matchingPickOther: "Now select an item from the other side.",
     matchingIncorrect:
       "{{right}} of {{total}} pairs are right. Change the wrong ones and check again.",
     matchingRevealed: "These are the correct pairs.",

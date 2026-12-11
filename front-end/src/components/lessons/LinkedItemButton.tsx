@@ -8,7 +8,8 @@ import { itemDragId, useLinkedItem } from "./LinkedDragDropContext";
  * A button linked as a draggable item of a linked drag-and-drop activity (spec 075). Drag it onto a
  * target (mouse or touch), or click it to select it and then activate a target. It stays where the
  * teacher put it and looks dimmed while it sits in a target. Rendered only inside a
- * LinkedDragDropProvider (the public page).
+ * LinkedDragDropProvider (the public page). Pill-shaped and without the usual button margins, so a
+ * row of items sits close to its group frame.
  */
 export function LinkedItemButton({
   activityId,
@@ -26,23 +27,29 @@ export function LinkedItemButton({
     data: { activityId, itemId: blockId, content },
     disabled: locked,
   });
+  // The draggable node is only as wide as the button (inline-flex, centred by the outer div): the drag
+  // overlay takes its size and position, so the dragged copy stays exactly under the pointer.
   return (
-    <div
-      ref={setNodeRef}
-      {...listeners}
-      className={cn(
-        "touch-none",
-        item?.placed && "opacity-50",
-        isDragging && "opacity-30",
-      )}
-    >
-      <ButtonBlockView
-        blockId={blockId}
-        content={content}
-        disabled={locked}
-        pressed={item?.selected ?? false}
-        onClick={item?.toggle}
-      />
+    <div className="flex justify-center">
+      <div
+        ref={setNodeRef}
+        {...listeners}
+        className={cn(
+          "inline-flex max-w-full touch-none",
+          item?.placed && "opacity-50",
+          isDragging && "opacity-30",
+        )}
+      >
+        <ButtonBlockView
+          blockId={blockId}
+          content={content}
+          disabled={locked}
+          pressed={item?.selected ?? false}
+          onClick={item?.toggle}
+          bare
+          pill
+        />
+      </div>
     </div>
   );
 }

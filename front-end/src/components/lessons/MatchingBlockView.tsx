@@ -8,6 +8,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { GroupBlockFrame } from "./GroupBlockView";
 import { useMatching } from "./MatchingContext";
+import { useMergedCheck } from "./PageCheckContext";
 import { useReportActivityDone } from "./PageCompletionContext";
 
 interface Props {
@@ -41,6 +42,17 @@ export function MatchingBlockView({
   const rightIds = content.rightIds ?? [];
   // The latest check (it closes over the block's content) is what the provider calls.
   matching?.register(activityId, { leftIds, rightIds, check, reveal });
+  const merged = useMergedCheck(
+    activityId,
+    {
+      ready:
+        leftIds.length > 0 &&
+        leftIds.every((l) => Boolean(matching?.state.pairs[l])),
+      done: matchingKind === "correct" || matchingKind === "revealed",
+      busy: matchingKind === "checking",
+    },
+    () => matching?.check(),
+  );
 
   if (!matching) return null;
   const { state, locked } = matching;
@@ -64,9 +76,7 @@ export function MatchingBlockView({
                   right: rightCount,
                   total: leftIds.length,
                 })
-              : state.selected
-                ? t("pageBlocks.matchingPickOther")
-                : t("pageBlocks.matchingHint");
+              : "";
   const explanation =
     status.kind === "correct" || status.kind === "revealed"
       ? status.explanation
@@ -74,41 +84,54 @@ export function MatchingBlockView({
   const canReveal =
     !locked && state.wrongTries >= MATCHING_WRONG_TRIES_TO_REVEAL;
 
+  // With the page-level button and no instruction, nothing shows until the feedback: no empty frame.
+  const bare =
+    merged && prompt === "" && message === "" && !explanation && !canReveal;
+
   return (
-    <GroupBlockFrame className="my-6 space-y-3">
+    <GroupBlockFrame bare={bare} className="my-6 space-y-3">
       {prompt !== "" && <p className="font-medium">{prompt}</p>}
-      <div className="flex flex-wrap justify-center gap-2">
-        <Button
-          type="button"
-          disabled={locked || !allPaired}
-          onClick={() => void matching.check()}
-        >
-          {t("pageBlocks.fillAnswerCheck")}
-        </Button>
-        {canReveal && (
-          <Button
-            type="button"
-            variant="outline"
-            onClick={() => void matching.reveal()}
+      {(!merged || canReveal) && (
+        <div className="flex flex-wrap justify-center gap-2">
+          {!merged && (
+            <Button
+              type="button"
+              disabled={locked || !allPaired}
+              onClick={() => void matching.check()}
+            >
+              {t("pageBlocks.fillAnswerCheck")}
+            </Button>
+          )}
+          {canReveal && (
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => void matching.reveal()}
+            >
+              {t("pageBlocks.fillAnswerReveal")}
+            </Button>
+          )}
+        </div>
+      )}
+      <div
+        aria-live="polite"
+        className={bare ? "text-center text-sm" : "min-h-5 text-center text-sm"}
+      >
+        {message !== "" && (
+          <p
+            className={
+              status.kind === "failed"
+                ? "font-medium text-destructive"
+                : status.kind === "correct"
+                  ? "font-medium text-green-700 dark:text-green-400"
+                  : status.kind === "wrong"
+                    ? "font-medium text-red-700 dark:text-red-400"
+                    : "text-muted-foreground"
+            }
           >
-            {t("pageBlocks.fillAnswerReveal")}
-          </Button>
+            {message}
+          </p>
         )}
-      </div>
-      <div aria-live="polite" className="min-h-5 text-center text-sm">
-        <p
-          className={
-            status.kind === "failed"
-              ? "font-medium text-destructive"
-              : status.kind === "correct"
-                ? "font-medium text-green-700 dark:text-green-400"
-                : status.kind === "wrong"
-                  ? "font-medium text-red-700 dark:text-red-400"
-                  : "text-muted-foreground"
-          }
-        >
-          {message}
-        </p>
         {explanation && (
           <p className="mt-1 text-muted-foreground">{explanation}</p>
         )}

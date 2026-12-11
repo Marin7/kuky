@@ -1317,6 +1317,8 @@ export const roDict = {
     next: "Înainte",
     pagesNav: "Paginile lecției",
     continue: "Continuă",
+    check: "Verifică",
+    checkBlocked: "Completează toate răspunsurile pentru a verifica.",
     continueBlocked:
       "Finalizează activitățile de pe această pagină pentru a continua.",
     continueBlockedCards: "Întoarce toate cartonașele pentru a continua.",
@@ -1530,9 +1532,6 @@ export const roDict = {
     matchingImage: "Imagine",
     deleteMatchingBody:
       "Activitatea va fi ștearsă. Blocurile legate rămân ca blocuri obișnuite. Acțiunea nu poate fi anulată.",
-    matchingHint:
-      "Selectează un element, apoi unul din cealaltă parte ca să le asociezi. Selectează un element asociat ca să desfaci perechea.",
-    matchingPickOther: "Acum selectează un element din cealaltă parte.",
     matchingIncorrect:
       "{{right}} din {{total}} perechi sunt corecte. Schimbă-le pe cele greșite și verifică din nou.",
     matchingRevealed: "Acestea sunt perechile corecte.",

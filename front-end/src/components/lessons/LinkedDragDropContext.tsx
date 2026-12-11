@@ -268,10 +268,13 @@ export function LinkedDragDropProvider({
         }}
       >
         {children}
+        {/* While an item is dragged the cursor is a closed hand everywhere, whatever it passes
+          over (buttons and other elements would otherwise set their own cursor). */}
+        {dragging && <style>{"*{cursor:grabbing!important}"}</style>}
         <DragOverlay dropAnimation={null}>
           {dragging ? (
             <div className="cursor-grabbing">
-              <ButtonBlockView content={dragging} />
+              <ButtonBlockView content={dragging} bare pill />
             </div>
           ) : null}
         </DragOverlay>

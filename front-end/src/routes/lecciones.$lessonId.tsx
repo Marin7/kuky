@@ -27,6 +27,7 @@ import {
 } from "@/components/lessons/VocabularySection";
 import { CompletedBadge } from "@/components/lessons/CompletedBadge";
 import { ContinueBar } from "@/components/lessons/ContinueBar";
+import { PageCheckProvider } from "@/components/lessons/PageCheckContext";
 import { PageNumberButton } from "@/components/lessons/PageNumberButton";
 import { SignInToSaveNote } from "@/components/lessons/SignInToSaveNote";
 import { CourseOutline } from "@/components/progress/CourseOutline";
@@ -286,61 +287,68 @@ function LeccionPage() {
                 // Keyed by page: every page change (including coming back) remounts the activities,
                 // so they always start fresh and "Continuar" is gated again (spec 078).
                 <PageCompletionProvider key={page.id}>
-                  {/* Vocabulary: inline below the content on phones/tablets; from `lg` up it is the
+                  {/* Signed in: one bottom button reads Comprobar, then Continuar. Signed out there is
+                    no Continuar, so each activity keeps its own Comprobar. */}
+                  <PageCheckProvider enabled={signedIn !== "signedOut"}>
+                    {/* Vocabulary: inline below the content on phones/tablets; from `lg` up it is the
                     right-hand column instead (`VocabularyAside`, after this column). */}
-                  <div>
-                    {isTheory ? (
-                      <section className="mt-4" aria-label={data.lesson.title}>
-                        {(page.blocks ?? []).length === 0 ? (
-                          <p className="text-muted-foreground">
-                            {t("lessonView.empty")}
-                          </p>
-                        ) : (
-                          <BlockRenderer blocks={page.blocks ?? []} />
-                        )}
-                        <VocabularySection
-                          words={vocabulary}
-                          className="xl:hidden"
-                        />
-                      </section>
-                    ) : (
-                      <section
-                        className="mt-3 rounded-lg border bg-card p-5"
-                        aria-live="polite"
-                      >
-                        <h2 className="flex flex-wrap items-center gap-3 font-display text-xl font-semibold break-words md:text-2xl">
-                          {page.title}
-                          {pageCompleted && <CompletedBadge />}
-                        </h2>
-                        {page.description && (
-                          <p className="mt-3 whitespace-pre-line text-muted-foreground break-words">
-                            {page.description}
-                          </p>
-                        )}
-                        <BlockRenderer blocks={page.blocks ?? []} />
-                        <VocabularySection
-                          words={vocabulary}
-                          className="xl:hidden"
-                        />
-                      </section>
-                    )}
-                  </div>
-
-                  {signedIn === "signedIn" && (
-                    <BottomBar>
-                      <div className="flex items-center gap-3">
-                        {prevButton && (
-                          <div className="shrink-0">{prevButton}</div>
-                        )}
-                        <div className="min-w-0 flex-1">
-                          <PageContinueBar
-                            page={page}
-                            onContinue={() => continueFrom(page)}
+                    <div>
+                      {isTheory ? (
+                        <section
+                          className="mt-4"
+                          aria-label={data.lesson.title}
+                        >
+                          {(page.blocks ?? []).length === 0 ? (
+                            <p className="text-muted-foreground">
+                              {t("lessonView.empty")}
+                            </p>
+                          ) : (
+                            <BlockRenderer blocks={page.blocks ?? []} />
+                          )}
+                          <VocabularySection
+                            words={vocabulary}
+                            className="xl:hidden"
                           />
+                        </section>
+                      ) : (
+                        <section
+                          className="mt-3 rounded-lg border bg-card p-5"
+                          aria-live="polite"
+                        >
+                          <h2 className="flex flex-wrap items-center gap-3 font-display text-xl font-semibold break-words md:text-2xl">
+                            {page.title}
+                            {pageCompleted && <CompletedBadge />}
+                          </h2>
+                          {page.description && (
+                            <p className="mt-3 whitespace-pre-line text-muted-foreground break-words">
+                              {page.description}
+                            </p>
+                          )}
+                          <BlockRenderer blocks={page.blocks ?? []} />
+                          <VocabularySection
+                            words={vocabulary}
+                            className="xl:hidden"
+                          />
+                        </section>
+                      )}
+                    </div>
+
+                    {signedIn === "signedIn" && (
+                      <BottomBar>
+                        <div className="flex items-center gap-3">
+                          {prevButton && (
+                            <div className="shrink-0">{prevButton}</div>
+                          )}
+                          <div className="min-w-0 flex-1">
+                            <PageContinueBar
+                              page={page}
+                              onContinue={() => continueFrom(page)}
+                            />
+                          </div>
                         </div>
-                      </div>
-                    </BottomBar>
-                  )}
+                      </BottomBar>
+                    )}
+                  </PageCheckProvider>
                 </PageCompletionProvider>
               )}
 

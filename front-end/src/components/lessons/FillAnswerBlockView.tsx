@@ -10,6 +10,7 @@ import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { GroupBlockFrame } from "./GroupBlockView";
 import { useFillAnswer } from "./FillAnswerContext";
+import { useMergedCheck } from "./PageCheckContext";
 import { useReportActivityDone } from "./PageCompletionContext";
 
 interface Props {
@@ -35,6 +36,15 @@ export function FillAnswerBlockView({
   const { t } = useTranslation();
   const fill = useFillAnswer(activityId);
   useReportActivityDone(activityId, fill?.done ?? false);
+  const merged = useMergedCheck(
+    activityId,
+    {
+      ready: (fill?.typed ?? "").trim() !== "",
+      done: fill?.done ?? false,
+      busy: fill?.busy ?? false,
+    },
+    () => fill?.submit(),
+  );
 
   // The latest actions (they close over the block's content) are what the provider calls.
   useEffect(() => {
@@ -64,29 +74,46 @@ export function FillAnswerBlockView({
       : undefined;
   const prompt = content.prompt.trim();
 
+  const canReveal = !done && wrongTries >= FILL_ANSWER_WRONG_TRIES_TO_REVEAL;
+  // With the page-level button and no question, nothing shows until the feedback: no empty frame.
+  const bare =
+    merged &&
+    prompt === "" &&
+    message === "" &&
+    !explanation &&
+    !canReveal &&
+    status.kind !== "revealed";
+
   return (
-    <GroupBlockFrame className="my-6 space-y-3">
+    <GroupBlockFrame bare={bare} className="my-6 space-y-3">
       {prompt !== "" && <p className="font-medium">{prompt}</p>}
-      <div className="flex flex-wrap items-center justify-center gap-3">
-        <Button
-          type="button"
-          disabled={done || busy}
-          onClick={() => void fill.submit()}
-        >
-          {t("pageBlocks.fillAnswerCheck")}
-        </Button>
-        {!done && wrongTries >= FILL_ANSWER_WRONG_TRIES_TO_REVEAL && (
-          <Button
-            type="button"
-            variant="outline"
-            disabled={busy}
-            onClick={() => void fill.showSolution()}
-          >
-            {t("pageBlocks.fillAnswerReveal")}
-          </Button>
-        )}
-      </div>
-      <div aria-live="polite" className="min-h-5 text-center text-sm">
+      {(!merged || canReveal) && (
+        <div className="flex flex-wrap items-center justify-center gap-3">
+          {!merged && (
+            <Button
+              type="button"
+              disabled={done || busy}
+              onClick={() => void fill.submit()}
+            >
+              {t("pageBlocks.fillAnswerCheck")}
+            </Button>
+          )}
+          {canReveal && (
+            <Button
+              type="button"
+              variant="outline"
+              disabled={busy}
+              onClick={() => void fill.showSolution()}
+            >
+              {t("pageBlocks.fillAnswerReveal")}
+            </Button>
+          )}
+        </div>
+      )}
+      <div
+        aria-live="polite"
+        className={bare ? "text-center text-sm" : "min-h-5 text-center text-sm"}
+      >
         {message !== "" && (
           <p
             className={cn(

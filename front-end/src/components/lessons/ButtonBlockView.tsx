@@ -42,6 +42,8 @@ interface Props {
   pressed?: boolean;
   /** Just the button, without the centered wrapper and margins (inside an activity). */
   bare?: boolean;
+  /** Fully rounded ends (pill shape), as the draggable items of a drag-and-drop activity use. */
+  pill?: boolean;
 }
 
 /**
@@ -59,6 +61,7 @@ export function ButtonBlockView({
   state,
   pressed,
   bare,
+  pill,
 }: Props) {
   const { t } = useTranslation();
   const audio = useBlockAudio(blockId, content);
@@ -84,9 +87,9 @@ export function ButtonBlockView({
           : onClick
       }
       disabled={disabled}
-      className={`inline-flex max-w-full items-center justify-center gap-2 whitespace-normal break-words rounded-md font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed ${
-        disabled && !state ? "opacity-60" : ""
-      } ${color} ${size} ${ring}`}
+      className={`inline-flex max-w-full items-center justify-center gap-2 whitespace-normal break-words ${pill ? "rounded-full" : "rounded-md"} font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed ${
+        onClick || audio.hasAudio ? "cursor-pointer" : ""
+      } ${disabled && !state ? "opacity-60" : ""} ${color} ${size} ${ring}`}
     >
       {content.label}
       {audio.hasAudio && (

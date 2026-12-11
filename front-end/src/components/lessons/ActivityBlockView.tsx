@@ -21,17 +21,15 @@ interface Props {
 }
 
 /**
- * A lesson page activity: its prompt plus the feedback and explanation (spec 074). The answer
- * buttons are ordinary blocks placed anywhere on the page; each click is checked by the
- * ActivityProvider (the server on the public page, a local comparison in the builder). A wrong
- * answer can be retried; the right one locks the answers. Nothing is stored: a reload resets it.
+ * The right/wrong message and the explanation of a button activity, in an aria-live region that is
+ * always rendered (empty until the first answer) so the result is announced. On the public page it
+ * sits right under the activity's last answer button (see LinkedButton in BlockRenderer); in the
+ * builder's try-it preview, inside the activity frame under the answers.
  */
-export function ActivityBlockView({ activityId, content, answers }: Props) {
+export function ActivityFeedback({ activityId }: { activityId: string }) {
   const { t } = useTranslation();
-  const promptId = useId();
   const activity = useActivity(activityId);
   const status = activity?.status ?? { kind: "idle" as const };
-  useReportActivityDone(activityId, status.kind === "correct");
   const failed = activity?.failed ?? false;
 
   const message = failed
@@ -47,11 +45,53 @@ export function ActivityBlockView({ activityId, content, answers }: Props) {
           : "";
   const explanation =
     status.kind === "correct" ? status.explanation : undefined;
-  const hasFeedback = message !== "" || Boolean(explanation);
 
-  // Nothing to show: no prompt, no answers drawn here and no feedback yet.
-  if (!content.prompt && !answers && !hasFeedback) {
-    return <div aria-live="polite" className="min-h-0" />;
+  return (
+    <div aria-live="polite" className="text-center text-sm">
+      {message !== "" && (
+        <p
+          className={cn(
+            "mt-2 font-medium",
+            failed
+              ? "text-destructive"
+              : status.kind === "correct"
+                ? "text-green-700 dark:text-green-400"
+                : status.kind === "wrong"
+                  ? "text-red-700 dark:text-red-400"
+                  : "text-muted-foreground",
+          )}
+        >
+          {message}
+        </p>
+      )}
+      {explanation && (
+        <p className="mt-1 text-muted-foreground">{explanation}</p>
+      )}
+    </div>
+  );
+}
+
+/**
+ * A lesson page activity (spec 074). On the public page it shows just its prompt, in a frame only as
+ * tall as the text (nothing at all without a prompt); the feedback appears under the answer buttons,
+ * which are ordinary blocks placed anywhere on the page. Each click is checked by the
+ * ActivityProvider (the server on the public page, a local comparison in the builder). A wrong
+ * answer can be retried; the right one locks the answers. Nothing is stored: a reload resets it.
+ * With `answers` (the builder's try-it preview) the buttons and the feedback are drawn in the frame.
+ */
+export function ActivityBlockView({ activityId, content, answers }: Props) {
+  const promptId = useId();
+  const activity = useActivity(activityId);
+  const status = activity?.status ?? { kind: "idle" as const };
+  useReportActivityDone(activityId, status.kind === "correct");
+
+  if (!answers) {
+    if (!content.prompt) return null;
+    return (
+      <GroupBlockFrame className="my-6">
+        <p className="font-medium">{content.prompt}</p>
+      </GroupBlockFrame>
+    );
   }
 
   return (
@@ -84,27 +124,7 @@ export function ActivityBlockView({ activityId, content, answers }: Props) {
           ))}
         </div>
       )}
-      <div aria-live="polite" className="min-h-5 text-center text-sm">
-        {message !== "" && (
-          <p
-            className={cn(
-              "font-medium",
-              failed
-                ? "text-destructive"
-                : status.kind === "correct"
-                  ? "text-green-700 dark:text-green-400"
-                  : status.kind === "wrong"
-                    ? "text-red-700 dark:text-red-400"
-                    : "text-muted-foreground",
-            )}
-          >
-            {message}
-          </p>
-        )}
-        {explanation && (
-          <p className="mt-1 text-muted-foreground">{explanation}</p>
-        )}
-      </div>
+      <ActivityFeedback activityId={activityId} />
     </GroupBlockFrame>
   );
 }
