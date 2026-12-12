@@ -52,6 +52,7 @@ import org.springframework.dao.DuplicateKeyException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.validation.FieldError;
+import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
@@ -69,6 +70,17 @@ public class GlobalExceptionHandler {
                 .orElse("Error de validación.");
         return ResponseEntity.badRequest()
                 .body(Map.of("error", "VALIDATION_ERROR", "message", message));
+    }
+
+    /**
+     * A request body that cannot be read: malformed JSON, or a value that does not fit its field (e.g.
+     * an unknown enum constant such as {@code {"presentation":"GRID"}}, spec 085). Same status Spring
+     * would give (400), in the house error shape.
+     */
+    @ExceptionHandler(HttpMessageNotReadableException.class)
+    public ResponseEntity<Map<String, String>> handleUnreadable(HttpMessageNotReadableException ex) {
+        return ResponseEntity.badRequest()
+                .body(Map.of("error", "VALIDATION_ERROR", "message", "El cuerpo de la petición no es válido."));
     }
 
     /** Semantic validation failures raised by services/controllers (e.g. end before start). */

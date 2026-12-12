@@ -4,6 +4,7 @@ import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.kuky.backend.lessons.model.LessonPage;
+import com.kuky.backend.lessons.model.PagePresentation;
 import com.kuky.backend.lessons.model.VocabularyWord;
 import org.springframework.jdbc.core.RowMapper;
 import org.springframework.jdbc.core.namedparam.MapSqlParameterSource;
@@ -38,7 +39,9 @@ public class LessonPageRepository {
             instantOrNull(rs.getObject("published_at", OffsetDateTime.class)),
             rs.getBoolean("has_unpublished_changes"),
             readWords(rs.getString("vocabulary")),
-            readWords(rs.getString("published_vocabulary")));
+            readWords(rs.getString("published_vocabulary")),
+            PagePresentation.valueOf(rs.getString("presentation")),
+            PagePresentation.valueOf(rs.getString("published_presentation")));
 
     private static final ObjectMapper JSON = new ObjectMapper();
     private static final TypeReference<List<VocabularyWord>> WORDS = new TypeReference<>() {};
@@ -83,18 +86,27 @@ public class LessonPageRepository {
                 Map.of("id", pageId));
     }
 
-    /** Publishes the draft title/description and vocabulary (the blocks are copied separately). */
+    /**
+     * Publishes the draft title/description, vocabulary and presentation (the blocks are copied
+     * separately).
+     */
     public void publishText(UUID id) {
         jdbc.update("UPDATE lesson_pages SET published_title = title, published_description = description, "
-                + "published_vocabulary = vocabulary, published_at = now(), has_unpublished_changes = false "
+                + "published_vocabulary = vocabulary, published_presentation = presentation, published_at = now(), has_unpublished_changes = false "
                 + "WHERE id = :id", Map.of("id", id));
     }
 
-    /** Resets the draft title/description and vocabulary to the published ones (discard). */
+    /** Resets the draft title/description, vocabulary and presentation to the published ones (discard). */
     public void restoreText(UUID id) {
         jdbc.update("UPDATE lesson_pages SET title = published_title, description = published_description, "
-                + "vocabulary = published_vocabulary, has_unpublished_changes = false, updated_at = now() "
+                + "vocabulary = published_vocabulary, presentation = published_presentation, has_unpublished_changes = false, updated_at = now() "
                 + "WHERE id = :id", Map.of("id", id));
+    }
+
+    /** Sets the draft presentation (spec 085). */
+    public void updatePresentation(UUID id, PagePresentation presentation) {
+        jdbc.update("UPDATE lesson_pages SET presentation = :p, updated_at = now() WHERE id = :id",
+                Map.of("p", presentation.name(), "id", id));
     }
 
     /** Replaces the draft vocabulary list (spec 084); the caller has normalized it. */

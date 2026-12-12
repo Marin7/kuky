@@ -12,6 +12,12 @@ export const LESSON_PAGE_TITLE_MAX = 100;
 export const LESSON_PAGE_DESCRIPTION_MAX = 300;
 export const LESSON_PAGE_MAX = 50;
 
+/**
+ * Spec 085: how a page is presented — the scrolling page (default) or a fixed 16:9 slide scaled to fit
+ * the screen. Called "presentation" because "layout" already means the arrangement of blocks in rows.
+ */
+export type PagePresentation = "FLOW" | "SLIDE";
+
 /** Public view of a page (title, optional description, its content blocks and its vocabulary). */
 export interface LessonPage {
   id: string;
@@ -20,6 +26,8 @@ export interface LessonPage {
   blocks: PageBlock[];
   /** Spec 084: the published vocabulary list, in order (empty when none). */
   vocabulary: VocabularyWord[];
+  /** Spec 085: the published presentation. */
+  presentation: PagePresentation;
 }
 
 export interface LessonView {
@@ -60,6 +68,8 @@ export interface AdminLessonPage {
   publishedAt: string | null;
   /** Spec 084: the DRAFT vocabulary list, in order. */
   vocabulary: VocabularyWord[];
+  /** Spec 085: the DRAFT presentation. */
+  presentation: PagePresentation;
 }
 
 /** Teacher-only "Vista previa": one page's draft in the public shape, with full (admin) block content. */
@@ -72,6 +82,8 @@ export interface LessonPagePreview {
   blocks: PageBlock[];
   /** Spec 084: the draft vocabulary list. */
   vocabulary: VocabularyWord[];
+  /** Spec 085: the draft presentation. */
+  presentation: PagePresentation;
 }
 
 export interface LessonPageInput {
@@ -149,4 +161,17 @@ export const updatePageVocabulary = (
   apiCall<AdminLessonPage>(`/admin/lesson-pages/${id}/vocabulary`, {
     method: "PUT",
     body: JSON.stringify({ words }),
+  });
+
+/**
+ * Spec 085: sets the page's DRAFT presentation. 422 VALIDATION_ERROR when SLIDE is asked for a page of
+ * a theory lesson.
+ */
+export const setPagePresentation = (
+  id: string,
+  presentation: PagePresentation,
+) =>
+  apiCall<AdminLessonPage>(`/admin/lesson-pages/${id}/presentation`, {
+    method: "PUT",
+    body: JSON.stringify({ presentation }),
   });

@@ -1297,6 +1297,8 @@ export const roDict = {
     },
     vocabulary: {
       toggle: "Vocabular ({{count}})",
+      sheetTitle: "Vocabular",
+      sheetClose: "Închide",
       cardLabel: {
         ro: "Traducerea în română a cuvântului „{{word}}”",
         en: "Traducerea în engleză a cuvântului „{{word}}”",
@@ -1727,6 +1729,19 @@ export const roDict = {
       duplicate: "Acest cuvânt este deja în listă.",
       saveFailed: "Vocabularul nu a putut fi salvat.",
     },
+  },
+  pagePresentation: {
+    label: "Prezentare",
+    flow: "Derulare",
+    slide: "Diapozitiv",
+    saveError: "Prezentarea nu a putut fi schimbată.",
+    previewHeading: "Previzualizarea diapozitivului",
+    previewError: "Previzualizarea diapozitivului nu a putut fi încărcată.",
+    fits: "Conținutul încape în diapozitiv.",
+    shrunk: "Prea mult conținut: elevii îl vor vedea la {{percent}} %.",
+    farTooTall:
+      "Mult prea mult conținut: elevii îl vor vedea la {{percent}} %. Scurtează pagina sau folosește Derulare.",
+    badge: "Diapozitiv",
   },
   pagePublish: {
     status: {

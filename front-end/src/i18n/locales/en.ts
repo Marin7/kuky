@@ -1254,6 +1254,8 @@ export const enDict = {
     },
     vocabulary: {
       toggle: "Vocabulary ({{count}})",
+      sheetTitle: "Vocabulary",
+      sheetClose: "Close",
       cardLabel: {
         ro: "Romanian translation of “{{word}}”",
         en: "English translation of “{{word}}”",
@@ -1673,6 +1675,19 @@ export const enDict = {
       duplicate: "This word is already in the list.",
       saveFailed: "The vocabulary could not be saved.",
     },
+  },
+  pagePresentation: {
+    label: "Presentation",
+    flow: "Scrolling",
+    slide: "Slide",
+    saveError: "The presentation could not be changed.",
+    previewHeading: "Slide preview",
+    previewError: "The slide preview could not be loaded.",
+    fits: "The content fits on the slide.",
+    shrunk: "Too much content: learners will see it at {{percent}} %.",
+    farTooTall:
+      "Far too much content: learners will see it at {{percent}} %. Shorten the page or use Scrolling.",
+    badge: "Slide",
   },
   pagePublish: {
     status: {

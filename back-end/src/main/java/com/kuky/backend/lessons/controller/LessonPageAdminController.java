@@ -4,6 +4,7 @@ import com.kuky.backend.lessons.dto.LessonPageAdminResponse;
 import com.kuky.backend.lessons.dto.LessonPagePreviewResponse;
 import com.kuky.backend.lessons.dto.LessonPageRequest;
 import com.kuky.backend.lessons.dto.ReorderLessonPagesRequest;
+import com.kuky.backend.lessons.dto.UpdatePresentationRequest;
 import com.kuky.backend.lessons.dto.UpdateVocabularyRequest;
 import com.kuky.backend.lessons.service.LessonPageService;
 import jakarta.validation.Valid;
@@ -65,6 +66,13 @@ public class LessonPageAdminController {
     public LessonPageAdminResponse updateVocabulary(@PathVariable UUID id,
                                                     @Valid @RequestBody UpdateVocabularyRequest req) {
         return service.updateVocabulary(id, req);
+    }
+
+    /** Spec 085: sets the page's draft presentation (FLOW | SLIDE). */
+    @PutMapping("/lesson-pages/{id}/presentation")
+    public LessonPageAdminResponse updatePresentation(@PathVariable UUID id,
+                                                      @Valid @RequestBody UpdatePresentationRequest req) {
+        return service.updatePresentation(id, req);
     }
 
     /** Spec 079: makes the saved draft the version visitors see. */

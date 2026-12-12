@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { Eye, Send, Undo2 } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { Button } from "@/components/ui/button";
@@ -17,6 +17,8 @@ interface Props {
   onDiscard: () => void;
   /** Where "Vista previa" opens (a new tab). */
   previewHref: string;
+  /** Spec 085: the Desplazamiento / Diapositiva switch, shown before the actions (regular lessons). */
+  presentationSwitch?: ReactNode;
 }
 
 /**
@@ -32,6 +34,7 @@ export function PublishBar({
   onPublish,
   onDiscard,
   previewHref,
+  presentationSwitch,
 }: Props) {
   const { t } = useTranslation();
   const [confirmDiscard, setConfirmDiscard] = useState(false);
@@ -45,6 +48,7 @@ export function PublishBar({
           {t(`pagePublish.statusHint.${status}`)}
         </span>
         <div className="ml-auto flex flex-wrap items-center gap-2">
+          {presentationSwitch}
           {blocked ? (
             <Button variant="outline" size="sm" disabled>
               <Eye className="size-4" aria-hidden />

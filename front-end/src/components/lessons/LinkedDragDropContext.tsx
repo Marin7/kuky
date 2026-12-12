@@ -7,6 +7,7 @@ import {
   useState,
   type ReactNode,
 } from "react";
+import { createPortal } from "react-dom";
 import { useTranslation } from "react-i18next";
 import {
   DndContext,
@@ -24,6 +25,7 @@ import {
   type DragDropPlacements,
 } from "@/lib/pageBlocks";
 import { ButtonBlockView } from "./ButtonBlockView";
+import { useSlideScale } from "./SlideScaleContext";
 import {
   emptyPlacements,
   isComplete,
@@ -97,6 +99,7 @@ export function LinkedDragDropProvider({
   const [states, setStates] = useState<Record<string, Arrangement>>({});
   const [announcement, setAnnouncement] = useState("");
   const [dragging, setDragging] = useState<ButtonBlockContent | null>(null);
+  const { inSlide, scale } = useSlideScale();
   const checks = useRef<Record<string, Check>>({});
   const targetsRef = useRef<Record<string, string[]>>({});
   const sensors = useSensors(
@@ -271,13 +274,35 @@ export function LinkedDragDropProvider({
         {/* While an item is dragged the cursor is a closed hand everywhere, whatever it passes
           over (buttons and other elements would otherwise set their own cursor). */}
         {dragging && <style>{"*{cursor:grabbing!important}"}</style>}
-        <DragOverlay dropAnimation={null}>
-          {dragging ? (
-            <div className="cursor-grabbing">
-              <ButtonBlockView content={dragging} bare pill />
-            </div>
-          ) : null}
-        </DragOverlay>
+        {/* Spec 085: inside a slide the page is scaled with a CSS transform, and a `fixed` overlay
+          inside a transformed ancestor is positioned against that ancestor, not the screen. So there
+          the overlay is portaled to <body> and its content scaled to the slide's size. */}
+        {inSlide && typeof document !== "undefined" ? (
+          createPortal(
+            <DragOverlay dropAnimation={null}>
+              {dragging ? (
+                <div
+                  className="cursor-grabbing"
+                  style={{
+                    transform: `scale(${scale})`,
+                    transformOrigin: "top left",
+                  }}
+                >
+                  <ButtonBlockView content={dragging} bare pill />
+                </div>
+              ) : null}
+            </DragOverlay>,
+            document.body,
+          )
+        ) : (
+          <DragOverlay dropAnimation={null}>
+            {dragging ? (
+              <div className="cursor-grabbing">
+                <ButtonBlockView content={dragging} bare pill />
+              </div>
+            ) : null}
+          </DragOverlay>
+        )}
       </DndContext>
       <p className="sr-only" aria-live="polite">
         {announcement}

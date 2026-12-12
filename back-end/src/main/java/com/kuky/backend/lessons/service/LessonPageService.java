@@ -9,6 +9,7 @@ import com.kuky.backend.lessons.dto.LessonPageResponse;
 import com.kuky.backend.lessons.dto.LessonViewResponse;
 import com.kuky.backend.lessons.dto.PageBlockResponse;
 import com.kuky.backend.lessons.dto.LessonPagePreviewResponse;
+import com.kuky.backend.lessons.dto.UpdatePresentationRequest;
 import com.kuky.backend.lessons.dto.UpdateVocabularyRequest;
 import com.kuky.backend.lessons.model.VocabularyWord;
 import com.kuky.backend.lessons.exception.LessonPageNotPublishedException;
@@ -21,6 +22,7 @@ import com.kuky.backend.lessons.exception.LessonPageLimitException;
 import com.kuky.backend.lessons.exception.LessonPageNotFoundException;
 import com.kuky.backend.lessons.model.Lesson;
 import com.kuky.backend.lessons.model.LessonPage;
+import com.kuky.backend.lessons.model.PagePresentation;
 import com.kuky.backend.lessons.repository.LessonPageRepository;
 import com.kuky.backend.lessons.repository.LessonRepository;
 import com.kuky.backend.units.exception.UnitNotFoundException;
@@ -79,7 +81,8 @@ public class LessonPageService {
                         lessons.findNextNonEmptyLessonId(unit.id(), lesson.displayOrder()).orElse(null)),
                 pages.findPublishedByLesson(lessonId).stream()
                         .map(p -> new LessonPageResponse(p.id(), p.publishedTitle(), p.publishedDescription(),
-                                blocksByPage.getOrDefault(p.id(), List.of()), p.publishedVocabulary()))
+                                blocksByPage.getOrDefault(p.id(), List.of()), p.publishedVocabulary(),
+                                p.publishedPresentation()))
                         .toList());
     }
 
@@ -94,7 +97,7 @@ public class LessonPageService {
         List<PageBlockResponse> pageBlocks = PublicPageAssembler.blocksByPage(
                 blocks.findByPage(id, BlockSet.DRAFT), true).getOrDefault(id, List.of());
         return new LessonPagePreviewResponse(page.id(), page.title(), page.description(), lesson.id(),
-                lesson.title(), pageBlocks, page.vocabulary());
+                lesson.title(), pageBlocks, page.vocabulary(), page.presentation());
     }
 
     /**
@@ -185,6 +188,26 @@ public class LessonPageService {
         return toAdmin(pages.findById(id).orElseThrow(LessonPageNotFoundException::new));
     }
 
+    /**
+     * Sets the page's DRAFT presentation (spec 085). Locks the lesson and then the page, like other page
+     * edits. A theory lesson is one long scrolling page, so SLIDE is refused there (422). The page is
+     * marked as having unpublished changes only when the value actually changes.
+     */
+    public LessonPageAdminResponse updatePresentation(UUID id, UpdatePresentationRequest req) {
+        lockAndReload(id);
+        pages.lockPage(id);
+        LessonPage page = pages.findById(id).orElseThrow(LessonPageNotFoundException::new);
+        if (req.presentation() == PagePresentation.SLIDE && lessons.findById(page.lessonId())
+                .orElseThrow(LessonNotFoundException::new).kind() == LessonKind.THEORY) {
+            throw new IllegalArgumentException("Las lecciones de teoría no pueden mostrarse como diapositiva.");
+        }
+        if (req.presentation() != page.presentation()) {
+            pages.updatePresentation(id, req.presentation());
+            pages.markDraftChanged(id);
+        }
+        return toAdmin(pages.findById(id).orElseThrow(LessonPageNotFoundException::new));
+    }
+
     public void delete(UUID id) {
         LessonPage page = lockAndReload(id);
         requireRegular(page.lessonId());
@@ -225,6 +248,6 @@ public class LessonPageService {
         return new LessonPageAdminResponse(p.id(), p.lessonId(),
                 lessons.findById(p.lessonId()).orElseThrow(LessonNotFoundException::new).kind(),
                 p.title(), p.description(), p.displayOrder() + 1, p.createdAt(), p.updatedAt(),
-                p.status(), p.publishedAt(), p.vocabulary());
+                p.status(), p.publishedAt(), p.vocabulary(), p.presentation());
     }
 }

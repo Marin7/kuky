@@ -1,4 +1,4 @@
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode, type Ref } from "react";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useTranslation } from "react-i18next";
 import { ChevronLeft, ChevronRight, X } from "lucide-react";
@@ -24,7 +24,11 @@ import {
   VocabularyAside,
   VocabularySection,
   LESSON_VOCABULARY_GRID,
+  SLIDE_VOCABULARY_GRID,
 } from "@/components/lessons/VocabularySection";
+import { SlideStage } from "@/components/lessons/SlideStage";
+import { VocabularySheetToggle } from "@/components/lessons/VocabularySheetToggle";
+import { useSlideFit } from "@/lib/useSlideFit";
 import { CompletedBadge } from "@/components/lessons/CompletedBadge";
 import { ContinueBar } from "@/components/lessons/ContinueBar";
 import { PageCheckProvider } from "@/components/lessons/PageCheckContext";
@@ -106,9 +110,20 @@ function LeccionPage() {
   const vocabulary = page?.vocabulary ?? [];
   // A page with vocabulary gets a right-hand column for it on wide screens.
   const hasVocabulary = vocabulary.length > 0;
+  // Spec 085: a page the teacher presents as a slide (never in a theory lesson, which is one long page).
+  const isSlide = !isTheory && page?.presentation === "SLIDE";
+  const columnRef = useRef<HTMLDivElement>(null);
+  const topRef = useRef<HTMLDivElement>(null);
+  const bottomRef = useRef<HTMLDivElement>(null);
 
   // Spec 078: progress is only saved (and "Continuar" only shown) for signed-in learners.
   const signedIn = useSignedIn();
+  // Spec 085: shown as a slide only when it fits at 60 % or more; otherwise it scrolls like any page.
+  const slideActive = useSlideFit(
+    isSlide,
+    { column: columnRef, top: topRef, bottom: bottomRef },
+    [signedIn, page?.id, state],
+  );
   const [completedIds, setCompletedIds] = useState<ReadonlySet<string>>(
     () => new Set(),
   );
@@ -194,10 +209,17 @@ function LeccionPage() {
       {/* With vocabulary, wide screens use three columns: the lesson stays in the centred middle one
         and the vocabulary sits in the space to its right (the lesson only shifts left when that
         space is too narrow for the vocabulary box). */}
-      {/* Signed-in learners also get the course outline in the left column (spec 085). */}
+      {/* Signed-in learners also get the course outline in the left column (spec 078). */}
+      {/* Spec 085: slide pages use a wider middle column (up to a full-size slide), and from the
+        moment they fit as a slide the column is exactly one screen tall: title line, the slide
+        (which takes all the space left) and the bottom bar — nothing scrolls. */}
       <div
         className={
-          hasVocabulary || showOutline ? LESSON_VOCABULARY_GRID : undefined
+          hasVocabulary || showOutline
+            ? isSlide
+              ? SLIDE_VOCABULARY_GRID
+              : LESSON_VOCABULARY_GRID
+            : undefined
         }
       >
         {showOutline && outline && (
@@ -209,32 +231,59 @@ function LeccionPage() {
             className="xl:col-start-1 xl:row-start-1"
           />
         )}
-        <div className="mx-auto w-full max-w-4xl px-4 pt-3 sm:px-6 xl:col-start-2 xl:row-start-1">
-          <div className="flex items-start gap-3">
-            {state === "ready" && data && (
-              <h1 className="flex min-w-0 flex-wrap items-center gap-3 font-display text-xl font-semibold break-words md:text-2xl">
-                {data.lesson.title}
-                <LessonKindBadge kind={data.lesson.kind} />
-                {isTheory && pageCompleted && <CompletedBadge />}
-              </h1>
-            )}
-            <div className="ml-auto flex shrink-0 items-center gap-1">
-              {hasAudio && <AudioMuteToggle />}
-              {/* Closing the lesson goes back to its unit (or the courses while it has not loaded). */}
-              <Link
-                {...(state === "ready" && data
-                  ? {
-                      to: "/unidades/$unitId",
-                      params: { unitId: data.lesson.unitId },
-                    }
-                  : { to: "/cursos" })}
-                aria-label={t("lessonView.closeLesson")}
-                title={t("lessonView.closeLesson")}
-                className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-accent hover:text-foreground focus-visible:ring-1 focus-visible:ring-ring focus-visible:outline-none"
-              >
-                <X className="h-5 w-5" aria-hidden="true" />
-              </Link>
+        <div
+          ref={columnRef}
+          className={
+            isSlide
+              ? `mx-auto w-full max-w-[calc(1280px+3rem)] px-4 pt-3 sm:px-6 xl:col-start-2 xl:row-start-1 ${slideActive ? "flex h-dvh flex-col" : ""}`
+              : "mx-auto w-full max-w-4xl px-4 pt-3 sm:px-6 xl:col-start-2 xl:row-start-1"
+          }
+        >
+          <div ref={topRef} className="shrink-0">
+            <div className="flex items-start gap-3">
+              {state === "ready" && data && (
+                <h1 className="flex min-w-0 flex-wrap items-center gap-3 font-display text-xl font-semibold break-words md:text-2xl">
+                  {data.lesson.title}
+                  <LessonKindBadge kind={data.lesson.kind} />
+                  {isTheory && pageCompleted && <CompletedBadge />}
+                </h1>
+              )}
+              <div className="ml-auto flex shrink-0 items-center gap-1">
+                {hasAudio && <AudioMuteToggle />}
+                {/* Closing the lesson goes back to its unit (or the courses while it has not loaded). */}
+                <Link
+                  {...(state === "ready" && data
+                    ? {
+                        to: "/unidades/$unitId",
+                        params: { unitId: data.lesson.unitId },
+                      }
+                    : { to: "/cursos" })}
+                  aria-label={t("lessonView.closeLesson")}
+                  title={t("lessonView.closeLesson")}
+                  className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-accent hover:text-foreground focus-visible:ring-1 focus-visible:ring-ring focus-visible:outline-none"
+                >
+                  <X className="h-5 w-5" aria-hidden="true" />
+                </Link>
+              </div>
             </div>
+            {/* The page numbers sit with the title line: together they are the top of the page,
+            measured to size the slide (spec 085). */}
+            {state === "ready" && data && !isTheory && total > 1 && (
+              <nav
+                aria-label={t("lessonView.pagesNav")}
+                className="mt-2 flex flex-wrap gap-1.5"
+              >
+                {data.pages.map((p, i) => (
+                  <PageNumberButton
+                    key={p.id}
+                    n={i + 1}
+                    active={i + 1 === current}
+                    completed={completedIds.has(p.id)}
+                    onClick={() => goTo(i + 1)}
+                  />
+                ))}
+              </nav>
+            )}
           </div>
 
           {state === "loading" && (
@@ -266,23 +315,6 @@ function LeccionPage() {
                 </p>
               )}
 
-              {!isTheory && total > 1 && (
-                <nav
-                  aria-label={t("lessonView.pagesNav")}
-                  className="mt-2 flex flex-wrap gap-1.5"
-                >
-                  {data.pages.map((p, i) => (
-                    <PageNumberButton
-                      key={p.id}
-                      n={i + 1}
-                      active={i + 1 === current}
-                      completed={completedIds.has(p.id)}
-                      onClick={() => goTo(i + 1)}
-                    />
-                  ))}
-                </nav>
-              )}
-
               {page && (
                 // Keyed by page: every page change (including coming back) remounts the activities,
                 // so they always start fresh and "Continuar" is gated again (spec 078).
@@ -292,7 +324,11 @@ function LeccionPage() {
                   <PageCheckProvider enabled={signedIn !== "signedOut"}>
                     {/* Vocabulary: inline below the content on phones/tablets; from `lg` up it is the
                     right-hand column instead (`VocabularyAside`, after this column). */}
-                    <div>
+                    <div
+                      className={
+                        slideActive ? "flex min-h-0 flex-1 flex-col" : undefined
+                      }
+                    >
                       {isTheory ? (
                         <section
                           className="mt-4"
@@ -311,9 +347,11 @@ function LeccionPage() {
                           />
                         </section>
                       ) : (
-                        <section
-                          className="mt-3 rounded-lg border bg-card p-5"
-                          aria-live="polite"
+                        // Spec 085: the same card is a scaled 16:9 slide while slideActive, and today's
+                        // card otherwise — one element tree, so switching never loses answers.
+                        <SlideStage
+                          active={slideActive}
+                          className={slideActive ? "mt-3 flex-1" : "mt-3"}
                         >
                           <h2 className="flex flex-wrap items-center gap-3 font-display text-xl font-semibold break-words md:text-2xl">
                             {page.title}
@@ -325,16 +363,17 @@ function LeccionPage() {
                             </p>
                           )}
                           <BlockRenderer blocks={page.blocks ?? []} />
+                          {/* On a slide the vocabulary is in the bottom bar instead (below xl). */}
                           <VocabularySection
                             words={vocabulary}
-                            className="xl:hidden"
+                            className={slideActive ? "hidden" : "xl:hidden"}
                           />
-                        </section>
+                        </SlideStage>
                       )}
                     </div>
 
                     {signedIn === "signedIn" && (
-                      <BottomBar>
+                      <BottomBar ref={bottomRef} slide={slideActive}>
                         <div className="flex items-center gap-3">
                           {prevButton && (
                             <div className="shrink-0">{prevButton}</div>
@@ -345,6 +384,12 @@ function LeccionPage() {
                               onContinue={() => continueFrom(page)}
                             />
                           </div>
+                          {slideActive && (
+                            <VocabularySheetToggle
+                              words={vocabulary}
+                              className="shrink-0 xl:hidden"
+                            />
+                          )}
                         </div>
                       </BottomBar>
                     )}
@@ -352,11 +397,40 @@ function LeccionPage() {
                 </PageCompletionProvider>
               )}
 
-              {signedIn === "unknown" && prevButton && (
-                <BottomBar>{prevButton}</BottomBar>
+              {signedIn === "unknown" && (prevButton || isSlide) && (
+                <BottomBar ref={bottomRef} slide={slideActive}>
+                  {prevButton}
+                </BottomBar>
               )}
 
-              {signedIn === "signedOut" && (
+              {/* Spec 085: on a slide page signed-out visitors always get a bottom bar, holding the
+                navigation, the "sign in to save" note and the vocabulary button, so nothing follows
+                it and the screen-tall slide column never overflows. */}
+              {signedIn === "signedOut" && isSlide && (
+                <BottomBar ref={bottomRef} slide={slideActive}>
+                  <div className="flex flex-wrap items-center gap-3">
+                    <div className="min-w-24">{prevButton}</div>
+                    <SignInToSaveNote className="min-w-0 flex-1 text-center" />
+                    <div className="flex min-w-24 items-center justify-end gap-2">
+                      {slideActive && (
+                        <VocabularySheetToggle
+                          key={page?.id}
+                          words={vocabulary}
+                          className="xl:hidden"
+                        />
+                      )}
+                      {current < total && (
+                        <Button onClick={() => goTo(current + 1)}>
+                          {t("lessonView.next")}
+                          <ChevronRight className="ml-1 h-4 w-4" />
+                        </Button>
+                      )}
+                    </div>
+                  </div>
+                </BottomBar>
+              )}
+
+              {signedIn === "signedOut" && !isSlide && (
                 <>
                   {!isTheory && total > 1 && (
                     <BottomBar>
@@ -388,10 +462,28 @@ function LeccionPage() {
   );
 }
 
-/** Page navigation pinned to the bottom of the screen while the page scrolls under it. */
-function BottomBar({ children }: { children: ReactNode }) {
+/**
+ * Page navigation pinned to the bottom of the screen while the page scrolls under it. On a page shown
+ * as a slide (spec 085) it is simply the last row of the screen-tall column instead.
+ */
+function BottomBar({
+  children,
+  slide = false,
+  ref,
+}: {
+  children: ReactNode;
+  slide?: boolean;
+  ref?: Ref<HTMLDivElement>;
+}) {
   return (
-    <div className="sticky bottom-0 z-10 -mx-4 mt-4 border-t bg-background/95 px-4 py-2 backdrop-blur sm:-mx-6 sm:px-6">
+    <div
+      ref={ref}
+      className={
+        slide
+          ? "-mx-4 mt-3 shrink-0 border-t bg-background px-4 py-2 sm:-mx-6 sm:px-6"
+          : "sticky bottom-0 z-10 -mx-4 mt-4 border-t bg-background/95 px-4 py-2 backdrop-blur sm:-mx-6 sm:px-6"
+      }
+    >
       {children}
     </div>
   );

@@ -13,6 +13,7 @@ import {
 } from "@/lib/lessonPages";
 import { Button } from "@/components/ui/button";
 import { PageStatusBadge } from "./PageStatusBadge";
+import { PresentationBadge } from "./PresentationBadge";
 import {
   Dialog,
   DialogContent,
@@ -205,6 +206,7 @@ export function LessonPagesDialog({ lesson, onClose }: Props) {
                     <div className="flex flex-wrap items-center gap-2">
                       <p className="font-medium break-words">{page.title}</p>
                       <PageStatusBadge status={page.status} />
+                      {page.presentation === "SLIDE" && <PresentationBadge />}
                     </div>
                     {page.description && (
                       <p className="mt-1 text-sm text-muted-foreground break-words">

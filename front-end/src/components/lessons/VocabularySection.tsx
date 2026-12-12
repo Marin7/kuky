@@ -93,6 +93,13 @@ export function VocabularyAside({
 /** Lesson page: the page column is `max-w-4xl` (56rem). */
 export const LESSON_VOCABULARY_GRID =
   "xl:grid xl:grid-cols-[minmax(14rem,1fr)_minmax(0,56rem)_minmax(14rem,1fr)] xl:items-start";
+/**
+ * Spec 085, slide pages only: the middle track is as wide as a full-size slide (1280 px + the column's
+ * 3rem padding), so the slide can grow into the space between the side columns. Only used when the
+ * outline or the vocabulary is shown; without side columns the slide column is simply full width.
+ */
+export const SLIDE_VOCABULARY_GRID =
+  "xl:grid xl:grid-cols-[minmax(14rem,1fr)_minmax(0,calc(1280px+3rem))_minmax(14rem,1fr)] xl:items-start";
 /** Teacher preview: the page column is `max-w-3xl` (48rem). */
 export const PREVIEW_VOCABULARY_GRID =
   "xl:grid xl:grid-cols-[minmax(14rem,1fr)_minmax(0,48rem)_minmax(14rem,1fr)] xl:items-start";

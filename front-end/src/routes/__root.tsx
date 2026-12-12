@@ -126,9 +126,12 @@ function RootShell({ children }: { children: ReactNode }) {
 
 function RootComponent() {
   const { queryClient } = Route.useRouteContext();
-  // Lessons open full page: no site header/footer, the lesson has its own back link.
+  // Lessons open full page: no site header/footer, the lesson has its own back link. The teacher's
+  // page preview too (spec 085), so a slide fits exactly as it does for learners.
   const fullPage = useRouterState({
-    select: (s) => s.location.pathname.startsWith("/lecciones/"),
+    select: (s) =>
+      s.location.pathname.startsWith("/lecciones/") ||
+      s.location.pathname.startsWith("/panel/vista-previa/"),
   });
 
   useEffect(() => {

@@ -1303,6 +1303,8 @@ export const esDict = {
     },
     vocabulary: {
       toggle: "Vocabulario ({{count}})",
+      sheetTitle: "Vocabulario",
+      sheetClose: "Cerrar",
       cardLabel: {
         ro: "Traducción al rumano de «{{word}}»",
         en: "Traducción al inglés de «{{word}}»",
@@ -1731,6 +1733,19 @@ export const esDict = {
       duplicate: "Esta palabra ya está en la lista.",
       saveFailed: "No se pudo guardar el vocabulario.",
     },
+  },
+  pagePresentation: {
+    label: "Presentación",
+    flow: "Desplazamiento",
+    slide: "Diapositiva",
+    saveError: "No se pudo cambiar la presentación.",
+    previewHeading: "Vista de la diapositiva",
+    previewError: "No se pudo cargar la vista de la diapositiva.",
+    fits: "El contenido cabe en la diapositiva.",
+    shrunk: "Demasiado contenido: los alumnos lo verán al {{percent}} %.",
+    farTooTall:
+      "Mucho contenido: los alumnos lo verán al {{percent}} %. Acorta la página o usa Desplazamiento.",
+    badge: "Diapositiva",
   },
   pagePublish: {
     status: {
