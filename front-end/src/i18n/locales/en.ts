@@ -1490,6 +1490,36 @@ export const enDict = {
     matchingPairedAs: "pair {{n}}",
     matchingMarkRight: "right",
     matchingMarkWrong: "wrong",
+    addSort: "Add sorting activity",
+    sortLabel: "Sort · {{count}}/{{max}} items",
+    sortPromptLabel: "Instruction (optional)",
+    sortExplanationLabel: "Explanation (optional)",
+    sortItemsTitle: "Items in the correct order ({{count}}/{{max}})",
+    sortNoItems:
+      "No items yet. Add buttons, texts or images to the page and link them here in the correct order.",
+    sortAvailable: "Blocks you can link",
+    sortOrderHelp:
+      "The blocks stay where they are on the page; their places are the positions. Students see them shuffled and must put them in order.",
+    sortMissingItems: "Link at least {{min}} items.",
+    sortMissingDistinct:
+      "All items are the same: at least two must be different.",
+    sortHidden: "Students cannot see this activity yet.",
+    sortReady: "Ready: students can do it.",
+    sortTry: "Try it",
+    sortReset: "Reset",
+    sortBadge: "Position {{n}} of a sorting activity",
+    sortFull: "A sorting activity cannot have more than {{max}} items.",
+    deleteSortBody:
+      "The activity will be deleted. The linked blocks stay as ordinary blocks. This cannot be undone.",
+    sortHelp:
+      "Drag an item onto another to swap them, or click one and then another.",
+    sortIncorrect:
+      "{{right}} of {{total}} items are in place. Move the others and check again.",
+    sortRevealed: "This is the correct order.",
+    sortPosition: "Position {{n}} of {{total}}",
+    sortSelected: "selected",
+    sortImage: "Image {{n}}",
+    sortSwapped: "Swapped positions {{a}} and {{b}}.",
     addMultiBlank: "Add blanks activity",
     deleteMultiBlankTitle: "Delete this activity?",
     multiBlankLabel: "Blanks · {{count}}/{{max}} text boxes",

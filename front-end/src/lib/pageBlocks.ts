@@ -91,7 +91,14 @@ export const DEFAULT_BUTTON: ButtonBlockContent = {
 };
 
 /** Role of a block linked to a drag-and-drop activity (spec 075); public data tags only playable ones. */
-export type LinkRole = "ITEM" | "TARGET" | "INPUT" | "BLANK" | "LEFT" | "RIGHT";
+export type LinkRole =
+  | "ITEM"
+  | "TARGET"
+  | "INPUT"
+  | "BLANK"
+  | "LEFT"
+  | "RIGHT"
+  | "SORT";
 
 export interface ButtonBlock {
   id: string;
@@ -526,7 +533,51 @@ export function matchingMissing(
     : ["pairs"];
 }
 
+// Sort blocks (spec 086): a top-level, childless activity that LINKS existing BUTTON, TEXT and IMAGE blocks of the
+// page and lists them in their correct order (`itemIds`). The blocks stay where the teacher placed them: their
+// places, in page reading order, are the positions. The public lesson JSON shows the linked blocks SHUFFLED among
+// those places (never the correct arrangement) and carries `prompt` + `slotIds` (the ids as first shown, in
+// position order); `itemIds` and `explanation` exist only in admin responses. Each shown block carries
+// `activityId` + `activityRole: "SORT"`. The limits mirror the server's SortContent.java — keep identical.
+export const SORT_PROMPT_MAX_LENGTH = 300;
+export const SORT_EXPLANATION_MAX_LENGTH = 300;
+export const SORT_MIN_ITEMS = 2;
+export const SORT_MAX_ITEMS = 10;
+/** Wrong checks (in the current visit) before "Mostrar respuesta" appears. Page behaviour only. */
+export const SORT_WRONG_TRIES_TO_REVEAL = 3;
+/** The block types that can be sort items (the server's SortContent.ITEM_TYPES). */
+export const SORT_ITEM_TYPES = ["BUTTON", "TEXT", "IMAGE"] as const;
+
+export interface SortPublicContent {
+  prompt: string;
+  /** Public (and preview): the item shown in each position as first delivered, in position order. */
+  slotIds?: string[];
+  /** Admin only — the linked items in correct order; never present in public lesson data. */
+  itemIds?: string[];
+  /** Admin only — never present in public lesson data. */
+  explanation?: string;
+}
+
+export interface SortContent extends SortPublicContent {
+  itemIds: string[];
+  explanation: string;
+}
+
+export const DEFAULT_SORT: SortContent = {
+  prompt: "",
+  explanation: "",
+  itemIds: [],
+};
+
+export interface SortBlock {
+  id: string;
+  type: "SORT";
+  row: number;
+  content: SortPublicContent;
+}
+
 export type PageBlock =
+  | SortBlock
   | LeafBlock
   | GroupBlock
   | ActivityBlock
@@ -566,7 +617,10 @@ export type AdminLinkedDragDropBlock = Omit<LinkedDragDropBlock, "content"> &
   AdminBlockFields & { content: LinkedDragDropContent };
 export type AdminMatchingBlock = Omit<MatchingBlock, "content"> &
   AdminBlockFields & { content: MatchingContent };
+export type AdminSortBlock = Omit<SortBlock, "content"> &
+  AdminBlockFields & { content: SortContent };
 export type AdminPageBlock =
+  | AdminSortBlock
   | AdminLeafBlock
   | AdminGroupBlock
   | AdminActivityBlock
@@ -1091,6 +1145,48 @@ export function matchingActions(
       }),
   };
 }
+
+/** Appends a sort activity (an empty draft with nothing linked — visitors do not see it). */
+export const createSortBlock = (
+  pageId: string,
+  content: SortContent = DEFAULT_SORT,
+) =>
+  apiCall<AdminSortBlock>(`/admin/lesson-pages/${pageId}/blocks`, {
+    method: "POST",
+    body: JSON.stringify({ type: "SORT", content }),
+  });
+
+export const updateSortBlock = (id: string, content: SortContent) =>
+  apiCall<AdminSortBlock>(`/admin/lesson-page-blocks/${id}`, {
+    method: "PUT",
+    body: JSON.stringify({ content }),
+  });
+
+export interface SortResult {
+  correct: boolean;
+  /** Right/wrong per position, in position order. */
+  results: boolean[];
+  /** Present only when every position is right and the teacher wrote one. */
+  explanation?: string;
+}
+
+export interface SortReveal {
+  /** The items in correct order (the item that belongs in each position). */
+  order: string[];
+  explanation?: string;
+}
+
+/** Asks the server which positions hold the right item (`order`: item id shown in each position). */
+export const checkSort = (blockId: string, order: string[]) =>
+  apiCall<SortResult>(`/lesson-page-blocks/${blockId}/check`, {
+    method: "POST",
+    body: JSON.stringify({ order }),
+  });
+
+export const revealSort = (blockId: string) =>
+  apiCall<SortReveal>(`/lesson-page-blocks/${blockId}/reveal`, {
+    method: "POST",
+  });
 
 /** The visible text of a rich-text document, paragraphs and lines joined by single spaces. */
 export function richTextPlain(node: RichTextNode | RichTextDoc): string {

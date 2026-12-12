@@ -1540,6 +1540,37 @@ export const roDict = {
     matchingPairedAs: "perechea {{n}}",
     matchingMarkRight: "corectă",
     matchingMarkWrong: "greșită",
+    addSort: "Adaugă activitate de ordonare",
+    sortLabel: "Ordonare · {{count}}/{{max}} elemente",
+    sortPromptLabel: "Instrucțiune (opțional)",
+    sortExplanationLabel: "Explicație (opțional)",
+    sortItemsTitle: "Elemente în ordinea corectă ({{count}}/{{max}})",
+    sortNoItems:
+      "Încă nu există elemente. Adaugă butoane, texte sau imagini pe pagină și leagă-le aici în ordinea corectă.",
+    sortAvailable: "Blocuri pe care le poți lega",
+    sortOrderHelp:
+      "Blocurile rămân unde sunt pe pagină; locurile lor sunt pozițiile. Elevii le văd amestecate și trebuie să le ordoneze.",
+    sortMissingItems: "Leagă cel puțin {{min}} elemente.",
+    sortMissingDistinct:
+      "Toate elementele sunt identice: cel puțin două trebuie să fie diferite.",
+    sortHidden: "Elevii încă nu văd această activitate.",
+    sortReady: "Gata: elevii o pot face.",
+    sortTry: "Încearcă",
+    sortReset: "Resetează",
+    sortBadge: "Poziția {{n}} într-o activitate de ordonare",
+    sortFull:
+      "O activitate de ordonare nu poate avea mai mult de {{max}} elemente.",
+    deleteSortBody:
+      "Activitatea va fi ștearsă. Blocurile legate rămân blocuri obișnuite. Acțiunea nu poate fi anulată.",
+    sortHelp:
+      "Trage un element peste altul pentru a le schimba, sau apasă pe unul și apoi pe altul.",
+    sortIncorrect:
+      "{{right}} din {{total}} elemente sunt la locul lor. Mută-le pe celelalte și verifică din nou.",
+    sortRevealed: "Aceasta este ordinea corectă.",
+    sortPosition: "Poziția {{n}} din {{total}}",
+    sortSelected: "selectat",
+    sortImage: "Imaginea {{n}}",
+    sortSwapped: "Pozițiile {{a}} și {{b}} au fost schimbate.",
     addMultiBlank: "Adaugă activitate cu spații goale",
     deleteMultiBlankTitle: "Ștergi această activitate?",
     multiBlankLabel: "Spații goale · {{count}}/{{max}} casete de text",

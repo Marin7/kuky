@@ -253,6 +253,14 @@ class PageLayoutTest {
     }
 
     @Test
+    void sortIsTopLevelOnly_butItsLinkedBlocksMayBeGrouped() {
+        assertDoesNotThrow(() -> PageLayout.validate(List.of(List.of(a, b)), Map.of(),
+                types(a, "SORT", b, "BUTTON")));
+        assertThrows(IllegalArgumentException.class, () -> PageLayout.validate(List.of(List.of(a)),
+                Map.of(a, List.of(List.of(b))), types(a, "GROUP", b, "SORT")));
+    }
+
+    @Test
     void linkedDragDropIsTopLevelOnly_butItsLinkedBlocksMayBeGrouped() {
         assertDoesNotThrow(() -> PageLayout.validate(List.of(List.of(a, b)), Map.of(),
                 types(a, "DRAG_DROP_LINKED", b, "TEXT")));

@@ -49,6 +49,16 @@ class RichTextDocumentTest {
     }
 
     @Test
+    void plainTextJoinsBlocksAndBreaksWithSingleSpacesAndIgnoresFormatting() throws Exception {
+        JsonNode out = RichTextDocument.normalize(json(doc(
+                p(text("Me ", "[{\"type\":\"bold\"}]"), text("llamo", null)),
+                p(text("  Ana ", null), "{\"type\":\"hardBreak\"}", text("y tú", null)),
+                "{\"type\":\"bulletList\",\"content\":[{\"type\":\"listItem\",\"content\":[" + p(text("uno", null)) + "]}]}")));
+        assertEquals("Me llamo Ana y tú uno", RichTextDocument.plainText(out));
+        assertEquals("", RichTextDocument.plainText(null));
+    }
+
+    @Test
     void headingLevelsAreMappedToTheTwoPermitted() throws Exception {
         for (int level : new int[] {1, 2}) {
             JsonNode out = RichTextDocument.normalize(json(doc(

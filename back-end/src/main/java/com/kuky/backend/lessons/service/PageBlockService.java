@@ -53,6 +53,7 @@ public class PageBlockService {
     static final String TYPE_DRAG_DROP_LINKED = "DRAG_DROP_LINKED";
     static final String TYPE_MULTI_BLANK = "MULTI_BLANK";
     static final String TYPE_MATCHING = "MATCHING";
+    static final String TYPE_SORT = "SORT";
     static final String TYPE_GROUP = "GROUP";
     static final String TYPE_FLIP_CARD = "FLIP_CARD";
     static final int MAX_GROUP_CHILDREN = PageLayout.MAX_GROUP_CHILDREN;
@@ -90,8 +91,11 @@ public class PageBlockService {
     @Transactional(readOnly = true)
     public CheckAnswerResponse check(UUID activityId, UUID buttonId, String answer,
                                       List<String> placements, List<String> typedAnswers,
-                                      List<String> pairs) {
+                                      List<String> pairs, List<String> order) {
         PageBlock activity = blocks.findById(activityId, BlockSet.PUBLISHED).orElseThrow(PageBlockNotFoundException::new);
+        if (TYPE_SORT.equals(activity.type())) {
+            return checkSort(activity, order);
+        }
         if (TYPE_FILL_ANSWER.equals(activity.type())) {
             return checkTyped(activity, answer);
         }
@@ -179,6 +183,26 @@ public class PageBlockService {
         return new CheckAnswerResponse(true, explanation.isEmpty() ? null : explanation, results);
     }
 
+    /** A sort activity (spec 086): per-position results; right when every position is. */
+    private CheckAnswerResponse checkSort(PageBlock block, List<String> order) {
+        List<PageBlock> page = blocks.findByPage(block.lessonPageId(), BlockSet.PUBLISHED);
+        if (!SortContent.isPlayable(block.content(), page)) {
+            throw new PageBlockNotFoundException();
+        }
+        boolean[] right = SortContent.check(block.content(), page, order);
+        List<Boolean> results = new ArrayList<>();
+        boolean all = true;
+        for (boolean b : right) {
+            results.add(b);
+            all &= b;
+        }
+        if (!all) {
+            return new CheckAnswerResponse(false, null, results);
+        }
+        String explanation = SortContent.explanation(block.content());
+        return new CheckAnswerResponse(true, explanation.isEmpty() ? null : explanation, results);
+    }
+
     /**
      * A linked drag-and-drop activity (spec 075): right when every target holds one of its accepted
      * items and no item sits in two targets. Not found while it is not playable.
@@ -206,6 +230,15 @@ public class PageBlockService {
     @Transactional(readOnly = true)
     public RevealAnswerResponse reveal(UUID blockId) {
         PageBlock block = blocks.findById(blockId, BlockSet.PUBLISHED).orElseThrow(PageBlockNotFoundException::new);
+        if (TYPE_SORT.equals(block.type())) {
+            List<PageBlock> page = blocks.findByPage(block.lessonPageId(), BlockSet.PUBLISHED);
+            if (!SortContent.isPlayable(block.content(), page)) {
+                throw new PageBlockNotFoundException();
+            }
+            String explanation = SortContent.explanation(block.content());
+            return new RevealAnswerResponse(null, explanation.isEmpty() ? null : explanation, null,
+                    SortContent.revealOrder(block.content(), page));
+        }
         if (TYPE_MATCHING.equals(block.type())) {
             List<PageBlock> page = blocks.findByPage(block.lessonPageId(), BlockSet.PUBLISHED);
             if (!MatchingContent.isPlayable(block.content(), page)) {
@@ -252,6 +285,12 @@ public class PageBlockService {
         if (TYPE_MATCHING.equals(type)) {
             if (parentId != null) {
                 throw new IllegalArgumentException("Una actividad de emparejar solo puede estar en la página, no dentro de un grupo.");
+            }
+            requireLinks(pageId, null, type, normalized);
+        }
+        if (TYPE_SORT.equals(type)) {
+            if (parentId != null) {
+                throw new IllegalArgumentException("Una actividad de ordenar solo puede estar en la página, no dentro de un grupo.");
             }
             requireLinks(pageId, null, type, normalized);
         }
@@ -345,7 +384,8 @@ public class PageBlockService {
         if (TYPE_ACTIVITY.equals(block.type()) || TYPE_DRAG_DROP_LINKED.equals(block.type())
                 || TYPE_FILL_ANSWER.equals(block.type())
                 || TYPE_MULTI_BLANK.equals(block.type())
-                || TYPE_MATCHING.equals(block.type())) {
+                || TYPE_MATCHING.equals(block.type())
+                || TYPE_SORT.equals(block.type())) {
             requireLinks(block.lessonPageId(), id, block.type(), normalized);
         }
         blocks.updateContent(id, normalized);
@@ -477,7 +517,12 @@ public class PageBlockService {
             byId.put(b.id(), b);
         }
         if (TYPE_MATCHING.equals(type)) {
-            requireMatchingLinks(page, byId, selfId, normalized);
+            requireItemLinks(page, byId, selfId,
+                    concat(MatchingContent.leftIds(normalized), MatchingContent.rightIds(normalized)));
+            return;
+        }
+        if (TYPE_SORT.equals(type)) {
+            requireItemLinks(page, byId, selfId, SortContent.itemIds(normalized));
             return;
         }
         boolean linkedDrag = TYPE_DRAG_DROP_LINKED.equals(type);
@@ -534,6 +579,7 @@ public class PageBlockService {
     private static List<UUID> linkedIdsOf(PageBlock other) {
         return TYPE_ACTIVITY.equals(other.type()) ? ActivityContent.answerIds(other.content())
                 : TYPE_MULTI_BLANK.equals(other.type()) ? MultiBlankContent.inputIds(other.content())
+                : TYPE_SORT.equals(other.type()) ? SortContent.itemIds(other.content())
                 : TYPE_MATCHING.equals(other.type())
                         ? concat(MatchingContent.leftIds(other.content()), MatchingContent.rightIds(other.content()))
                         : TYPE_DRAG_DROP_LINKED.equals(other.type())
@@ -546,12 +592,11 @@ public class PageBlockService {
     }
 
     /**
-     * Spec 077: every item of a matching activity is a BUTTON, TEXT or IMAGE block of this page that no
-     * other activity (of any kind) links. The ids' structure and the pairs were checked by the normalizer.
+     * Spec 077 / 086: every item of a matching or sort activity is a BUTTON, TEXT or IMAGE block of this page
+     * that no other activity (of any kind) links. The ids' structure was checked by the normalizer.
      */
-    private void requireMatchingLinks(List<PageBlock> page, Map<UUID, PageBlock> byId, UUID selfId,
-                                      JsonNode normalized) {
-        List<UUID> mine = concat(MatchingContent.leftIds(normalized), MatchingContent.rightIds(normalized));
+    private void requireItemLinks(List<PageBlock> page, Map<UUID, PageBlock> byId, UUID selfId,
+                                  List<UUID> mine) {
         for (UUID id : mine) {
             PageBlock b = byId.get(id);
             if (b == null || !MatchingContent.ITEM_TYPES.contains(b.type())) {
@@ -594,6 +639,12 @@ public class PageBlockService {
                 List<UUID> linked = concat(MatchingContent.leftIds(b.content()), MatchingContent.rightIds(b.content()));
                 if (linked.stream().anyMatch(removed::contains)) {
                     blocks.updateContent(b.id(), MatchingContent.without(b.content(), removed));
+                }
+                continue;
+            }
+            if (TYPE_SORT.equals(b.type())) {
+                if (SortContent.itemIds(b.content()).stream().anyMatch(removed::contains)) {
+                    blocks.updateContent(b.id(), SortContent.without(b.content(), removed));
                 }
                 continue;
             }
@@ -744,6 +795,9 @@ public class PageBlockService {
         }
         if (TYPE_MATCHING.equals(type)) {
             return MatchingContent.normalize(content);
+        }
+        if (TYPE_SORT.equals(type)) {
+            return SortContent.normalize(content);
         }
         if (TYPE_GROUP.equals(type)) {
             return MAPPER.createObjectNode();

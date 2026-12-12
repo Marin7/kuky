@@ -1543,6 +1543,37 @@ export const esDict = {
     matchingPairedAs: "pareja {{n}}",
     matchingMarkRight: "correcta",
     matchingMarkWrong: "incorrecta",
+    addSort: "Añadir actividad de ordenar",
+    sortLabel: "Ordenar · {{count}}/{{max}} elementos",
+    sortPromptLabel: "Instrucción (opcional)",
+    sortExplanationLabel: "Explicación (opcional)",
+    sortItemsTitle: "Elementos en el orden correcto ({{count}}/{{max}})",
+    sortNoItems:
+      "Aún no hay elementos. Añade botones, textos o imágenes a la página y enlázalos aquí en el orden correcto.",
+    sortAvailable: "Bloques que puedes enlazar",
+    sortOrderHelp:
+      "Los bloques se quedan donde están en la página; sus sitios son las posiciones. Los alumnos los verán mezclados y tendrán que ordenarlos.",
+    sortMissingItems: "Enlaza al menos {{min}} elementos.",
+    sortMissingDistinct:
+      "Todos los elementos son iguales: debe haber al menos dos distintos.",
+    sortHidden: "Los alumnos aún no ven esta actividad.",
+    sortReady: "Lista: los alumnos pueden hacerla.",
+    sortTry: "Probar",
+    sortReset: "Reiniciar",
+    sortBadge: "Posición {{n}} de una actividad de ordenar",
+    sortFull:
+      "Una actividad de ordenar no puede tener más de {{max}} elementos.",
+    deleteSortBody:
+      "Se eliminará la actividad. Los bloques enlazados se conservan como bloques normales. No se puede deshacer.",
+    sortHelp:
+      "Arrastra un elemento sobre otro para intercambiarlos, o pulsa uno y después otro.",
+    sortIncorrect:
+      "{{right}} de {{total}} elementos están en su sitio. Cambia los demás y vuelve a comprobar.",
+    sortRevealed: "Este es el orden correcto.",
+    sortPosition: "Posición {{n}} de {{total}}",
+    sortSelected: "seleccionado",
+    sortImage: "Imagen {{n}}",
+    sortSwapped: "Intercambiadas las posiciones {{a}} y {{b}}.",
     addMultiBlank: "Añadir actividad de huecos",
     deleteMultiBlankTitle: "¿Eliminar esta actividad?",
     multiBlankLabel: "Huecos · {{count}}/{{max}} cuadros de texto",

@@ -24,6 +24,9 @@ import { LinkedBlankBox } from "./LinkedBlankBox";
 import { MatchingBlockView } from "./MatchingBlockView";
 import { MatchingItem } from "./MatchingItem";
 import { MatchingProvider, useHasMatchingProvider } from "./MatchingContext";
+import { SortBlockView } from "./SortBlockView";
+import { SortItem } from "./SortItem";
+import { SortProvider, useHasSortProvider } from "./SortContext";
 import {
   MultiBlankProvider,
   useHasMultiBlankProvider,
@@ -108,6 +111,18 @@ export function BlockView({ block }: { block: PageBlock }) {
   const multi = useHasMultiBlankProvider();
   // Matching items (spec 077) are interactive only inside the page-level provider.
   const matching = useHasMatchingProvider();
+  // Sort items (spec 086) likewise; the block shown in a place may be another item of the activity.
+  const sorting = useHasSortProvider();
+  if (
+    sorting &&
+    (block.type === "TEXT" ||
+      block.type === "IMAGE" ||
+      block.type === "BUTTON") &&
+    block.activityId &&
+    block.activityRole === "SORT"
+  ) {
+    return <SortItem activityId={block.activityId} slotBlockId={block.id} />;
+  }
   if (
     matching &&
     (block.type === "TEXT" ||
@@ -212,6 +227,9 @@ export function BlockView({ block }: { block: PageBlock }) {
       />
     );
   }
+  if (block.type === "SORT") {
+    return <SortBlockView activityId={block.id} content={block.content} />;
+  }
   if (block.type === "DRAG_DROP_LINKED") {
     return (
       <LinkedDragDropBlockView activityId={block.id} content={block.content} />
@@ -292,20 +310,23 @@ export function BlockRenderer({
           <MultiBlankProvider>
             <MatchingProvider>
               <LinkedDragDropProvider labels={labels}>
-                <div className="mt-4 space-y-4 border-t pt-4">
-                  {groupIntoRows(blocks).map((row) => (
-                    <div
-                      key={row[0].id}
-                      className={ROW_GRID_CLASSES[row.length]}
-                    >
-                      {row.map((block) => (
-                        <div key={block.id}>
-                          <BlockView block={block} />
-                        </div>
-                      ))}
-                    </div>
-                  ))}
-                </div>
+                {/* Inside the drag-and-drop provider: sort items use its DndContext. */}
+                <SortProvider blocks={blocks}>
+                  <div className="mt-4 space-y-4 border-t pt-4">
+                    {groupIntoRows(blocks).map((row) => (
+                      <div
+                        key={row[0].id}
+                        className={ROW_GRID_CLASSES[row.length]}
+                      >
+                        {row.map((block) => (
+                          <div key={block.id}>
+                            <BlockView block={block} />
+                          </div>
+                        ))}
+                      </div>
+                    ))}
+                  </div>
+                </SortProvider>
               </LinkedDragDropProvider>
             </MatchingProvider>
           </MultiBlankProvider>

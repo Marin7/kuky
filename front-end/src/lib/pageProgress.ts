@@ -3,6 +3,7 @@
 // activity blocks of the page are exactly the activities a learner sees.
 // Spec 080: flip cards gate it too (each must be turned once). They may sit inside groups, so
 // group children are looked at as well; the public lesson already leaves out incomplete cards.
+// Spec 086: a sort activity gates it like the other activities (right or revealed).
 import type { PageBlock } from "@/lib/pageBlocks";
 
 export const ACTIVITY_BLOCK_TYPES: ReadonlySet<PageBlock["type"]> = new Set([
@@ -10,6 +11,7 @@ export const ACTIVITY_BLOCK_TYPES: ReadonlySet<PageBlock["type"]> = new Set([
   "FILL_ANSWER",
   "MULTI_BLANK",
   "MATCHING",
+  "SORT",
   "DRAG_DROP_LINKED",
 ]);
 

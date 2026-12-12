@@ -12,6 +12,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
+import java.util.concurrent.ThreadLocalRandom;
 
 /**
  * Turns page blocks into the page shape visitors get: top-level blocks with their group children,
@@ -31,7 +32,7 @@ final class PublicPageAssembler {
      *                     return them (each page's top-level blocks first, then the children of its groups)
      * @param adminContent false: public content only (answers never leave the server); true (draft preview):
      *                     full content, plus the derived lists the public view adds ({@code targetIds},
-     *                     {@code blankIds}, {@code leftIds}/{@code rightIds}) so the activity views work
+     *                     {@code blankIds}, {@code leftIds}/{@code rightIds}, {@code slotIds}) so the activity views work
      *                     while checking locally
      */
     static Map<UUID, List<PageBlockResponse>> blocksByPage(List<PageBlock> all, boolean adminContent) {
@@ -42,6 +43,13 @@ final class PublicPageAssembler {
         Map<UUID, String> roleOf = new HashMap<>();
         Map<UUID, JsonNode> linkedPublic = new HashMap<>();
         Set<UUID> hiddenActivities = new HashSet<>();
+        // Spec 086: for a playable SORT, the block SHOWN in the place of each linked block (shuffled per
+        // request, never the correct arrangement) — the original placement would give the answer away.
+        Map<UUID, UUID> shownAt = new HashMap<>();
+        Map<UUID, PageBlock> byId = new HashMap<>();
+        for (PageBlock b : all) {
+            byId.put(b.id(), b);
+        }
         for (PageBlock b : all) {
             if ("ACTIVITY".equals(b.type())) {
                 List<UUID> answers = ActivityContent.existingAnswers(b.content(), all);
@@ -84,6 +92,20 @@ final class PublicPageAssembler {
                 } else {
                     hiddenActivities.add(b.id());
                 }
+            } else if ("SORT".equals(b.type())) {
+                List<PageBlock> samePage = samePage(all, b);
+                if (SortContent.isPlayable(b.content(), samePage)) {
+                    List<UUID> slots = SortContent.slotOrder(b.content(), samePage);
+                    List<UUID> shown = SortContent.shuffle(b.content(), samePage, ThreadLocalRandom.current());
+                    for (int k = 0; k < slots.size(); k++) {
+                        shownAt.put(slots.get(k), shown.get(k));
+                        activityOfButton.putIfAbsent(shown.get(k), b.id());
+                        roleOf.putIfAbsent(shown.get(k), "SORT");
+                    }
+                    linkedPublic.put(b.id(), SortContent.publicView(b.content(), shown));
+                } else {
+                    hiddenActivities.add(b.id());
+                }
             } else if ("DRAG_DROP_LINKED".equals(b.type())) {
                 List<PageBlock> samePage = samePage(all, b);
                 if (LinkedDragDropContent.isPlayable(b.content(), samePage)) {
@@ -107,9 +129,10 @@ final class PublicPageAssembler {
         Map<UUID, List<PageBlockResponse>> childrenByGroup = new HashMap<>();
         for (PageBlock b : all) {
             if (b.parentBlockId() != null && !hiddenActivities.contains(b.id())) {
+                PageBlock s = byId.get(shownAt.getOrDefault(b.id(), b.id()));
                 childrenByGroup.computeIfAbsent(b.parentBlockId(), k -> new ArrayList<>())
-                        .add(new PageBlockResponse(b.id(), b.type(), content(b, null, adminContent),
-                                b.rowIndex() + 1, null, activityOfButton.get(b.id()), roleOf.get(b.id())));
+                        .add(new PageBlockResponse(s.id(), s.type(), content(s, null, adminContent),
+                                b.rowIndex() + 1, null, activityOfButton.get(s.id()), roleOf.get(s.id())));
             }
         }
         Map<UUID, List<PageBlockResponse>> blocksByPage = new HashMap<>();
@@ -122,11 +145,13 @@ final class PublicPageAssembler {
                 }
                 List<PageBlockResponse> children = "GROUP".equals(b.type())
                         ? childrenByGroup.getOrDefault(b.id(), List.of()) : null;
+                // A sort item's place shows whichever item was shuffled into it (same row, its own content).
+                PageBlock s = byId.get(shownAt.getOrDefault(b.id(), b.id()));
                 blocksByPage.computeIfAbsent(b.lessonPageId(), k -> new ArrayList<>())
-                        .add(new PageBlockResponse(b.id(), b.type(),
-                                content(b, linkedPublic.get(b.id()), adminContent),
-                                b.rowIndex() + 1, children, activityOfButton.get(b.id()),
-                                roleOf.get(b.id())));
+                        .add(new PageBlockResponse(s.id(), s.type(),
+                                content(s, linkedPublic.get(s.id()), adminContent),
+                                b.rowIndex() + 1, children, activityOfButton.get(s.id()),
+                                roleOf.get(s.id())));
             }
         }
         return blocksByPage;

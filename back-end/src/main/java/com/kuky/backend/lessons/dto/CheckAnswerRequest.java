@@ -4,9 +4,9 @@ import java.util.List;
 import java.util.UUID;
 
 /**
- * {@code buttonId} answers an ACTIVITY, {@code answer} (typed text) a FILL_ANSWER block, {@code placements} (item block id or null per target, in target order) a DRAG_DROP_LINKED block, {@code answers} (typed text per gap, in order) a MULTI_BLANK block, {@code pairs} (right item block id or null per left item, in left order) a MATCHING block. Deliberately
+ * {@code buttonId} answers an ACTIVITY, {@code answer} (typed text) a FILL_ANSWER block, {@code placements} (item block id or null per target, in target order) a DRAG_DROP_LINKED block, {@code answers} (typed text per gap, in order) a MULTI_BLANK block, {@code pairs} (right item block id or null per left item, in left order) a MATCHING block, {@code order} (item block id shown in each position, in position order) a SORT block. Deliberately
  * no bean-validation: a bad answer must answer 422 (service), not 400.
  */
 public record CheckAnswerRequest(UUID buttonId, String answer,
                                 List<String> placements, List<String> answers,
-                                List<String> pairs) {}
+                                List<String> pairs, List<String> order) {}

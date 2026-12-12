@@ -21,6 +21,8 @@ interface Props {
   /** The linked ids, in order. */
   selectedIds: string[];
   max: number;
+  /** Shows each linked block's 1-based position (a sort activity's correct order, spec 086). */
+  numbered?: boolean;
   onChange: (next: string[]) => void;
 }
 
@@ -36,6 +38,7 @@ export function LinkedBlocksPicker({
   options,
   selectedIds,
   max,
+  numbered = false,
   onChange,
 }: Props) {
   const { t } = useTranslation();
@@ -70,7 +73,14 @@ export function LinkedBlocksPicker({
             key={o.id}
             className="flex flex-wrap items-center justify-between gap-2 rounded-md border bg-card p-2"
           >
-            <span className="min-w-0 truncate text-sm">{nameOf(o)}</span>
+            <span className="min-w-0 truncate text-sm">
+              {numbered && (
+                <span className="mr-2 inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-muted px-1 text-xs font-semibold">
+                  {i + 1}
+                </span>
+              )}
+              {nameOf(o)}
+            </span>
             <div className="flex gap-1">
               {i > 0 && (
                 <Button

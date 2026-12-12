@@ -27,6 +27,7 @@ import {
   RotateCw,
   ListChecks,
   Brackets,
+  ArrowDownUp,
   ArrowLeftRight,
   PenLine,
   MousePointerClick,
@@ -50,6 +51,12 @@ import {
   updateMultiBlankBlock,
   createMatchingBlock,
   updateMatchingBlock,
+  createSortBlock,
+  updateSortBlock,
+  SORT_MAX_ITEMS,
+  type AdminSortBlock,
+  type PageBlock as AnyPageBlock,
+  type SortContent,
   matchingMissing,
   richTextPlain,
   MATCHING_MAX_ITEMS,
@@ -157,6 +164,10 @@ import { MultiBlankPreview } from "./MultiBlankPreview";
 import { MatchingBlockCard } from "./MatchingBlockCard";
 import { MatchingEditor } from "./MatchingEditor";
 import { MatchingPreview } from "./MatchingPreview";
+import { SortBlockCard } from "./SortBlockCard";
+import { SortEditor } from "./SortEditor";
+import { SortPreview } from "./SortPreview";
+import { sortMissing } from "@/lib/sortActivity";
 import type { MatchingItemBlock } from "@/components/lessons/MatchingItem";
 import { LinkedDragDropBlockCard } from "./LinkedDragDropBlockCard";
 import { LinkedDragDropEditor } from "./LinkedDragDropEditor";
@@ -463,6 +474,9 @@ export function PageContentEditor({
   /** Appends an empty matching activity (nothing linked yet) and opens it for editing. */
   const addMatching = () => addBlock(() => createMatchingBlock(pageId), true);
 
+  /** Appends an empty sort activity (nothing linked yet) and opens it for editing. */
+  const addSort = () => addBlock(() => createSortBlock(pageId), true);
+
   const addGroup = () => addBlock(() => createGroupBlock(pageId), false);
 
   const saveButton = async (value: ButtonBlockContent) => {
@@ -569,6 +583,26 @@ export function PageContentEditor({
     }
   };
 
+  const saveSort = async (value: SortContent) => {
+    if (!editing || editing === NEW) return;
+    setSaving(true);
+    setSaveError(null);
+    try {
+      await updateSortBlock(editing, value);
+      await load();
+      stopEditing();
+    } catch (e) {
+      const err = e as ApiError | undefined;
+      setSaveError(
+        err?.error === "ACTIVITY_FULL"
+          ? t("pageBlocks.sortFull", { max: SORT_MAX_ITEMS })
+          : errorMessage(e, t("pageBlocks.saveError")),
+      );
+    } finally {
+      setSaving(false);
+    }
+  };
+
   const saveMultiBlank = async (value: MultiBlankContent) => {
     if (!editing || editing === NEW) return;
     setSaving(true);
@@ -639,6 +673,7 @@ export function PageContentEditor({
             b.type === "FILL_ANSWER" ||
             b.type === "MULTI_BLANK" ||
             b.type === "MATCHING" ||
+            b.type === "SORT" ||
             b.type === "DRAG_DROP_LINKED",
         )
         .map((b) => b.id),
@@ -771,6 +806,7 @@ export function PageContentEditor({
       (a.type !== "ACTIVITY" &&
         a.type !== "DRAG_DROP_LINKED" &&
         a.type !== "MATCHING" &&
+        a.type !== "SORT" &&
         a.type !== "MULTI_BLANK")
     )
       return "";
@@ -779,6 +815,12 @@ export function PageContentEditor({
         ? `${a.content.prompt.slice(0, 40)}…`
         : a.content.prompt
       : t("pageBlocks.block", { n: a.position });
+  };
+
+  /** A sort item's 1-based place in its activity's correct order (spec 086). */
+  const sortPositionOf = (activityId: string, blockId: string): number => {
+    const a = blocks.find((b) => b.id === activityId);
+    return a?.type === "SORT" ? a.content.itemIds.indexOf(blockId) + 1 : 0;
   };
 
   /** The editor of a leaf block being edited, or its normal view. */
@@ -804,19 +846,23 @@ export function PageContentEditor({
           {block.activityId && (
             <p className="mb-2 flex flex-wrap items-center gap-1 text-xs">
               <span className="rounded bg-blue-100 px-1.5 py-0.5 font-semibold text-blue-800 dark:bg-blue-950 dark:text-blue-200">
-                {block.activityRole === "LEFT"
-                  ? t("pageBlocks.matchingLeftBadge")
-                  : block.activityRole === "RIGHT"
-                    ? t("pageBlocks.matchingRightBadge")
-                    : block.activityRole === "ITEM"
-                      ? t("pageBlocks.linkedDragDropItemBadge")
-                      : block.activityRole === "INPUT"
-                        ? t("pageBlocks.fillAnswerInputBadge")
-                        : block.activityRole === "BLANK"
-                          ? t("pageBlocks.multiBlankBlankBadge")
-                          : block.activityRole === "TARGET"
-                            ? t("pageBlocks.linkedDragDropTargetBadge")
-                            : t("pageBlocks.activityLinkedBadge")}
+                {block.activityRole === "SORT"
+                  ? t("pageBlocks.sortBadge", {
+                      n: sortPositionOf(block.activityId, block.id),
+                    })
+                  : block.activityRole === "LEFT"
+                    ? t("pageBlocks.matchingLeftBadge")
+                    : block.activityRole === "RIGHT"
+                      ? t("pageBlocks.matchingRightBadge")
+                      : block.activityRole === "ITEM"
+                        ? t("pageBlocks.linkedDragDropItemBadge")
+                        : block.activityRole === "INPUT"
+                          ? t("pageBlocks.fillAnswerInputBadge")
+                          : block.activityRole === "BLANK"
+                            ? t("pageBlocks.multiBlankBlankBadge")
+                            : block.activityRole === "TARGET"
+                              ? t("pageBlocks.linkedDragDropTargetBadge")
+                              : t("pageBlocks.activityLinkedBadge")}
               </span>
               <span className="text-muted-foreground">
                 {activityName(block.activityId)}
@@ -923,6 +969,7 @@ export function PageContentEditor({
       block.type === "FILL_ANSWER" ||
       block.type === "MULTI_BLANK" ||
       block.type === "MATCHING" ||
+      block.type === "SORT" ||
       block.type === "DRAG_DROP_LINKED"
         ? []
         : [
@@ -1346,6 +1393,47 @@ export function PageContentEditor({
     );
   };
 
+  const renderSort = (block: AdminSortBlock) => {
+    const byId = new Map(pageItemBlocks.map((b) => [b.id, b] as const));
+    const items = new Map<string, AnyPageBlock>(
+      byId as Map<string, AnyPageBlock>,
+    );
+    const missing = sortMissing(block.content.itemIds, items);
+    const existing = block.content.itemIds.filter((id) => byId.has(id));
+    return (
+      <SortBlockCard
+        prompt={block.content.prompt}
+        explanation={block.content.explanation}
+        items={existing.map((id) => itemLabel(byId.get(id)!))}
+        missing={missing}
+        details={
+          editing === block.id ? (
+            <SortEditor
+              activityId={block.id}
+              initial={block.content}
+              options={pageItemOptions}
+              saving={saving}
+              error={saveError}
+              onSave={saveSort}
+              onCancel={cancelEditing}
+              onDirtyChange={handleDirty}
+            />
+          ) : undefined
+        }
+        preview={
+          missing.length === 0 ? (
+            <SortPreview
+              key={JSON.stringify(block.content)}
+              activityId={block.id}
+              content={block.content}
+              items={items}
+            />
+          ) : undefined
+        }
+      />
+    );
+  };
+
   const renderLinkedDragDrop = (block: AdminLinkedDragDropBlock) => {
     const buttonsById = new Map(
       blocks
@@ -1487,6 +1575,14 @@ export function PageContentEditor({
               </Button>
               <Button
                 variant="outline"
+                onClick={() => void addSort()}
+                disabled={busy || atLimit}
+              >
+                <ArrowDownUp className="mr-2 h-4 w-4" />
+                {t("pageBlocks.addSort")}
+              </Button>
+              <Button
+                variant="outline"
                 onClick={() => void addLinkedDragDrop()}
                 disabled={busy || atLimit}
               >
@@ -1591,9 +1687,11 @@ export function PageContentEditor({
                                 ? renderMultiBlank(block)
                                 : block.type === "MATCHING"
                                   ? renderMatching(block)
-                                  : block.type === "DRAG_DROP_LINKED"
-                                    ? renderLinkedDragDrop(block)
-                                    : renderLeafBody(block)}
+                                  : block.type === "SORT"
+                                    ? renderSort(block)
+                                    : block.type === "DRAG_DROP_LINKED"
+                                      ? renderLinkedDragDrop(block)
+                                      : renderLeafBody(block)}
                       </div>
                     ))}
                   </div>
@@ -1655,7 +1753,8 @@ export function PageContentEditor({
                     : toDelete?.type === "FILL_ANSWER"
                       ? t("pageBlocks.deleteFillAnswerTitle")
                       : toDelete?.type === "MULTI_BLANK" ||
-                          toDelete?.type === "MATCHING"
+                          toDelete?.type === "MATCHING" ||
+                          toDelete?.type === "SORT"
                         ? t("pageBlocks.deleteMultiBlankTitle")
                         : toDelete?.type === "DRAG_DROP_LINKED"
                           ? t("pageBlocks.deleteLinkedDragDropTitle")
@@ -1670,9 +1769,11 @@ export function PageContentEditor({
                     ? t("pageBlocks.deleteActivityBody")
                     : toDelete?.type === "MATCHING"
                       ? t("pageBlocks.deleteMatchingBody")
-                      : toDelete?.type === "DRAG_DROP_LINKED"
-                        ? t("pageBlocks.deleteLinkedDragDropBody")
-                        : t("pageBlocks.deleteBody")}
+                      : toDelete?.type === "SORT"
+                        ? t("pageBlocks.deleteSortBody")
+                        : toDelete?.type === "DRAG_DROP_LINKED"
+                          ? t("pageBlocks.deleteLinkedDragDropBody")
+                          : t("pageBlocks.deleteBody")}
               </AlertDialogDescription>
             </AlertDialogHeader>
             <AlertDialogFooter>

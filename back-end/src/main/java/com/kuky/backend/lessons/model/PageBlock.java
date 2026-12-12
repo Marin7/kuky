@@ -51,12 +51,12 @@ public record PageBlock(UUID id, UUID lessonPageId, String type, JsonNode conten
     /**
      * Content for non-teacher callers (the only accessor allowed on public paths): like
      * {@link #viewContent()}, but an ACTIVITY, FILL_ANSWER or DRAG_DROP_LINKED keeps just
-     * {@code prompt} (a MULTI_BLANK and a MATCHING likewise) — never the correct answer(s) or the explanation.
+     * {@code prompt} (a MULTI_BLANK, a MATCHING and a SORT likewise) — never the correct answer(s) or the explanation.
      */
     public JsonNode publicContent() {
         if (!"ACTIVITY".equals(type) && !"FILL_ANSWER".equals(type)
                 && !"DRAG_DROP_LINKED".equals(type) && !"MULTI_BLANK".equals(type)
-                && !"MATCHING".equals(type)) {
+                && !"MATCHING".equals(type) && !"SORT".equals(type)) {
             return viewContent();
         }
         ObjectNode node = MAPPER.createObjectNode();

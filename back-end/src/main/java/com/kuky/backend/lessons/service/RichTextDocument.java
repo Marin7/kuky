@@ -50,6 +50,36 @@ public final class RichTextDocument {
         return total;
     }
 
+    /**
+     * The visible text of a document as one line: text nodes in order, hard breaks and block boundaries
+     * (paragraphs, headings, list items) as spaces, whitespace collapsed, trimmed. Used to compare sort
+     * items (spec 086); mirrored by {@code plainText} in {@code front-end/src/lib/sortActivity.ts} — keep identical.
+     */
+    public static String plainText(JsonNode node) {
+        StringBuilder sb = new StringBuilder();
+        appendPlain(node, sb);
+        return sb.toString().replaceAll("\\s+", " ").trim();
+    }
+
+    private static void appendPlain(JsonNode node, StringBuilder sb) {
+        if (node == null) {
+            return;
+        }
+        String type = node.path("type").asText();
+        if ("text".equals(type)) {
+            sb.append(node.path("text").asText(""));
+            return;
+        }
+        if ("hardBreak".equals(type)) {
+            sb.append(' ');
+            return;
+        }
+        for (JsonNode child : node.path("content")) {
+            appendPlain(child, sb);
+        }
+        sb.append(' ');
+    }
+
     /** True when some text node holds a non-whitespace character. */
     public static boolean hasVisibleText(JsonNode node) {
         if (node == null) {
