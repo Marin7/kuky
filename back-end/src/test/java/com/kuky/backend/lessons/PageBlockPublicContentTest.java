@@ -62,6 +62,18 @@ class PageBlockPublicContentTest {
     }
 
     @Test
+    void classifyHidesAssignmentsAndExplanationFromThePublic_butNotFromAdmins() throws Exception {
+        PageBlock b = block("CLASSIFY",
+                "{\"prompt\":\"Clasifica\",\"explanation\":\"ok\",\"categoryIds\":[],\"items\":[]}");
+        JsonNode pub = b.publicContent();
+        assertEquals(M.readTree("{\"prompt\":\"Clasifica\"}"), pub);
+        assertFalse(pub.has("items"));
+        assertFalse(pub.has("explanation"));
+        assertTrue(b.viewContent().has("items"));
+        assertTrue(b.viewContent().has("categoryIds"));
+    }
+
+    @Test
     void sortHidesOrderAndExplanationFromThePublic_butNotFromAdmins() throws Exception {
         PageBlock b = block("SORT", "{\"prompt\":\"Ordena\",\"explanation\":\"ok\",\"itemIds\":[]}");
         JsonNode pub = b.publicContent();

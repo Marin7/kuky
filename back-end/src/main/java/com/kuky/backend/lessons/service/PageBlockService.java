@@ -54,6 +54,7 @@ public class PageBlockService {
     static final String TYPE_MULTI_BLANK = "MULTI_BLANK";
     static final String TYPE_MATCHING = "MATCHING";
     static final String TYPE_SORT = "SORT";
+    static final String TYPE_CLASSIFY = "CLASSIFY";
     static final String TYPE_GROUP = "GROUP";
     static final String TYPE_FLIP_CARD = "FLIP_CARD";
     static final int MAX_GROUP_CHILDREN = PageLayout.MAX_GROUP_CHILDREN;
@@ -91,10 +92,13 @@ public class PageBlockService {
     @Transactional(readOnly = true)
     public CheckAnswerResponse check(UUID activityId, UUID buttonId, String answer,
                                       List<String> placements, List<String> typedAnswers,
-                                      List<String> pairs, List<String> order) {
+                                      List<String> pairs, List<String> order, List<String> assignments) {
         PageBlock activity = blocks.findById(activityId, BlockSet.PUBLISHED).orElseThrow(PageBlockNotFoundException::new);
         if (TYPE_SORT.equals(activity.type())) {
             return checkSort(activity, order);
+        }
+        if (TYPE_CLASSIFY.equals(activity.type())) {
+            return checkClassify(activity, assignments);
         }
         if (TYPE_FILL_ANSWER.equals(activity.type())) {
             return checkTyped(activity, answer);
@@ -183,6 +187,26 @@ public class PageBlockService {
         return new CheckAnswerResponse(true, explanation.isEmpty() ? null : explanation, results);
     }
 
+    /** A classify activity (spec 087): per-item results (public item order); right when every item is. */
+    private CheckAnswerResponse checkClassify(PageBlock block, List<String> assignments) {
+        List<PageBlock> page = blocks.findByPage(block.lessonPageId(), BlockSet.PUBLISHED);
+        if (!ClassifyContent.isPlayable(block.content(), page)) {
+            throw new PageBlockNotFoundException();
+        }
+        boolean[] right = ClassifyContent.check(block.content(), page, assignments);
+        List<Boolean> results = new ArrayList<>();
+        boolean all = true;
+        for (boolean b : right) {
+            results.add(b);
+            all &= b;
+        }
+        if (!all) {
+            return new CheckAnswerResponse(false, null, results);
+        }
+        String explanation = ClassifyContent.explanation(block.content());
+        return new CheckAnswerResponse(true, explanation.isEmpty() ? null : explanation, results);
+    }
+
     /** A sort activity (spec 086): per-position results; right when every position is. */
     private CheckAnswerResponse checkSort(PageBlock block, List<String> order) {
         List<PageBlock> page = blocks.findByPage(block.lessonPageId(), BlockSet.PUBLISHED);
@@ -239,6 +263,15 @@ public class PageBlockService {
             return new RevealAnswerResponse(null, explanation.isEmpty() ? null : explanation, null,
                     SortContent.revealOrder(block.content(), page));
         }
+        if (TYPE_CLASSIFY.equals(block.type())) {
+            List<PageBlock> page = blocks.findByPage(block.lessonPageId(), BlockSet.PUBLISHED);
+            if (!ClassifyContent.isPlayable(block.content(), page)) {
+                throw new PageBlockNotFoundException();
+            }
+            String explanation = ClassifyContent.explanation(block.content());
+            return new RevealAnswerResponse(null, explanation.isEmpty() ? null : explanation, null, null,
+                    ClassifyContent.revealAssignments(block.content(), page));
+        }
         if (TYPE_MATCHING.equals(block.type())) {
             List<PageBlock> page = blocks.findByPage(block.lessonPageId(), BlockSet.PUBLISHED);
             if (!MatchingContent.isPlayable(block.content(), page)) {
@@ -291,6 +324,12 @@ public class PageBlockService {
         if (TYPE_SORT.equals(type)) {
             if (parentId != null) {
                 throw new IllegalArgumentException("Una actividad de ordenar solo puede estar en la página, no dentro de un grupo.");
+            }
+            requireLinks(pageId, null, type, normalized);
+        }
+        if (TYPE_CLASSIFY.equals(type)) {
+            if (parentId != null) {
+                throw new IllegalArgumentException("Una actividad de clasificar solo puede estar en la página, no dentro de un grupo.");
             }
             requireLinks(pageId, null, type, normalized);
         }
@@ -385,7 +424,8 @@ public class PageBlockService {
                 || TYPE_FILL_ANSWER.equals(block.type())
                 || TYPE_MULTI_BLANK.equals(block.type())
                 || TYPE_MATCHING.equals(block.type())
-                || TYPE_SORT.equals(block.type())) {
+                || TYPE_SORT.equals(block.type())
+                || TYPE_CLASSIFY.equals(block.type())) {
             requireLinks(block.lessonPageId(), id, block.type(), normalized);
         }
         blocks.updateContent(id, normalized);
@@ -413,7 +453,9 @@ public class PageBlockService {
                 || TYPE_TEXT.equals(block.type()) || TYPE_IMAGE.equals(block.type())) {
             unlink(block.lessonPageId(), Set.of(id));
         } else if (TYPE_GROUP.equals(block.type())) {
+            // The group itself may be a classify category (spec 087); its children may be items of any activity.
             Set<UUID> gone = new java.util.HashSet<>();
+            gone.add(id);
             blocks.findChildren(id).forEach(c -> gone.add(c.id()));
             unlink(block.lessonPageId(), gone);
         }
@@ -470,6 +512,8 @@ public class PageBlockService {
             throw new IllegalArgumentException("Solo se puede desagrupar un grupo.");
         }
         UUID pageId = group.lessonPageId();
+        // A classify activity loses the group as a category; the children keep their links.
+        unlink(pageId, Set.of(id));
         List<PageBlock> children = blocks.findChildren(id);
         // Top-level rows (as lists of ids), with the group's row replaced as described above.
         Map<Integer, List<UUID>> byRow = new LinkedHashMap<>();
@@ -523,6 +567,19 @@ public class PageBlockService {
         }
         if (TYPE_SORT.equals(type)) {
             requireItemLinks(page, byId, selfId, SortContent.itemIds(normalized));
+            return;
+        }
+        if (TYPE_CLASSIFY.equals(type)) {
+            // Spec 087: categories are GROUPs of this page, items BUTTON/TEXT/IMAGE; none linked elsewhere.
+            List<UUID> categories = ClassifyContent.categoryIds(normalized);
+            for (UUID id : categories) {
+                PageBlock b = byId.get(id);
+                if (b == null || !TYPE_GROUP.equals(b.type())) {
+                    throw new IllegalArgumentException("Una categoría debe ser un grupo de esta página.");
+                }
+            }
+            requireItemLinks(page, byId, selfId, concat(ClassifyContent.itemIds(normalized), categories),
+                    Set.copyOf(categories));
             return;
         }
         boolean linkedDrag = TYPE_DRAG_DROP_LINKED.equals(type);
@@ -580,6 +637,8 @@ public class PageBlockService {
         return TYPE_ACTIVITY.equals(other.type()) ? ActivityContent.answerIds(other.content())
                 : TYPE_MULTI_BLANK.equals(other.type()) ? MultiBlankContent.inputIds(other.content())
                 : TYPE_SORT.equals(other.type()) ? SortContent.itemIds(other.content())
+                : TYPE_CLASSIFY.equals(other.type())
+                        ? concat(ClassifyContent.categoryIds(other.content()), ClassifyContent.itemIds(other.content()))
                 : TYPE_MATCHING.equals(other.type())
                         ? concat(MatchingContent.leftIds(other.content()), MatchingContent.rightIds(other.content()))
                         : TYPE_DRAG_DROP_LINKED.equals(other.type())
@@ -597,7 +656,19 @@ public class PageBlockService {
      */
     private void requireItemLinks(List<PageBlock> page, Map<UUID, PageBlock> byId, UUID selfId,
                                   List<UUID> mine) {
+        requireItemLinks(page, byId, selfId, mine, Set.of());
+    }
+
+    /**
+     * As above; {@code typeChecked} ids (a classify activity's category groups, checked by the caller) skip
+     * the item-type check but are still refused when another activity links them.
+     */
+    private void requireItemLinks(List<PageBlock> page, Map<UUID, PageBlock> byId, UUID selfId,
+                                  List<UUID> mine, Set<UUID> typeChecked) {
         for (UUID id : mine) {
+            if (typeChecked.contains(id)) {
+                continue;
+            }
             PageBlock b = byId.get(id);
             if (b == null || !MatchingContent.ITEM_TYPES.contains(b.type())) {
                 throw new IllegalArgumentException(
@@ -645,6 +716,14 @@ public class PageBlockService {
             if (TYPE_SORT.equals(b.type())) {
                 if (SortContent.itemIds(b.content()).stream().anyMatch(removed::contains)) {
                     blocks.updateContent(b.id(), SortContent.without(b.content(), removed));
+                }
+                continue;
+            }
+            if (TYPE_CLASSIFY.equals(b.type())) {
+                List<UUID> linked = concat(ClassifyContent.categoryIds(b.content()),
+                        ClassifyContent.itemIds(b.content()));
+                if (linked.stream().anyMatch(removed::contains)) {
+                    blocks.updateContent(b.id(), ClassifyContent.without(b.content(), removed));
                 }
                 continue;
             }
@@ -799,6 +878,9 @@ public class PageBlockService {
         if (TYPE_SORT.equals(type)) {
             return SortContent.normalize(content);
         }
+        if (TYPE_CLASSIFY.equals(type)) {
+            return ClassifyContent.normalize(content);
+        }
         if (TYPE_GROUP.equals(type)) {
             return MAPPER.createObjectNode();
         }
@@ -865,6 +947,7 @@ public class PageBlockService {
     private PageBlockAdminResponse adminOf(PageBlock b) {
         Map<UUID, BlockLinks.Link> links = TYPE_BUTTON.equals(b.type()) || TYPE_TEXT_INPUT.equals(b.type())
                 || TYPE_TEXT.equals(b.type()) || TYPE_IMAGE.equals(b.type())
+                || TYPE_GROUP.equals(b.type())
                 ? BlockLinks.linkMap(blocks.findByPage(b.lessonPageId())) : Map.of();
         return toAdmin(b, isContainer(b.type()) ? blocks.findChildren(b.id()) : null, links);
     }

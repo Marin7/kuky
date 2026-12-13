@@ -12,7 +12,8 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 class TheoryBlocksTest {
 
     private static final List<String> ALL = List.of("TEXT", "IMAGE", "GROUP", "BUTTON", "TEXT_INPUT",
-            "ACTIVITY", "FILL_ANSWER", "DRAG_DROP_LINKED", "MULTI_BLANK", "MATCHING", "FLIP_CARD", "SORT");
+            "ACTIVITY", "FILL_ANSWER", "DRAG_DROP_LINKED", "MULTI_BLANK", "MATCHING", "FLIP_CARD", "SORT",
+            "CLASSIFY");
 
     @Test
     void topLevelAllowsOnlyReadingBlocks() {

@@ -1520,6 +1520,57 @@ export const enDict = {
     sortSelected: "selected",
     sortImage: "Image {{n}}",
     sortSwapped: "Swapped positions {{a}} and {{b}}.",
+    addClassify: "Add classifying activity",
+    classifyLabel: "Classify · {{count}}/{{max}} items",
+    classifyPromptLabel: "Instruction (optional)",
+    classifyExplanationLabel: "Explanation (optional)",
+    classifyCategoriesHelp:
+      "The categories are groups of the page: learners drag each item into its group's frame. A group's title is its first text or button.",
+    classifyCategoriesTitle: "Categories ({{count}}/{{max}})",
+    classifyNoCategories:
+      "No categories yet. Add groups to the page and link them here.",
+    classifyAvailableGroups: "Groups you can link",
+    classifyItemsTitle: "Items ({{count}}/{{max}})",
+    classifyNoItems:
+      "No items yet. Add buttons, texts or images to the page (outside the category groups) and link them here.",
+    classifyAvailableItems: "Blocks you can link",
+    classifyAssignTitle: "Correct category of each item",
+    classifyCategorySelect: "Category of {{item}}",
+    classifyNoCategory: "No category",
+    classifyCategoryDefault: "Category {{n}}",
+    classifyItemDefault: "Image {{n}}",
+    classifyCategoryEmpty: "No items in this category.",
+    classifyMissingCategories: "Link at least {{min}} groups as categories.",
+    classifyMissingItems: "Link at least {{min}} items.",
+    classifyMissingAssignment: "Choose the category of every item.",
+    classifyMissingEmptyCategory: "Every category needs at least one item.",
+    classifyMissingItemInCategory:
+      "An item sits inside one of the category groups: move it out of the group.",
+    classifyMissingIdentical:
+      "Two identical items are in different categories.",
+    classifyHidden: "Learners don't see this activity yet.",
+    classifyReady: "Ready: learners can do it.",
+    classifyTry: "Try it",
+    classifyItemBadge: "Item of a classifying activity",
+    classifyCategoryBadge: "Category {{n}} of a classifying activity",
+    classifyFull:
+      "A classifying activity can have at most {{categories}} categories and {{items}} items.",
+    deleteClassifyBody:
+      "The activity will be deleted. The linked groups and blocks stay as ordinary blocks. This cannot be undone.",
+    classifyHelp:
+      "Drag each item into its category, or click an item and then the category.",
+    classifyIncorrect_one:
+      "{{count}} of {{total}} items is in the wrong category. Move it and check again.",
+    classifyIncorrect_other:
+      "{{count}} of {{total}} items are in the wrong category. Move them and check again.",
+    classifyRevealed: "This is the correct classification.",
+    classifyDropHere: "Drop here",
+    classifyCategoryAria_one: "Category {{name}}, {{count}} item",
+    classifyCategoryAria_other: "Category {{name}}, {{count}} items",
+    classifyPlaced: "{{item}} → {{category}} ({{count}})",
+    classifyReturned: "{{item}} is back in its place.",
+    classifyReturnHint: "click to put it back in its place",
+    classifyHome: "Place of {{item}}: click to put it back here",
     addMultiBlank: "Add blanks activity",
     deleteMultiBlankTitle: "Delete this activity?",
     multiBlankLabel: "Blanks · {{count}}/{{max}} text boxes",

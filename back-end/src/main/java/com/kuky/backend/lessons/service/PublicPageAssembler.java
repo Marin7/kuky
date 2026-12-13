@@ -17,7 +17,7 @@ import java.util.concurrent.ThreadLocalRandom;
 /**
  * Turns page blocks into the page shape visitors get: top-level blocks with their group children,
  * activities nobody can play yet left out, and every block linked to a playable activity tagged with
- * the activity's id and its role. Shared by the public lesson (published blocks, public content) and
+ * the activity's id and its role (a classify activity's category GROUPs too, spec 087). Shared by the public lesson (published blocks, public content) and
  * the teacher's draft preview (spec 079: draft blocks, admin content), so the two cannot drift.
  */
 final class PublicPageAssembler {
@@ -103,6 +103,22 @@ final class PublicPageAssembler {
                         roleOf.putIfAbsent(shown.get(k), "SORT");
                     }
                     linkedPublic.put(b.id(), SortContent.publicView(b.content(), shown));
+                } else {
+                    hiddenActivities.add(b.id());
+                }
+            } else if ("CLASSIFY".equals(b.type())) {
+                // Spec 087: category groups and items are tagged with their role; the assignments never leave.
+                List<PageBlock> samePage = samePage(all, b);
+                if (ClassifyContent.isPlayable(b.content(), samePage)) {
+                    ClassifyContent.existingCategories(b.content(), samePage).forEach(g -> {
+                        activityOfButton.putIfAbsent(g, b.id());
+                        roleOf.putIfAbsent(g, "CATEGORY");
+                    });
+                    ClassifyContent.existingItems(b.content(), samePage).forEach(i -> {
+                        activityOfButton.putIfAbsent(i, b.id());
+                        roleOf.putIfAbsent(i, "CLASSIFY_ITEM");
+                    });
+                    linkedPublic.put(b.id(), ClassifyContent.publicView(b.content(), samePage));
                 } else {
                     hiddenActivities.add(b.id());
                 }

@@ -66,6 +66,7 @@ public final class PageLayout {
                             || "MULTI_BLANK".equals(childType)
                             || "MATCHING".equals(childType)
                             || "SORT".equals(childType)
+                            || "CLASSIFY".equals(childType)
                             || "DRAG_DROP_LINKED".equals(childType)) {
                         throw new IllegalArgumentException(
                                 "Un grupo o una actividad no puede estar dentro de un grupo.");

@@ -28,6 +28,7 @@ import {
   ListChecks,
   Brackets,
   ArrowDownUp,
+  Shapes,
   ArrowLeftRight,
   PenLine,
   MousePointerClick,
@@ -53,6 +54,12 @@ import {
   updateMatchingBlock,
   createSortBlock,
   updateSortBlock,
+  createClassifyBlock,
+  updateClassifyBlock,
+  CLASSIFY_MAX_CATEGORIES,
+  CLASSIFY_MAX_ITEMS,
+  type AdminClassifyBlock,
+  type ClassifyContent,
   SORT_MAX_ITEMS,
   type AdminSortBlock,
   type PageBlock as AnyPageBlock,
@@ -168,6 +175,16 @@ import { SortBlockCard } from "./SortBlockCard";
 import { SortEditor } from "./SortEditor";
 import { SortPreview } from "./SortPreview";
 import { sortMissing } from "@/lib/sortActivity";
+import { ClassifyBlockCard } from "./ClassifyBlockCard";
+import { ClassifyEditor } from "./ClassifyEditor";
+import { ClassifyPreview } from "./ClassifyPreview";
+import {
+  classifyCategoryName,
+  classifyProblems,
+  existingCategories,
+  flattenBlocks,
+  itemOrder,
+} from "@/lib/classifyActivity";
 import type { MatchingItemBlock } from "@/components/lessons/MatchingItem";
 import { LinkedDragDropBlockCard } from "./LinkedDragDropBlockCard";
 import { LinkedDragDropEditor } from "./LinkedDragDropEditor";
@@ -476,6 +493,8 @@ export function PageContentEditor({
 
   /** Appends an empty sort activity (nothing linked yet) and opens it for editing. */
   const addSort = () => addBlock(() => createSortBlock(pageId), true);
+  /** Appends an empty classify activity (nothing linked yet) and opens it for editing. */
+  const addClassify = () => addBlock(() => createClassifyBlock(pageId), true);
 
   const addGroup = () => addBlock(() => createGroupBlock(pageId), false);
 
@@ -603,6 +622,29 @@ export function PageContentEditor({
     }
   };
 
+  const saveClassify = async (value: ClassifyContent) => {
+    if (!editing || editing === NEW) return;
+    setSaving(true);
+    setSaveError(null);
+    try {
+      await updateClassifyBlock(editing, value);
+      await load();
+      stopEditing();
+    } catch (e) {
+      const err = e as ApiError | undefined;
+      setSaveError(
+        err?.error === "ACTIVITY_FULL"
+          ? t("pageBlocks.classifyFull", {
+              categories: CLASSIFY_MAX_CATEGORIES,
+              items: CLASSIFY_MAX_ITEMS,
+            })
+          : errorMessage(e, t("pageBlocks.saveError")),
+      );
+    } finally {
+      setSaving(false);
+    }
+  };
+
   const saveMultiBlank = async (value: MultiBlankContent) => {
     if (!editing || editing === NEW) return;
     setSaving(true);
@@ -674,6 +716,7 @@ export function PageContentEditor({
             b.type === "MULTI_BLANK" ||
             b.type === "MATCHING" ||
             b.type === "SORT" ||
+            b.type === "CLASSIFY" ||
             b.type === "DRAG_DROP_LINKED",
         )
         .map((b) => b.id),
@@ -807,6 +850,7 @@ export function PageContentEditor({
         a.type !== "DRAG_DROP_LINKED" &&
         a.type !== "MATCHING" &&
         a.type !== "SORT" &&
+        a.type !== "CLASSIFY" &&
         a.type !== "MULTI_BLANK")
     )
       return "";
@@ -815,6 +859,14 @@ export function PageContentEditor({
         ? `${a.content.prompt.slice(0, 40)}…`
         : a.content.prompt
       : t("pageBlocks.block", { n: a.position });
+  };
+
+  /** A category group's 1-based place among its classify activity's categories (spec 087). */
+  const categoryPositionOf = (activityId: string, groupId: string): number => {
+    const a = blocks.find((b) => b.id === activityId);
+    return a?.type === "CLASSIFY"
+      ? a.content.categoryIds.indexOf(groupId) + 1
+      : 0;
   };
 
   /** A sort item's 1-based place in its activity's correct order (spec 086). */
@@ -846,23 +898,25 @@ export function PageContentEditor({
           {block.activityId && (
             <p className="mb-2 flex flex-wrap items-center gap-1 text-xs">
               <span className="rounded bg-blue-100 px-1.5 py-0.5 font-semibold text-blue-800 dark:bg-blue-950 dark:text-blue-200">
-                {block.activityRole === "SORT"
-                  ? t("pageBlocks.sortBadge", {
-                      n: sortPositionOf(block.activityId, block.id),
-                    })
-                  : block.activityRole === "LEFT"
-                    ? t("pageBlocks.matchingLeftBadge")
-                    : block.activityRole === "RIGHT"
-                      ? t("pageBlocks.matchingRightBadge")
-                      : block.activityRole === "ITEM"
-                        ? t("pageBlocks.linkedDragDropItemBadge")
-                        : block.activityRole === "INPUT"
-                          ? t("pageBlocks.fillAnswerInputBadge")
-                          : block.activityRole === "BLANK"
-                            ? t("pageBlocks.multiBlankBlankBadge")
-                            : block.activityRole === "TARGET"
-                              ? t("pageBlocks.linkedDragDropTargetBadge")
-                              : t("pageBlocks.activityLinkedBadge")}
+                {block.activityRole === "CLASSIFY_ITEM"
+                  ? t("pageBlocks.classifyItemBadge")
+                  : block.activityRole === "SORT"
+                    ? t("pageBlocks.sortBadge", {
+                        n: sortPositionOf(block.activityId, block.id),
+                      })
+                    : block.activityRole === "LEFT"
+                      ? t("pageBlocks.matchingLeftBadge")
+                      : block.activityRole === "RIGHT"
+                        ? t("pageBlocks.matchingRightBadge")
+                        : block.activityRole === "ITEM"
+                          ? t("pageBlocks.linkedDragDropItemBadge")
+                          : block.activityRole === "INPUT"
+                            ? t("pageBlocks.fillAnswerInputBadge")
+                            : block.activityRole === "BLANK"
+                              ? t("pageBlocks.multiBlankBlankBadge")
+                              : block.activityRole === "TARGET"
+                                ? t("pageBlocks.linkedDragDropTargetBadge")
+                                : t("pageBlocks.activityLinkedBadge")}
               </span>
               <span className="text-muted-foreground">
                 {activityName(block.activityId)}
@@ -970,6 +1024,7 @@ export function PageContentEditor({
       block.type === "MULTI_BLANK" ||
       block.type === "MATCHING" ||
       block.type === "SORT" ||
+      block.type === "CLASSIFY" ||
       block.type === "DRAG_DROP_LINKED"
         ? []
         : [
@@ -1093,6 +1148,16 @@ export function PageContentEditor({
     return (
       <GroupBlockCard
         childCount={group.children.length}
+        badge={
+          group.activityId && group.activityRole === "CATEGORY"
+            ? {
+                text: t("pageBlocks.classifyCategoryBadge", {
+                  n: categoryPositionOf(group.activityId, group.id),
+                }),
+                activity: activityName(group.activityId),
+              }
+            : undefined
+        }
         newEditor={
           editing === NEW && newParent === group.id ? (
             <div className="rounded-md border bg-card p-3">
@@ -1434,6 +1499,92 @@ export function PageContentEditor({
     );
   };
 
+  /** The name learners see for a category group of a classify activity (spec 087). */
+  const categoryNameOf = (groupId: string, index: number): string => {
+    const g = blocks.find((b) => b.id === groupId);
+    return classifyCategoryName(
+      g?.type === "GROUP" ? g : undefined,
+      index,
+      (n) => t("pageBlocks.classifyCategoryDefault", { n }),
+    );
+  };
+
+  /** Every group of the page, labelled with the name it would have as a category. */
+  const groupOptions: LinkableBlock[] = blocks.flatMap((b) =>
+    b.type === "GROUP"
+      ? [
+          {
+            id: b.id,
+            label: `${t("pageBlocks.block", { n: b.position })} · ${categoryNameOf(b.id, 0)}`,
+            activityId: b.activityId,
+          },
+        ]
+      : [],
+  );
+
+  const renderClassify = (block: AdminClassifyBlock) => {
+    const placed = flattenBlocks(blocks as AnyPageBlock[]);
+    const byId = new Map(pageItemBlocks.map((b) => [b.id, b] as const));
+    const problems = classifyProblems(block.content, placed);
+    const categoryIds = existingCategories(block.content.categoryIds, placed);
+    const order = itemOrder(
+      block.content.items.map((i) => i.id),
+      placed,
+    );
+    const categoryOf = new Map(
+      block.content.items.map((i) => [i.id, i.categoryId] as const),
+    );
+    const categories = categoryIds.map((id) => ({
+      id,
+      name: categoryNameOf(id, block.content.categoryIds.indexOf(id)),
+      items: order
+        .filter((item) => categoryOf.get(item) === id)
+        .map((item) => itemLabel(byId.get(item)!)),
+    }));
+    const unassigned = order
+      .filter((item) => {
+        const c = categoryOf.get(item) ?? null;
+        return c === null || !categoryIds.includes(c);
+      })
+      .map((item) => itemLabel(byId.get(item)!));
+    return (
+      <ClassifyBlockCard
+        prompt={block.content.prompt}
+        explanation={block.content.explanation}
+        categories={categories}
+        unassigned={unassigned}
+        itemCount={order.length}
+        problems={problems}
+        details={
+          editing === block.id ? (
+            <ClassifyEditor
+              activityId={block.id}
+              initial={block.content}
+              categoryOptions={groupOptions}
+              itemOptions={pageItemOptions}
+              saving={saving}
+              error={saveError}
+              onSave={saveClassify}
+              onCancel={cancelEditing}
+              onDirtyChange={handleDirty}
+            />
+          ) : undefined
+        }
+        preview={
+          problems.length === 0 ? (
+            <ClassifyPreview
+              key={JSON.stringify(block.content)}
+              activityId={block.id}
+              content={block.content}
+              categories={categories}
+              items={order.map((id) => byId.get(id) as AnyPageBlock)}
+            />
+          ) : undefined
+        }
+      />
+    );
+  };
+
   const renderLinkedDragDrop = (block: AdminLinkedDragDropBlock) => {
     const buttonsById = new Map(
       blocks
@@ -1583,6 +1734,14 @@ export function PageContentEditor({
               </Button>
               <Button
                 variant="outline"
+                onClick={() => void addClassify()}
+                disabled={busy || atLimit}
+              >
+                <Shapes className="mr-2 h-4 w-4" />
+                {t("pageBlocks.addClassify")}
+              </Button>
+              <Button
+                variant="outline"
                 onClick={() => void addLinkedDragDrop()}
                 disabled={busy || atLimit}
               >
@@ -1689,9 +1848,11 @@ export function PageContentEditor({
                                   ? renderMatching(block)
                                   : block.type === "SORT"
                                     ? renderSort(block)
-                                    : block.type === "DRAG_DROP_LINKED"
-                                      ? renderLinkedDragDrop(block)
-                                      : renderLeafBody(block)}
+                                    : block.type === "CLASSIFY"
+                                      ? renderClassify(block)
+                                      : block.type === "DRAG_DROP_LINKED"
+                                        ? renderLinkedDragDrop(block)
+                                        : renderLeafBody(block)}
                       </div>
                     ))}
                   </div>
@@ -1754,7 +1915,8 @@ export function PageContentEditor({
                       ? t("pageBlocks.deleteFillAnswerTitle")
                       : toDelete?.type === "MULTI_BLANK" ||
                           toDelete?.type === "MATCHING" ||
-                          toDelete?.type === "SORT"
+                          toDelete?.type === "SORT" ||
+                          toDelete?.type === "CLASSIFY"
                         ? t("pageBlocks.deleteMultiBlankTitle")
                         : toDelete?.type === "DRAG_DROP_LINKED"
                           ? t("pageBlocks.deleteLinkedDragDropTitle")
@@ -1771,9 +1933,11 @@ export function PageContentEditor({
                       ? t("pageBlocks.deleteMatchingBody")
                       : toDelete?.type === "SORT"
                         ? t("pageBlocks.deleteSortBody")
-                        : toDelete?.type === "DRAG_DROP_LINKED"
-                          ? t("pageBlocks.deleteLinkedDragDropBody")
-                          : t("pageBlocks.deleteBody")}
+                        : toDelete?.type === "CLASSIFY"
+                          ? t("pageBlocks.deleteClassifyBody")
+                          : toDelete?.type === "DRAG_DROP_LINKED"
+                            ? t("pageBlocks.deleteLinkedDragDropBody")
+                            : t("pageBlocks.deleteBody")}
               </AlertDialogDescription>
             </AlertDialogHeader>
             <AlertDialogFooter>

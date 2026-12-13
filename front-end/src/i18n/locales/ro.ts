@@ -1571,6 +1571,62 @@ export const roDict = {
     sortSelected: "selectat",
     sortImage: "Imaginea {{n}}",
     sortSwapped: "Pozițiile {{a}} și {{b}} au fost schimbate.",
+    addClassify: "Adaugă activitate de clasificare",
+    classifyLabel: "Clasificare · {{count}}/{{max}} elemente",
+    classifyPromptLabel: "Instrucțiune (opțional)",
+    classifyExplanationLabel: "Explicație (opțional)",
+    classifyCategoriesHelp:
+      "Categoriile sunt grupuri ale paginii: elevii trag fiecare element în cadrul grupului său. Titlul unui grup este primul său text sau buton.",
+    classifyCategoriesTitle: "Categorii ({{count}}/{{max}})",
+    classifyNoCategories:
+      "Încă nu există categorii. Adaugă grupuri pe pagină și leagă-le aici.",
+    classifyAvailableGroups: "Grupuri pe care le poți lega",
+    classifyItemsTitle: "Elemente ({{count}}/{{max}})",
+    classifyNoItems:
+      "Încă nu există elemente. Adaugă butoane, texte sau imagini pe pagină (în afara grupurilor-categorie) și leagă-le aici.",
+    classifyAvailableItems: "Blocuri pe care le poți lega",
+    classifyAssignTitle: "Categoria corectă a fiecărui element",
+    classifyCategorySelect: "Categoria pentru {{item}}",
+    classifyNoCategory: "Fără categorie",
+    classifyCategoryDefault: "Categoria {{n}}",
+    classifyItemDefault: "Imaginea {{n}}",
+    classifyCategoryEmpty: "Niciun element în această categorie.",
+    classifyMissingCategories:
+      "Leagă cel puțin {{min}} grupuri drept categorii.",
+    classifyMissingItems: "Leagă cel puțin {{min}} elemente.",
+    classifyMissingAssignment: "Alege categoria fiecărui element.",
+    classifyMissingEmptyCategory:
+      "Fiecare categorie are nevoie de cel puțin un element.",
+    classifyMissingItemInCategory:
+      "Un element se află într-unul dintre grupurile-categorie: scoate-l din grup.",
+    classifyMissingIdentical:
+      "Două elemente identice sunt în categorii diferite.",
+    classifyHidden: "Elevii încă nu văd această activitate.",
+    classifyReady: "Gata: elevii o pot face.",
+    classifyTry: "Încearcă",
+    classifyItemBadge: "Element al unei activități de clasificare",
+    classifyCategoryBadge: "Categoria {{n}} a unei activități de clasificare",
+    classifyFull:
+      "O activitate de clasificare poate avea cel mult {{categories}} categorii și {{items}} elemente.",
+    deleteClassifyBody:
+      "Activitatea va fi ștearsă. Grupurile și blocurile legate rămân blocuri obișnuite. Acțiunea nu poate fi anulată.",
+    classifyHelp:
+      "Trage fiecare element în categoria lui, sau apasă pe un element și apoi pe categorie.",
+    classifyIncorrect_one:
+      "{{count}} din {{total}} elemente este într-o categorie greșită. Mută-l și verifică din nou.",
+    classifyIncorrect_few:
+      "{{count}} din {{total}} elemente sunt în categorii greșite. Mută-le și verifică din nou.",
+    classifyIncorrect_other:
+      "{{count}} din {{total}} de elemente sunt în categorii greșite. Mută-le și verifică din nou.",
+    classifyRevealed: "Aceasta este clasificarea corectă.",
+    classifyDropHere: "Plasează aici",
+    classifyCategoryAria_one: "Categoria {{name}}, {{count}} element",
+    classifyCategoryAria_few: "Categoria {{name}}, {{count}} elemente",
+    classifyCategoryAria_other: "Categoria {{name}}, {{count}} de elemente",
+    classifyPlaced: "{{item}} → {{category}} ({{count}})",
+    classifyReturned: "{{item}} a revenit la locul său.",
+    classifyReturnHint: "apasă pentru a-l pune înapoi la locul său",
+    classifyHome: "Locul lui {{item}}: apasă pentru a-l pune înapoi aici",
     addMultiBlank: "Adaugă activitate cu spații goale",
     deleteMultiBlankTitle: "Ștergi această activitate?",
     multiBlankLabel: "Spații goale · {{count}}/{{max}} casete de text",

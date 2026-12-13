@@ -27,6 +27,10 @@ import { MatchingProvider, useHasMatchingProvider } from "./MatchingContext";
 import { SortBlockView } from "./SortBlockView";
 import { SortItem } from "./SortItem";
 import { SortProvider, useHasSortProvider } from "./SortContext";
+import { ClassifyBlockView } from "./ClassifyBlockView";
+import { ClassifyCategoryFrame } from "./ClassifyCategoryFrame";
+import { ClassifyItem } from "./ClassifyItem";
+import { ClassifyProvider, useHasClassifyProvider } from "./ClassifyContext";
 import {
   MultiBlankProvider,
   useHasMultiBlankProvider,
@@ -113,6 +117,39 @@ export function BlockView({ block }: { block: PageBlock }) {
   const matching = useHasMatchingProvider();
   // Sort items (spec 086) likewise; the block shown in a place may be another item of the activity.
   const sorting = useHasSortProvider();
+  // Classify items and category groups (spec 087) likewise.
+  const classifying = useHasClassifyProvider();
+  if (
+    classifying &&
+    (block.type === "TEXT" ||
+      block.type === "IMAGE" ||
+      block.type === "BUTTON") &&
+    block.activityId &&
+    block.activityRole === "CLASSIFY_ITEM"
+  ) {
+    return <ClassifyItem activityId={block.activityId} blockId={block.id} />;
+  }
+  if (
+    classifying &&
+    block.type === "GROUP" &&
+    block.activityId &&
+    block.activityRole === "CATEGORY"
+  ) {
+    // A category shows its frame even when empty: items are dropped into it.
+    return (
+      <ClassifyCategoryFrame
+        activityId={block.activityId}
+        categoryId={block.id}
+        groupChildren={
+          block.children.length > 0 ? (
+            <div className="space-y-4 [&>*>*>*]:my-0">
+              <GroupRows blocks={block.children} />
+            </div>
+          ) : undefined
+        }
+      />
+    );
+  }
   if (
     sorting &&
     (block.type === "TEXT" ||
@@ -230,6 +267,9 @@ export function BlockView({ block }: { block: PageBlock }) {
   if (block.type === "SORT") {
     return <SortBlockView activityId={block.id} content={block.content} />;
   }
+  if (block.type === "CLASSIFY") {
+    return <ClassifyBlockView activityId={block.id} content={block.content} />;
+  }
   if (block.type === "DRAG_DROP_LINKED") {
     return (
       <LinkedDragDropBlockView activityId={block.id} content={block.content} />
@@ -242,19 +282,28 @@ export function BlockView({ block }: { block: PageBlock }) {
     // the frame's padding and its gap between rows are the only spacing, so groups stay compact.
     return (
       <GroupBlockFrame className="[&>*>*>*]:my-0">
-        {groupIntoRows(block.children).map((row) => (
-          <div key={row[0].id} className={GROUP_ROW_GRID_CLASSES[row.length]}>
-            {row.map((child) => (
-              <div key={child.id}>
-                <BlockView block={child} />
-              </div>
-            ))}
-          </div>
-        ))}
+        <GroupRows blocks={block.children} />
       </GroupBlockFrame>
     );
   }
   return null;
+}
+
+/** A group's children in their rows (shared by plain groups and classify categories). */
+function GroupRows({ blocks }: { blocks: PageBlock[] }) {
+  return (
+    <>
+      {groupIntoRows(blocks).map((row) => (
+        <div key={row[0].id} className={GROUP_ROW_GRID_CLASSES[row.length]}>
+          {row.map((child) => (
+            <div key={child.id}>
+              <BlockView block={child} />
+            </div>
+          ))}
+        </div>
+      ))}
+    </>
+  );
 }
 
 /** The text shown for each button and text box of the page, by block id (spec 075 target contents). */
@@ -312,20 +361,22 @@ export function BlockRenderer({
               <LinkedDragDropProvider labels={labels}>
                 {/* Inside the drag-and-drop provider: sort items use its DndContext. */}
                 <SortProvider blocks={blocks}>
-                  <div className="mt-4 space-y-4 border-t pt-4">
-                    {groupIntoRows(blocks).map((row) => (
-                      <div
-                        key={row[0].id}
-                        className={ROW_GRID_CLASSES[row.length]}
-                      >
-                        {row.map((block) => (
-                          <div key={block.id}>
-                            <BlockView block={block} />
-                          </div>
-                        ))}
-                      </div>
-                    ))}
-                  </div>
+                  <ClassifyProvider blocks={blocks}>
+                    <div className="mt-4 space-y-4 border-t pt-4">
+                      {groupIntoRows(blocks).map((row) => (
+                        <div
+                          key={row[0].id}
+                          className={ROW_GRID_CLASSES[row.length]}
+                        >
+                          {row.map((block) => (
+                            <div key={block.id}>
+                              <BlockView block={block} />
+                            </div>
+                          ))}
+                        </div>
+                      ))}
+                    </div>
+                  </ClassifyProvider>
                 </SortProvider>
               </LinkedDragDropProvider>
             </MatchingProvider>

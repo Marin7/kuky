@@ -27,7 +27,7 @@ public class LessonBlockCheckController {
     public CheckAnswerResponse check(@PathVariable UUID blockId,
                                      @RequestBody CheckAnswerRequest request) {
         return service.check(blockId, request.buttonId(), request.answer(), request.placements(), request.answers(),
-                request.pairs(), request.order());
+                request.pairs(), request.order(), request.assignments());
     }
 
     /** Spec 070: the solution of a fill-in activity (the "3 wrong tries" gate lives in the page). */

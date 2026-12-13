@@ -98,7 +98,9 @@ export type LinkRole =
   | "BLANK"
   | "LEFT"
   | "RIGHT"
-  | "SORT";
+  | "SORT"
+  | "CATEGORY"
+  | "CLASSIFY_ITEM";
 
 export interface ButtonBlock {
   id: string;
@@ -268,6 +270,9 @@ export interface GroupBlock {
   row: number;
   content: Record<string, never>;
   children: LeafBlock[];
+  /** Spec 087: set when the group is a category of a playable classify activity (role "CATEGORY"). */
+  activityId?: string;
+  activityRole?: LinkRole;
 }
 
 // Fill-in-the-answer blocks (spec 070, linked since spec 076): a top-level, childless activity whose
@@ -576,8 +581,64 @@ export interface SortBlock {
   content: SortPublicContent;
 }
 
+// Classify blocks (spec 087): a top-level, childless activity that LINKS existing GROUP blocks of the page as its
+// categories (`categoryIds`, display order) and existing BUTTON, TEXT and IMAGE blocks as its items (`items`, each
+// with the category it belongs to, `null` while authoring). Learners drag the items into the groups. The public
+// lesson JSON carries `prompt`, `categoryIds` and `itemIds` (the items in page reading order) — never `items` or
+// `explanation`; category groups carry `activityRole: "CATEGORY"` and items `"CLASSIFY_ITEM"`. The limits mirror
+// the server's ClassifyContent.java — keep identical.
+export const CLASSIFY_PROMPT_MAX_LENGTH = 300;
+export const CLASSIFY_EXPLANATION_MAX_LENGTH = 300;
+export const CLASSIFY_MIN_CATEGORIES = 2;
+export const CLASSIFY_MAX_CATEGORIES = 6;
+export const CLASSIFY_MIN_ITEMS = 2;
+export const CLASSIFY_MAX_ITEMS = 10;
+/** Wrong checks (in the current visit) before "Mostrar respuesta" appears. Page behaviour only. */
+export const CLASSIFY_WRONG_TRIES_TO_REVEAL = 3;
+/** The block types that can be classify items (the server's ClassifyContent.ITEM_TYPES). */
+export const CLASSIFY_ITEM_TYPES = ["BUTTON", "TEXT", "IMAGE"] as const;
+
+export interface ClassifyItemLink {
+  id: string;
+  /** The category GROUP the item belongs to; null while the teacher has not chosen one. */
+  categoryId: string | null;
+}
+
+export interface ClassifyPublicContent {
+  prompt: string;
+  /** The existing categories in display order (public and preview). */
+  categoryIds?: string[];
+  /** Public (and preview): the existing items in page reading order — the order of check/reveal. */
+  itemIds?: string[];
+  /** Admin only — never present in public lesson data. */
+  items?: ClassifyItemLink[];
+  /** Admin only — never present in public lesson data. */
+  explanation?: string;
+}
+
+export interface ClassifyContent extends ClassifyPublicContent {
+  categoryIds: string[];
+  items: ClassifyItemLink[];
+  explanation: string;
+}
+
+export const DEFAULT_CLASSIFY: ClassifyContent = {
+  prompt: "",
+  explanation: "",
+  categoryIds: [],
+  items: [],
+};
+
+export interface ClassifyBlock {
+  id: string;
+  type: "CLASSIFY";
+  row: number;
+  content: ClassifyPublicContent;
+}
+
 export type PageBlock =
   | SortBlock
+  | ClassifyBlock
   | LeafBlock
   | GroupBlock
   | ActivityBlock
@@ -619,8 +680,11 @@ export type AdminMatchingBlock = Omit<MatchingBlock, "content"> &
   AdminBlockFields & { content: MatchingContent };
 export type AdminSortBlock = Omit<SortBlock, "content"> &
   AdminBlockFields & { content: SortContent };
+export type AdminClassifyBlock = Omit<ClassifyBlock, "content"> &
+  AdminBlockFields & { content: ClassifyContent };
 export type AdminPageBlock =
   | AdminSortBlock
+  | AdminClassifyBlock
   | AdminLeafBlock
   | AdminGroupBlock
   | AdminActivityBlock
@@ -1185,6 +1249,48 @@ export const checkSort = (blockId: string, order: string[]) =>
 
 export const revealSort = (blockId: string) =>
   apiCall<SortReveal>(`/lesson-page-blocks/${blockId}/reveal`, {
+    method: "POST",
+  });
+
+/** Appends a classify activity (an empty draft with nothing linked — visitors do not see it). */
+export const createClassifyBlock = (
+  pageId: string,
+  content: ClassifyContent = DEFAULT_CLASSIFY,
+) =>
+  apiCall<AdminClassifyBlock>(`/admin/lesson-pages/${pageId}/blocks`, {
+    method: "POST",
+    body: JSON.stringify({ type: "CLASSIFY", content }),
+  });
+
+export const updateClassifyBlock = (id: string, content: ClassifyContent) =>
+  apiCall<AdminClassifyBlock>(`/admin/lesson-page-blocks/${id}`, {
+    method: "PUT",
+    body: JSON.stringify({ content }),
+  });
+
+export interface ClassifyResult {
+  correct: boolean;
+  /** Right/wrong per item, in the public `itemIds` order. */
+  results: boolean[];
+  /** Present only when every item is right and the teacher wrote one. */
+  explanation?: string;
+}
+
+export interface ClassifyReveal {
+  /** The correct category of each item, in the public `itemIds` order. */
+  assignments: string[];
+  explanation?: string;
+}
+
+/** Asks the server which items sit in their right category (`assignments`: category per item, `itemIds` order). */
+export const checkClassify = (blockId: string, assignments: string[]) =>
+  apiCall<ClassifyResult>(`/lesson-page-blocks/${blockId}/check`, {
+    method: "POST",
+    body: JSON.stringify({ assignments }),
+  });
+
+export const revealClassify = (blockId: string) =>
+  apiCall<ClassifyReveal>(`/lesson-page-blocks/${blockId}/reveal`, {
     method: "POST",
   });
 

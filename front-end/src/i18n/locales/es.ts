@@ -1574,6 +1574,59 @@ export const esDict = {
     sortSelected: "seleccionado",
     sortImage: "Imagen {{n}}",
     sortSwapped: "Intercambiadas las posiciones {{a}} y {{b}}.",
+    addClassify: "Añadir actividad de clasificar",
+    classifyLabel: "Clasificar · {{count}}/{{max}} elementos",
+    classifyPromptLabel: "Instrucción (opcional)",
+    classifyExplanationLabel: "Explicación (opcional)",
+    classifyCategoriesHelp:
+      "Las categorías son grupos de la página: los alumnos arrastran cada elemento dentro del marco de su grupo. El título de un grupo es su primer texto o botón.",
+    classifyCategoriesTitle: "Categorías ({{count}}/{{max}})",
+    classifyNoCategories:
+      "Aún no hay categorías. Añade grupos a la página y enlázalos aquí.",
+    classifyAvailableGroups: "Grupos que puedes enlazar",
+    classifyItemsTitle: "Elementos ({{count}}/{{max}})",
+    classifyNoItems:
+      "Aún no hay elementos. Añade botones, textos o imágenes a la página (fuera de los grupos-categoría) y enlázalos aquí.",
+    classifyAvailableItems: "Bloques que puedes enlazar",
+    classifyAssignTitle: "Categoría correcta de cada elemento",
+    classifyCategorySelect: "Categoría de {{item}}",
+    classifyNoCategory: "Sin categoría",
+    classifyCategoryDefault: "Categoría {{n}}",
+    classifyItemDefault: "Imagen {{n}}",
+    classifyCategoryEmpty: "Ningún elemento en esta categoría.",
+    classifyMissingCategories:
+      "Enlaza al menos {{min}} grupos como categorías.",
+    classifyMissingItems: "Enlaza al menos {{min}} elementos.",
+    classifyMissingAssignment: "Elige la categoría de cada elemento.",
+    classifyMissingEmptyCategory:
+      "Cada categoría necesita al menos un elemento.",
+    classifyMissingItemInCategory:
+      "Un elemento está dentro de uno de los grupos-categoría: sácalo del grupo.",
+    classifyMissingIdentical:
+      "Dos elementos iguales están en categorías distintas.",
+    classifyHidden: "Los alumnos aún no ven esta actividad.",
+    classifyReady: "Lista: los alumnos pueden hacerla.",
+    classifyTry: "Probar",
+    classifyItemBadge: "Elemento de una actividad de clasificar",
+    classifyCategoryBadge: "Categoría {{n}} de una actividad de clasificar",
+    classifyFull:
+      "Una actividad de clasificar puede tener como máximo {{categories}} categorías y {{items}} elementos.",
+    deleteClassifyBody:
+      "Se eliminará la actividad. Los grupos y bloques enlazados se conservan como bloques normales. No se puede deshacer.",
+    classifyHelp:
+      "Arrastra cada elemento a su categoría, o pulsa un elemento y después la categoría.",
+    classifyIncorrect_one:
+      "{{count}} de {{total}} elementos está en una categoría incorrecta. Muévelo y vuelve a comprobar.",
+    classifyIncorrect_other:
+      "{{count}} de {{total}} elementos están en una categoría incorrecta. Muévelos y vuelve a comprobar.",
+    classifyRevealed: "Esta es la clasificación correcta.",
+    classifyDropHere: "Suelta aquí",
+    classifyCategoryAria_one: "Categoría {{name}}, {{count}} elemento",
+    classifyCategoryAria_other: "Categoría {{name}}, {{count}} elementos",
+    classifyPlaced: "{{item}} → {{category}} ({{count}})",
+    classifyReturned: "{{item}} ha vuelto a su sitio.",
+    classifyReturnHint: "pulsa para devolverlo a su sitio",
+    classifyHome: "Sitio de {{item}}: pulsa para devolverlo aquí",
     addMultiBlank: "Añadir actividad de huecos",
     deleteMultiBlankTitle: "¿Eliminar esta actividad?",
     multiBlankLabel: "Huecos · {{count}}/{{max}} cuadros de texto",
