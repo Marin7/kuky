@@ -1,21 +1,54 @@
 import { useTranslation } from "react-i18next";
 import { ArrowDown, ArrowUp, Link2Off, Plus } from "lucide-react";
 import { ACTIVITY_MAX_ANSWERS } from "@/lib/pageBlocks";
+import { lessonImageUrl } from "@/lib/lessonImages";
 import { Button } from "@/components/ui/button";
 
-/** A button block of the page, as the picker sees it. */
-export interface PageButtonOption {
+/**
+ * A block of the page an activity can link as an answer, as the picker sees it: a button
+ * (spec 074) or, since spec 088, an image.
+ */
+export type ActivityAnswerOption = {
   id: string;
-  label: string;
-  /** The activity it is already an answer of (saved), if any. */
+  /** The activity it is already linked to (saved), if any — of any kind. */
   activityId?: string;
+} & (
+  | { kind: "BUTTON"; label: string }
+  | { kind: "IMAGE"; imageId: string; version: number; alt: string }
+);
+
+/**
+ * How an answer option reads in the builder: a button's label, or an image's small thumbnail plus
+ * its alt text ("Imagen" when decorative), so the teacher can tell pictures apart.
+ */
+export function AnswerOptionLabel({
+  option,
+}: {
+  option: ActivityAnswerOption;
+}) {
+  const { t } = useTranslation();
+  if (option.kind === "BUTTON") {
+    return <span className="truncate">{option.label}</span>;
+  }
+  return (
+    <span className="flex min-w-0 items-center gap-2">
+      <img
+        src={lessonImageUrl(option.imageId, option.version)}
+        alt=""
+        className="h-8 w-8 shrink-0 rounded border object-cover"
+      />
+      <span className="truncate">
+        {option.alt || t("pageBlocks.activityImageUntitled")}
+      </span>
+    </span>
+  );
 }
 
 interface Props {
   /** The activity being edited. */
   activityId: string;
-  /** Every button of the page (top level and inside groups). */
-  buttons: PageButtonOption[];
+  /** Every button and image of the page (top level and inside groups). */
+  options: ActivityAnswerOption[];
   answerIds: string[];
   correctButtonId: string | null;
   onChange: (next: {
@@ -25,22 +58,22 @@ interface Props {
 }
 
 /**
- * Picks which existing buttons of the page are an activity's answers (spec 074): link, unlink,
- * reorder and mark the correct one. A button linked to another activity is not offered.
+ * Picks which existing buttons and images of the page are an activity's answers (specs 074, 088):
+ * link, unlink, reorder and mark the correct one. A block linked to another activity is not offered.
  */
 export function ActivityAnswersPicker({
   activityId,
-  buttons,
+  options,
   answerIds,
   correctButtonId,
   onChange,
 }: Props) {
   const { t } = useTranslation();
-  const byId = new Map(buttons.map((b) => [b.id, b]));
+  const byId = new Map(options.map((b) => [b.id, b]));
   const linked = answerIds
     .map((id) => byId.get(id))
-    .filter((b): b is PageButtonOption => b !== undefined);
-  const available = buttons.filter(
+    .filter((b): b is ActivityAnswerOption => b !== undefined);
+  const available = options.filter(
     (b) =>
       !answerIds.includes(b.id) &&
       (b.activityId === undefined || b.activityId === activityId),
@@ -80,7 +113,7 @@ export function ActivityAnswersPicker({
                 onChange={() => onChange({ answerIds, correctButtonId: b.id })}
                 className="h-4 w-4 accent-primary"
               />
-              <span className="truncate">{b.label}</span>
+              <AnswerOptionLabel option={b} />
               {correctButtonId === b.id && (
                 <span className="rounded bg-green-100 px-1.5 py-0.5 text-xs font-semibold uppercase text-green-800 dark:bg-green-950 dark:text-green-200">
                   {t("pageBlocks.activityCorrectTag")}
@@ -154,6 +187,9 @@ export function ActivityAnswersPicker({
               type="button"
               size="sm"
               variant="outline"
+              className={
+                b.kind === "IMAGE" ? "h-auto max-w-full py-1" : "max-w-full"
+              }
               disabled={full}
               onClick={() =>
                 onChange({
@@ -163,7 +199,7 @@ export function ActivityAnswersPicker({
               }
             >
               <Plus className="mr-1 h-3 w-3" />
-              {b.label}
+              <AnswerOptionLabel option={b} />
             </Button>
           ))}
         </div>

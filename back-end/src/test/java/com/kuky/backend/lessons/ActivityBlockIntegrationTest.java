@@ -485,6 +485,208 @@ class ActivityBlockIntegrationTest extends AbstractIntegrationTest {
         assertEquals(true, JsonPath.read(check(a[0], "{\"buttonId\":\"" + a[3] + "\"}"), "$.correct"));
     }
 
+    // ---- Spec 088: image answers -------------------------------------------------------
+
+    /** A library picture (bytes irrelevant here) and its id. */
+    private String libraryImage() {
+        return jdbc.queryForObject("INSERT INTO lesson_images (file_name, content_type, byte_size, data) "
+                + "VALUES ('a.png', 'image/png', 3, '\\x010203'::bytea) RETURNING id::text", String.class);
+    }
+
+    private static String imageBody(String imageId, String alt, String parent) {
+        return "{\"type\":\"IMAGE\",\"imageId\":\"" + imageId + "\",\"parentId\":"
+                + (parent == null ? "null" : "\"" + parent + "\"")
+                + ",\"content\":{\"alt\":\"" + alt + "\",\"caption\":\"\"}}";
+    }
+
+    private String image(String page, String imageId, String alt) throws Exception {
+        return id(create(blocksUrl(page), imageBody(imageId, alt, null)));
+    }
+
+    private String checkStatus(String activity, String json, int expected) throws Exception {
+        return mvc.perform(post("/api/v1/lesson-page-blocks/" + activity + "/check")
+                        .contentType(MediaType.APPLICATION_JSON).content(json))
+                .andExpect(status().is(expected)).andReturn().getResponse().getContentAsString();
+    }
+
+    /** Two images (one in a group) + one button linked to a playable activity; {activity, manzana, pera, boton, lessonId, page, group}. */
+    private String[] pictureQuestion() throws Exception {
+        String[] lp = firstPage();
+        String img = libraryImage();
+        String group = id(create(blocksUrl(lp[1]), "{\"type\":\"GROUP\",\"content\":{}}"));
+        String manzana = id(create(blocksUrl(lp[1]), imageBody(img, "manzana", group)));
+        String pera = image(lp[1], img, "");
+        String boton = button(lp[1], "ninguna");
+        String act = id(create(blocksUrl(lp[1]), "{\"type\":\"ACTIVITY\",\"content\":"
+                + activityContent("¿Cuál es la manzana?", "La manzana es roja.", manzana, manzana, pera, boton) + "}"));
+        return new String[] {act, manzana, pera, boton, lp[0], lp[1], group};
+    }
+
+    @Test
+    void imageAnswers_canBeLinked_mixedWithButtons_insideGroupsToo() throws Exception {
+        String[] q = pictureQuestion();
+        mvc.perform(get(blocksUrl(q[5])).with(admin))
+                .andExpect(jsonPath("$[0].children[0].activityId").value(q[0]))
+                .andExpect(jsonPath("$[0].children[0].activityRole").doesNotExist())
+                .andExpect(jsonPath("$[1].type").value("IMAGE"))
+                .andExpect(jsonPath("$[1].activityId").value(q[0]))
+                .andExpect(jsonPath("$[1].activityRole").doesNotExist())
+                .andExpect(jsonPath("$[2].activityId").value(q[0]))
+                .andExpect(jsonPath("$[3].content.answerIds.length()").value(3))
+                .andExpect(jsonPath("$[3].content.correctButtonId").value(q[1]));
+        // four images only is fine too
+        String img = libraryImage();
+        String[] four = new String[4];
+        for (int i = 0; i < 4; i++) {
+            four[i] = image(q[5], img, "foto " + i);
+        }
+        create(blocksUrl(q[5]), activityBody(four[3], four));
+    }
+
+    @Test
+    void imageAnswers_invalidLinksAreRefused() throws Exception {
+        String[] q = pictureQuestion();
+        String page = q[5];
+        String img = libraryImage();
+        String free = image(page, img, "libre");
+        String text = id(create(blocksUrl(page), textBody("hola")));
+        String input = id(create(blocksUrl(page), "{\"type\":\"TEXT_INPUT\",\"content\":{\"label\":\"\"}}"));
+        String page2 = id(create("/api/v1/admin/lessons/" + q[4] + "/pages", body("Otra", "")));
+        String foreign = image(page2, img, "ajena");
+        // an image already used by a matching activity
+        String matchedLeft = image(page, img, "izq");
+        String matchedRight = button(page, "der");
+        create(blocksUrl(page), "{\"type\":\"MATCHING\",\"content\":{\"prompt\":\"\",\"explanation\":\"\",\"leftIds\":[\""
+                + matchedLeft + "\"],\"rightIds\":[\"" + matchedRight + "\"],\"pairs\":[]}}");
+        for (String bad : new String[] {
+                activityBody(null, free, text),        // a text block
+                activityBody(null, free, input),       // a text box
+                activityBody(null, free, foreign),     // an image of another page
+                activityBody(null, free, matchedLeft), // linked to a matching activity
+                activityBody(null, free, q[2]),        // already an answer of another activity
+                activityBody(q[1], free)}) {           // correct answer not among this activity's answers
+            refuses(page, bad, 422);
+        }
+        String[] five = new String[5];
+        for (int i = 0; i < 5; i++) {
+            five[i] = image(page, img, "f" + i);
+        }
+        refuses(page, activityBody(null, five), 409);
+    }
+
+    @Test
+    void imageAnswers_checkWithAnswerIdOrTheButtonIdAlias() throws Exception {
+        String[] q = pictureQuestion();
+        publishAll();
+        assertEquals("{\"correct\":true,\"explanation\":\"La manzana es roja.\"}",
+                checkStatus(q[0], "{\"answerId\":\"" + q[1] + "\"}", 200));
+        assertEquals("{\"correct\":false}", checkStatus(q[0], "{\"answerId\":\"" + q[2] + "\"}", 200));
+        assertEquals("{\"correct\":false}", checkStatus(q[0], "{\"answerId\":\"" + q[3] + "\"}", 200));
+        // the older field still works, for images too
+        assertEquals(true, JsonPath.read(checkStatus(q[0], "{\"buttonId\":\"" + q[1] + "\"}", 200), "$.correct"));
+        // both fields naming the same answer are one answer
+        assertEquals(true, JsonPath.read(checkStatus(q[0],
+                "{\"answerId\":\"" + q[1] + "\",\"buttonId\":\"" + q[1] + "\"}", 200), "$.correct"));
+        // both fields disagreeing, neither field, or an id that is not an answer → 422
+        String unlinked = image(q[5], libraryImage(), "suelta");
+        publishAll();
+        for (String bad : new String[] {"{\"answerId\":\"" + q[1] + "\",\"buttonId\":\"" + q[2] + "\"}", "{}",
+                "{\"answerId\":\"" + unlinked + "\"}"}) {
+            checkStatus(q[0], bad, 422);
+        }
+    }
+
+    @Test
+    void imageAnswers_onlyThePublishedVersionIsChecked() throws Exception {
+        String[] lp = firstPage();
+        String img = libraryImage();
+        String a = image(lp[1], img, "a");
+        String b = image(lp[1], img, "b");
+        String act = id(create(blocksUrl(lp[1]), activityBody(a, a, b)));
+        // nothing published yet: the activity is not found for visitors
+        checkStatus(act, "{\"answerId\":\"" + a + "\"}", 404);
+        publishAll();
+        assertEquals(true, JsonPath.read(checkStatus(act, "{\"answerId\":\"" + a + "\"}", 200), "$.correct"));
+        // a draft change of the correct answer is ignored until published
+        putActivity(act, b, a, b);
+        assertEquals(true, JsonPath.read(checkStatus(act, "{\"answerId\":\"" + a + "\"}", 200), "$.correct"));
+    }
+
+    @Test
+    void imageAnswers_publicViewTagsThem_andNeverLeaksTheKey() throws Exception {
+        String[] q = pictureQuestion();
+        String free = image(q[5], libraryImage(), "libre");
+        publishAll();
+        String json = mvc.perform(get("/api/v1/lessons/" + q[4]))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.pages[0].blocks[0].children[0].activityId").value(q[0]))
+                .andExpect(jsonPath("$.pages[0].blocks[0].children[0].activityRole").doesNotExist())
+                .andExpect(jsonPath("$.pages[0].blocks[0].children[0].content.alt").value("manzana"))
+                .andExpect(jsonPath("$.pages[0].blocks[1].activityId").value(q[0]))
+                .andExpect(jsonPath("$.pages[0].blocks[2].activityId").value(q[0]))
+                .andExpect(jsonPath("$.pages[0].blocks[3].type").value("ACTIVITY"))
+                .andExpect(jsonPath("$.pages[0].blocks[4].id").value(free))
+                .andExpect(jsonPath("$.pages[0].blocks[4].activityId").doesNotExist())
+                .andReturn().getResponse().getContentAsString();
+        assertFalse(json.contains("correctButtonId"), json);
+        assertFalse(json.contains("answerIds"), json);
+        assertFalse(json.contains("explanation"), json);
+        assertFalse(json.contains("La manzana es roja."), json);
+    }
+
+    @Test
+    void imageAnswers_deletingTheCorrectImage_unlinksIt_andHidesTheActivity() throws Exception {
+        String[] q = pictureQuestion();
+        // the group holds the correct image (manzana); delete the loose image first
+        mvc.perform(delete("/api/v1/admin/lesson-page-blocks/" + q[2]).with(admin)).andExpect(status().isNoContent());
+        mvc.perform(get(blocksUrl(q[5])).with(admin))
+                .andExpect(jsonPath("$[?(@.id=='" + q[0] + "')].content.answerIds.length()").value(2))
+                .andExpect(jsonPath("$[?(@.id=='" + q[0] + "')].content.correctButtonId").value(q[1]));
+        // deleting the group removes the correct image with it
+        mvc.perform(delete("/api/v1/admin/lesson-page-blocks/" + q[6]).with(admin)).andExpect(status().isNoContent());
+        mvc.perform(get(blocksUrl(q[5])).with(admin))
+                .andExpect(jsonPath("$[?(@.id=='" + q[0] + "')].content.answerIds.length()").value(1))
+                .andExpect(jsonPath("$[?(@.id=='" + q[0] + "')].content.correctButtonId").doesNotExist());
+        publishAll();
+        mvc.perform(get("/api/v1/lessons/" + q[4]))
+                .andExpect(jsonPath("$.pages[0].blocks.length()").value(1))
+                .andExpect(jsonPath("$.pages[0].blocks[0].activityId").doesNotExist());
+    }
+
+    @Test
+    void imageAnswers_deletingTheActivityKeepsTheImages_andLibraryDeleteStaysGuarded() throws Exception {
+        String[] lp = firstPage();
+        String img = libraryImage();
+        String a = image(lp[1], img, "a");
+        String b = image(lp[1], img, "b");
+        String act = id(create(blocksUrl(lp[1]), activityBody(a, a, b)));
+        mvc.perform(delete("/api/v1/admin/lesson-images/" + img).with(admin))
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.error").value("LESSON_IMAGE_IN_USE"));
+        mvc.perform(delete("/api/v1/admin/lesson-page-blocks/" + act).with(admin)).andExpect(status().isNoContent());
+        assertEquals(2, blockRows(lp[1]));
+        mvc.perform(get(blocksUrl(lp[1])).with(admin))
+                .andExpect(jsonPath("$[0].activityId").doesNotExist())
+                .andExpect(jsonPath("$[1].activityId").doesNotExist());
+    }
+
+    @Test
+    void imageAnswers_movingAnImageIntoAGroup_keepsTheLink() throws Exception {
+        String[] lp = firstPage();
+        String img = libraryImage();
+        String a = image(lp[1], img, "a");
+        String b = image(lp[1], img, "b");
+        String group = id(create(blocksUrl(lp[1]), "{\"type\":\"GROUP\",\"content\":{}}"));
+        String act = id(create(blocksUrl(lp[1]), activityBody(a, a, b)));
+        mvc.perform(put(blocksUrl(lp[1]) + "/layout").with(admin).contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"rows\":[[\"" + b + "\"],[\"" + group + "\"],[\"" + act + "\"]],"
+                                + "\"groups\":{\"" + group + "\":[[\"" + a + "\"]]}}"))
+                .andExpect(status().isOk());
+        mvc.perform(get(blocksUrl(lp[1])).with(admin))
+                .andExpect(jsonPath("$[1].children[0].activityId").value(act))
+                .andExpect(jsonPath("$[2].content.correctButtonId").value(a));
+    }
+
     // ---- US4: migration of 069 container activities --------------------------------------
 
     @Test

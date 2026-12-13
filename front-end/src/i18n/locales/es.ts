@@ -1671,12 +1671,13 @@ export const esDict = {
     activityFull: "Una actividad no puede tener más de {{max}} respuestas.",
     activityLinkedTitle: "Respuestas vinculadas ({{count}}/{{max}})",
     activityNoLinked:
-      "Todavía no hay botones vinculados. Elige al menos 2 de los botones de abajo.",
-    activityAvailableTitle: "Botones de la página disponibles",
+      "Todavía no hay respuestas vinculadas. Elige al menos 2 de los botones o imágenes de abajo.",
+    activityAvailableTitle: "Botones e imágenes de la página disponibles",
     activityNoAvailable:
-      "No hay más botones sin vincular. Crea botones con «Añadir botón» y vuelve aquí.",
+      "No hay más botones ni imágenes sin vincular. Créalos con «Añadir botón» o «Añadir imagen» y vuelve aquí.",
     activityUnlink: "Desvincular",
     activityLinkedBadge: "Respuesta de una actividad",
+    activityImageUntitled: "Imagen",
     activityCorrect: "¡Correcto!",
     activityIncorrect: "Incorrecto, inténtalo de nuevo.",
     activityChecking: "Comprobando…",

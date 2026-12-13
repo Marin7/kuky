@@ -41,6 +41,7 @@ import {
 } from "./FillAnswerContext";
 import { LinkedAnswerBox } from "./LinkedAnswerBox";
 import { ImageBlockView } from "./ImageBlockView";
+import { LinkedImageAnswer } from "./LinkedImageAnswer";
 import { FlipCardBlockView } from "./FlipCardBlockView";
 import { TextInputBlockView } from "./TextInputBlockView";
 import { RichTextDocument } from "./RichTextDocument";
@@ -54,16 +55,72 @@ const FeedbackAnchors = createContext<ReadonlyMap<string, string>>(new Map());
 
 function feedbackAnchors(blocks: PageBlock[]): Map<string, string> {
   const out = new Map<string, string>();
-  const visit = (b: PageBlock) => {
-    // Activity answers carry an activityId and no role (matching/drag-and-drop pieces have one).
-    if (b.type === "BUTTON" && b.activityId && !b.activityRole) {
-      out.set(b.activityId, b.id);
+  visitChoiceAnswers(blocks, (activityId, blockId) =>
+    out.set(activityId, blockId),
+  );
+  return out;
+}
+
+/**
+ * Spec 088: each choice-activity answer's 1-based place among its activity's answers, in page
+ * reading order — the generic name ("Respuesta N") of a decorative image answer. The public lesson
+ * never carries the teacher's answer order, so reading order it is.
+ */
+const AnswerPositions = createContext<ReadonlyMap<string, number>>(new Map());
+
+function answerPositions(blocks: PageBlock[]): Map<string, number> {
+  const counts = new Map<string, number>();
+  const out = new Map<string, number>();
+  visitChoiceAnswers(blocks, (activityId, blockId) => {
+    const n = (counts.get(activityId) ?? 0) + 1;
+    counts.set(activityId, n);
+    out.set(blockId, n);
+  });
+  return out;
+}
+
+/**
+ * Visits every answer of a choice activity in reading order (top level, then a group's children in
+ * place). Activity answers — buttons and, since spec 088, images — carry an activityId and no role
+ * (matching/drag-and-drop/sort/classify pieces have one).
+ */
+function visitChoiceAnswers(
+  blocks: PageBlock[],
+  visit: (activityId: string, blockId: string) => void,
+) {
+  const walk = (b: PageBlock) => {
+    if (
+      (b.type === "BUTTON" || b.type === "IMAGE") &&
+      b.activityId &&
+      !b.activityRole
+    ) {
+      visit(b.activityId, b.id);
     } else if (b.type === "GROUP") {
-      b.children.forEach(visit);
+      b.children.forEach(walk);
     }
   };
-  blocks.forEach(visit);
-  return out;
+  blocks.forEach(walk);
+}
+
+/** An image linked as a choice-activity answer (spec 088), with its feedback place and number. */
+function LinkedImage({
+  activityId,
+  block,
+}: {
+  activityId: string;
+  block: Extract<PageBlock, { type: "IMAGE" }>;
+}) {
+  const isAnchor = useContext(FeedbackAnchors).get(activityId) === block.id;
+  const position = useContext(AnswerPositions).get(block.id) ?? 1;
+  return (
+    <LinkedImageAnswer
+      activityId={activityId}
+      blockId={block.id}
+      content={block.content}
+      position={position}
+      isAnchor={isAnchor}
+    />
+  );
 }
 
 /**
@@ -178,7 +235,13 @@ export function BlockView({ block }: { block: PageBlock }) {
     );
   }
   if (block.type === "TEXT") return <RichTextDocument doc={block.content} />;
-  if (block.type === "IMAGE") return <ImageBlockView content={block.content} />;
+  if (block.type === "IMAGE") {
+    return block.activityId && !block.activityRole ? (
+      <LinkedImage activityId={block.activityId} block={block} />
+    ) : (
+      <ImageBlockView content={block.content} />
+    );
+  }
   if (block.type === "BUTTON") {
     if (linked && block.activityId && block.activityRole === "ITEM") {
       return (
@@ -337,6 +400,7 @@ export function BlockRenderer({
 }) {
   const labels = useMemo(() => blockLabels(blocks), [blocks]);
   const anchors = useMemo(() => feedbackAnchors(blocks), [blocks]);
+  const positions = useMemo(() => answerPositions(blocks), [blocks]);
   const localActivityCheck = useMemo(() => {
     if (!localChecks) return undefined;
     const contents = new Map(
@@ -344,10 +408,10 @@ export function BlockRenderer({
         b.type === "ACTIVITY" ? [[b.id, b.content] as const] : [],
       ),
     );
-    return (activityId: string, buttonId: string) => {
+    return (activityId: string, answerId: string) => {
       const content = contents.get(activityId);
       return content && "correctButtonId" in content
-        ? activityChecker(activityId, content)(buttonId)
+        ? activityChecker(activityId, content)(answerId)
         : Promise.reject(new Error("Unknown activity"));
     };
   }, [blocks, localChecks]);
@@ -355,33 +419,35 @@ export function BlockRenderer({
   return (
     <ActivityProvider check={localActivityCheck}>
       <FeedbackAnchors.Provider value={anchors}>
-        <FillAnswerProvider>
-          <MultiBlankProvider>
-            <MatchingProvider>
-              <LinkedDragDropProvider labels={labels}>
-                {/* Inside the drag-and-drop provider: sort items use its DndContext. */}
-                <SortProvider blocks={blocks}>
-                  <ClassifyProvider blocks={blocks}>
-                    <div className="mt-4 space-y-4 border-t pt-4">
-                      {groupIntoRows(blocks).map((row) => (
-                        <div
-                          key={row[0].id}
-                          className={ROW_GRID_CLASSES[row.length]}
-                        >
-                          {row.map((block) => (
-                            <div key={block.id}>
-                              <BlockView block={block} />
-                            </div>
-                          ))}
-                        </div>
-                      ))}
-                    </div>
-                  </ClassifyProvider>
-                </SortProvider>
-              </LinkedDragDropProvider>
-            </MatchingProvider>
-          </MultiBlankProvider>
-        </FillAnswerProvider>
+        <AnswerPositions.Provider value={positions}>
+          <FillAnswerProvider>
+            <MultiBlankProvider>
+              <MatchingProvider>
+                <LinkedDragDropProvider labels={labels}>
+                  {/* Inside the drag-and-drop provider: sort items use its DndContext. */}
+                  <SortProvider blocks={blocks}>
+                    <ClassifyProvider blocks={blocks}>
+                      <div className="mt-4 space-y-4 border-t pt-4">
+                        {groupIntoRows(blocks).map((row) => (
+                          <div
+                            key={row[0].id}
+                            className={ROW_GRID_CLASSES[row.length]}
+                          >
+                            {row.map((block) => (
+                              <div key={block.id}>
+                                <BlockView block={block} />
+                              </div>
+                            ))}
+                          </div>
+                        ))}
+                      </div>
+                    </ClassifyProvider>
+                  </SortProvider>
+                </LinkedDragDropProvider>
+              </MatchingProvider>
+            </MultiBlankProvider>
+          </FillAnswerProvider>
+        </AnswerPositions.Provider>
       </FeedbackAnchors.Provider>
     </ActivityProvider>
   );

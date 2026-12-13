@@ -7,7 +7,7 @@ import {
 } from "@/lib/pageBlocks";
 import {
   ActivityAnswersPicker,
-  type PageButtonOption,
+  type ActivityAnswerOption,
 } from "./ActivityAnswersPicker";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
@@ -17,7 +17,8 @@ interface Props {
   activityId: string;
   initial: ActivityContent;
   /** Every button of the page, to pick the answers from. */
-  buttons: PageButtonOption[];
+  /** Every button and image of the page (spec 088): the pool answers are linked from. */
+  options: ActivityAnswerOption[];
   saving: boolean;
   error: string | null;
   onSave: (value: ActivityContent) => void;
@@ -25,11 +26,11 @@ interface Props {
   onDirtyChange: (dirty: boolean) => void;
 }
 
-/** Edits an activity: question, optional explanation and which existing buttons are its answers. */
+/** Edits an activity: question, optional explanation and which existing buttons or images are its answers. */
 export function ActivityDetailsEditor({
   activityId,
   initial,
-  buttons,
+  options,
   saving,
   error,
   onSave,
@@ -94,7 +95,7 @@ export function ActivityDetailsEditor({
       </div>
       <ActivityAnswersPicker
         activityId={activityId}
-        buttons={buttons}
+        options={options}
         answerIds={answerIds}
         correctButtonId={correct}
         onChange={(next) => {

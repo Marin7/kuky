@@ -11,15 +11,15 @@ interface Props {
   hasCorrect: boolean;
   /** The question/explanation editor, shown instead of the read-only summary while editing. */
   details?: ReactNode;
-  /** The linked answers (labels), read-only. */
+  /** The linked answers (labels or image thumbnails), read-only. */
   children: ReactNode;
   /** A live, clickable preview, shown once the activity is complete. */
   preview?: ReactNode;
 }
 
 /**
- * The builder's view of an activity: a framed block with its question, the buttons linked as its
- * answers (spec 074; the buttons themselves live elsewhere on the page), what is still missing
+ * The builder's view of an activity: a framed block with its question, the buttons or images (spec 088) linked as its
+ * answers (spec 074; the answers themselves live elsewhere on the page), what is still missing
  * before students can see it, and a try-it preview.
  */
 export function ActivityBlockCard({

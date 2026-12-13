@@ -26,7 +26,7 @@ public class LessonBlockCheckController {
     @PostMapping("/{blockId}/check")
     public CheckAnswerResponse check(@PathVariable UUID blockId,
                                      @RequestBody CheckAnswerRequest request) {
-        return service.check(blockId, request.buttonId(), request.answer(), request.placements(), request.answers(),
+        return service.check(blockId, request.answerId(), request.buttonId(), request.answer(), request.placements(), request.answers(),
                 request.pairs(), request.order(), request.assignments());
     }
 

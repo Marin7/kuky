@@ -1,23 +1,31 @@
 import { useId } from "react";
 import { useTranslation } from "react-i18next";
+import { Check, X } from "lucide-react";
 import type {
   ActivityPublicContent,
   ButtonBlockContent,
+  ImageBlockContent,
 } from "@/lib/pageBlocks";
+import { lessonImageUrl } from "@/lib/lessonImages";
 import { cn } from "@/lib/utils";
 import { ButtonBlockView } from "./ButtonBlockView";
 import { useActivity } from "./ActivityContext";
 import { GroupBlockFrame } from "./GroupBlockView";
 import { useReportActivityDone } from "./PageCompletionContext";
 
+/** One linked answer as the builder's try-it preview draws it: a button or (spec 088) an image. */
+export type ActivityPreviewAnswer =
+  | { id: string; kind: "BUTTON"; content: ButtonBlockContent }
+  | { id: string; kind: "IMAGE"; content: ImageBlockContent };
+
 interface Props {
   activityId: string;
   content: ActivityPublicContent;
   /**
-   * Builder preview only: the linked buttons drawn inside the frame so the teacher can try the
-   * activity. On the public page the answer buttons sit elsewhere (see LinkedButton).
+   * Builder preview only: the linked answers drawn inside the frame so the teacher can try the
+   * activity. On the public page the answers sit elsewhere (see LinkedButton / LinkedImageAnswer).
    */
-  answers?: { id: string; content: ButtonBlockContent }[];
+  answers?: ActivityPreviewAnswer[];
 }
 
 /**
@@ -80,6 +88,7 @@ export function ActivityFeedback({ activityId }: { activityId: string }) {
  * With `answers` (the builder's try-it preview) the buttons and the feedback are drawn in the frame.
  */
 export function ActivityBlockView({ activityId, content, answers }: Props) {
+  const { t } = useTranslation();
   const promptId = useId();
   const activity = useActivity(activityId);
   const status = activity?.status ?? { kind: "idle" as const };
@@ -107,24 +116,95 @@ export function ActivityBlockView({ activityId, content, answers }: Props) {
           aria-labelledby={content.prompt ? promptId : undefined}
           className="flex flex-wrap justify-center gap-3"
         >
-          {answers.map((answer) => (
-            <ButtonBlockView
-              key={answer.id}
-              bare
-              content={answer.content}
-              disabled={activity?.locked}
-              state={
-                (status.kind === "correct" || status.kind === "wrong") &&
-                status.id === answer.id
-                  ? status.kind
-                  : null
-              }
-              onClick={() => void activity?.choose(answer.id)}
-            />
-          ))}
+          {answers.map((answer, i) => {
+            const state =
+              (status.kind === "correct" || status.kind === "wrong") &&
+              status.id === answer.id
+                ? status.kind
+                : null;
+            return answer.kind === "IMAGE" ? (
+              <PreviewImageAnswer
+                key={answer.id}
+                content={answer.content}
+                label={
+                  answer.content.alt ||
+                  t("pageBlocks.activityAnswer", { n: i + 1 })
+                }
+                disabled={activity?.locked}
+                state={state}
+                onClick={() => void activity?.choose(answer.id)}
+              />
+            ) : (
+              <ButtonBlockView
+                key={answer.id}
+                bare
+                content={answer.content}
+                disabled={activity?.locked}
+                state={state}
+                onClick={() => void activity?.choose(answer.id)}
+              />
+            );
+          })}
         </div>
       )}
       <ActivityFeedback activityId={activityId} />
     </GroupBlockFrame>
+  );
+}
+
+/**
+ * An image answer in the builder's try-it preview (spec 088): a compact picture in a real button
+ * (an `<img>` may sit inside one), with the same right/wrong ring and icon as button answers.
+ */
+function PreviewImageAnswer({
+  content,
+  label,
+  disabled,
+  state,
+  onClick,
+}: {
+  content: ImageBlockContent;
+  label: string;
+  disabled?: boolean;
+  state: "correct" | "wrong" | null;
+  onClick: () => void;
+}) {
+  return (
+    <button
+      type="button"
+      aria-label={label}
+      disabled={disabled}
+      onClick={onClick}
+      className={cn(
+        "relative rounded-lg border bg-card p-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed",
+        state === "correct"
+          ? "ring-4 ring-green-500 ring-offset-2"
+          : state === "wrong"
+            ? "ring-4 ring-red-500 ring-offset-2"
+            : disabled
+              ? "opacity-60"
+              : "hover:ring-2 hover:ring-primary/60",
+      )}
+    >
+      <img
+        src={lessonImageUrl(content.imageId, content.version)}
+        alt=""
+        className="h-24 w-auto max-w-[10rem] rounded object-contain"
+      />
+      {state && (
+        <span
+          className={cn(
+            "absolute right-1 top-1 flex h-6 w-6 items-center justify-center rounded-full text-white shadow",
+            state === "correct" ? "bg-green-600" : "bg-red-600",
+          )}
+        >
+          {state === "correct" ? (
+            <Check className="h-3.5 w-3.5" aria-hidden="true" />
+          ) : (
+            <X className="h-3.5 w-3.5" aria-hidden="true" />
+          )}
+        </span>
+      )}
+    </button>
   );
 }

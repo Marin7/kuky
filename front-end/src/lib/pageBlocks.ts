@@ -55,7 +55,10 @@ export interface ImageBlock {
   type: "IMAGE";
   row: number;
   content: ImageBlockContent;
-  /** Spec 077: set when the image is an item of a matching activity. */
+  /**
+   * Spec 077: set when the image is an item of a matching (or sort/classify) activity, with a role;
+   * spec 088: set without a role when it is an answer of a choice activity.
+   */
   activityId?: string;
   activityRole?: LinkRole;
 }
@@ -211,10 +214,11 @@ export interface FlipCardBlock {
 }
 
 // Activity blocks (spec 069, reworked by 074): a top-level block that LINKS up to
-// ACTIVITY_MAX_ANSWERS existing BUTTON blocks of the page as its answers (`answerIds`, in answer
-// order); the teacher marks one as correct. The buttons stay ordinary blocks anywhere in the page
-// layout. The limits mirror the server's ActivityContent.java — keep identical. The public lesson
-// JSON carries only `prompt` on the activity and an `activityId` on each answer button;
+// ACTIVITY_MAX_ANSWERS existing BUTTON or (spec 088) IMAGE blocks of the page as its answers
+// (`answerIds`, in answer order, kinds mixed freely); the teacher marks one as correct
+// (`correctButtonId` — the historical name, it may name an image). The answers stay ordinary blocks
+// anywhere in the page layout. The limits mirror the server's ActivityContent.java — keep identical.
+// The public lesson JSON carries only `prompt` on the activity and an `activityId` on each answer;
 // `answerIds`, `explanation` and `correctButtonId` exist only in admin responses (the server
 // checks answers, see checkActivityAnswer), and an activity with fewer than ACTIVITY_MIN_ANSWERS
 // answers or no correct one is not delivered to visitors at all.
@@ -227,9 +231,9 @@ export interface ActivityPublicContent {
   prompt: string;
   /** Admin only — never present in public lesson data. */
   explanation?: string;
-  /** Admin only — the linked answer buttons, in order; never present in public lesson data. */
+  /** Admin only — the linked answers (buttons or images), in order; never present in public lesson data. */
   answerIds?: string[];
-  /** Admin only (null while none is marked) — never present in public lesson data. */
+  /** Admin only: the correct answer, button or image (null while none is marked) — never present in public lesson data. */
   correctButtonId?: string | null;
 }
 
@@ -857,11 +861,14 @@ export interface ActivityAnswerResult {
 export const isActivityGone = (e: unknown): boolean =>
   (e as ApiError | null | undefined)?.error === "LESSON_PAGE_BLOCK_NOT_FOUND";
 
-/** Asks the server whether a button is the right answer; a wrong answer reveals nothing else. */
-export const checkActivityAnswer = (activityId: string, buttonId: string) =>
+/**
+ * Asks the server whether an answer (a linked button or image) is the right one; a wrong answer
+ * reveals nothing else. Sends `answerId` (spec 088; the server still accepts the older `buttonId`).
+ */
+export const checkActivityAnswer = (activityId: string, answerId: string) =>
   apiCall<ActivityAnswerResult>(`/lesson-page-blocks/${activityId}/check`, {
     method: "POST",
-    body: JSON.stringify({ buttonId }),
+    body: JSON.stringify({ answerId }),
   });
 
 /**
@@ -871,7 +878,7 @@ export const checkActivityAnswer = (activityId: string, buttonId: string) =>
 export function activityChecker(
   activityId: string,
   content: ActivityPublicContent,
-): (buttonId: string) => Promise<ActivityAnswerResult> {
+): (answerId: string) => Promise<ActivityAnswerResult> {
   if (!("correctButtonId" in content)) {
     return (id) => checkActivityAnswer(activityId, id);
   }

@@ -83,14 +83,15 @@ public class PageBlockService {
     }
 
     /**
-     * Public, read-only: is {@code buttonId} the correct answer of an activity? A wrong answer
+     * Public, read-only: is {@code answerId} (a linked button or image; {@code buttonId} is its older
+     * alias, still accepted — spec 088) the correct answer of an activity? A wrong answer
      * reveals nothing else; the explanation is returned only with a correct one. An activity that
      * visitors cannot see yet (fewer than 2 answers, or none marked correct) is "not found".
      * Always evaluated against the PUBLISHED version of the page (spec 079): a block that exists only
      * in the teacher's draft is "not found", and draft answer keys never decide a visitor's answer.
      */
     @Transactional(readOnly = true)
-    public CheckAnswerResponse check(UUID activityId, UUID buttonId, String answer,
+    public CheckAnswerResponse check(UUID activityId, UUID answerId, UUID buttonId, String answer,
                                       List<String> placements, List<String> typedAnswers,
                                       List<String> pairs, List<String> order, List<String> assignments) {
         PageBlock activity = blocks.findById(activityId, BlockSet.PUBLISHED).orElseThrow(PageBlockNotFoundException::new);
@@ -120,10 +121,14 @@ public class PageBlockService {
         if (!ActivityContent.isPlayable(activity.content(), answers)) {
             throw new PageBlockNotFoundException();
         }
-        if (buttonId == null || !answers.contains(buttonId)) {
+        if (answerId != null && buttonId != null && !answerId.equals(buttonId)) {
+            throw new IllegalArgumentException("Elige una sola respuesta.");
+        }
+        UUID chosen = answerId != null ? answerId : buttonId;
+        if (chosen == null || !answers.contains(chosen)) {
             throw new IllegalArgumentException("Elige una de las respuestas.");
         }
-        if (!buttonId.equals(ActivityContent.correctButtonId(activity.content()))) {
+        if (!chosen.equals(ActivityContent.correctButtonId(activity.content()))) {
             return new CheckAnswerResponse(false, null);
         }
         String explanation = ActivityContent.explanation(activity.content());
@@ -549,8 +554,8 @@ public class PageBlockService {
     }
     /**
      * Spec 074/075: the links of an activity are valid when every linked block exists on this page with
-     * the right type (ACTIVITY answers and DRAG_DROP_LINKED items are BUTTONs, DRAG_DROP_LINKED targets
-     * are TEXT_INPUTs) and no other activity of either kind uses it (the limits are checked by the
+     * the right type (ACTIVITY answers are BUTTONs or, since spec 088, IMAGEs; DRAG_DROP_LINKED items are
+     * BUTTONs, DRAG_DROP_LINKED targets are TEXT_INPUTs) and no other activity of any kind uses it (the limits are checked by the
      * content normalizers); an ACTIVITY's correct answer, if any, is one of its answers. Always called
      * under the page lock.
      */
@@ -594,10 +599,13 @@ public class PageBlockService {
                 : linkedDrag ? LinkedDragDropContent.targetIds(normalized) : List.of();
         for (UUID id : buttons) {
             PageBlock b = byId.get(id);
-            if (b == null || !TYPE_BUTTON.equals(b.type())) {
-                throw new IllegalArgumentException(linkedDrag
-                        ? "Un elemento debe ser un botón de esta página."
-                        : "Una respuesta debe ser un botón de esta página.");
+            if (linkedDrag) {
+                if (b == null || !TYPE_BUTTON.equals(b.type())) {
+                    throw new IllegalArgumentException("Un elemento debe ser un botón de esta página.");
+                }
+            } else if (b == null || !ActivityContent.ANSWER_TYPES.contains(b.type())) {
+                // Spec 088: an ACTIVITY answer is a BUTTON or an IMAGE of this page.
+                throw new IllegalArgumentException("Una respuesta debe ser un botón o una imagen de esta página.");
             }
         }
         for (UUID id : textInputs) {
@@ -618,16 +626,14 @@ public class PageBlockService {
             }
             List<UUID> theirs = linkedIdsOf(other);
             if (theirs.stream().anyMatch(mine::contains)) {
-                throw new IllegalArgumentException(linkedDrag || fill || multi
-                        ? "Un bloque ya forma parte de otra actividad."
-                        : "Un botón ya es respuesta de otra actividad.");
+                throw new IllegalArgumentException("Un bloque ya forma parte de otra actividad.");
             }
         }
         if (!linkedDrag && !fill && !multi) {
             UUID correct = ActivityContent.correctButtonId(normalized);
             if (correct != null && !buttons.contains(correct)) {
                 throw new IllegalArgumentException(
-                        "La respuesta correcta debe ser uno de los botones de la actividad.");
+                        "La respuesta correcta debe ser una de las respuestas de la actividad.");
             }
         }
     }
@@ -690,8 +696,8 @@ public class PageBlockService {
     }
 
     /**
-     * Removes {@code removed} blocks from every activity of the page (both kinds): an ACTIVITY loses
-     * answers (a lost correct answer resets); a DRAG_DROP_LINKED loses items, accepted entries and targets.
+     * Removes {@code removed} blocks from every activity of the page (every kind): an ACTIVITY loses
+     * answers, buttons or images (a lost correct answer resets); a DRAG_DROP_LINKED loses items, accepted entries and targets.
      */
     private void unlink(UUID pageId, Set<UUID> removed) {
         if (removed.isEmpty()) {

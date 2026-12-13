@@ -31,7 +31,11 @@ class ActivityContentTest {
     }
 
     private static PageBlock button(UUID id) throws Exception {
-        return new PageBlock(id, UUID.randomUUID(), "BUTTON", json("{}"), 0, Instant.now(),
+        return block(id, "BUTTON");
+    }
+
+    private static PageBlock block(UUID id, String type) throws Exception {
+        return new PageBlock(id, UUID.randomUUID(), type, json("{}"), 0, Instant.now(),
                 Instant.now(), null, null, 0, null);
     }
 
@@ -124,5 +128,38 @@ class ActivityContentTest {
         JsonNode stored = json("{\"answerIds\":[\"" + b + "\",\"" + gone + "\",\"" + a + "\"]}");
         assertEquals(List.of(b, a), ActivityContent.existingAnswers(stored, List.of(button(a), button(b))));
         assertEquals(List.of(UUID.fromString(ID)), ActivityContent.answerIds(json("{\"answerIds\":[\"" + ID + "\"]}")));
+    }
+
+    /** Spec 088: images count as answers too, mixed with buttons; other block types never do. */
+    @Test
+    void existingAnswersKeepImagesAndButtons_andDropOtherTypes() throws Exception {
+        UUID img1 = UUID.randomUUID();
+        UUID btn = UUID.randomUUID();
+        UUID img2 = UUID.randomUUID();
+        UUID text = UUID.randomUUID();
+        UUID input = UUID.randomUUID();
+        UUID card = UUID.randomUUID();
+        UUID group = UUID.randomUUID();
+        JsonNode stored = json("{\"answerIds\":[\"" + img1 + "\",\"" + text + "\",\"" + btn + "\",\""
+                + input + "\",\"" + card + "\",\"" + group + "\",\"" + img2 + "\"]}");
+        List<PageBlock> page = List.of(block(img1, "IMAGE"), button(btn), block(img2, "IMAGE"),
+                block(text, "TEXT"), block(input, "TEXT_INPUT"), block(card, "FLIP_CARD"), block(group, "GROUP"));
+        assertEquals(List.of(img1, btn, img2), ActivityContent.existingAnswers(stored, page));
+    }
+
+    @Test
+    void isPlayableWithImageAnswers() throws Exception {
+        UUID img1 = UUID.randomUUID();
+        UUID img2 = UUID.randomUUID();
+        UUID btn = UUID.randomUUID();
+        JsonNode twoImages = json("{\"answerIds\":[\"" + img1 + "\",\"" + img2 + "\"],\"correctButtonId\":\"" + img2 + "\"}");
+        assertTrue(ActivityContent.isPlayable(twoImages, ActivityContent.existingAnswers(twoImages,
+                List.of(block(img1, "IMAGE"), block(img2, "IMAGE")))));
+        JsonNode mixed = json("{\"answerIds\":[\"" + btn + "\",\"" + img1 + "\"],\"correctButtonId\":\"" + img1 + "\"}");
+        assertTrue(ActivityContent.isPlayable(mixed, ActivityContent.existingAnswers(mixed,
+                List.of(button(btn), block(img1, "IMAGE")))));
+        // The correct image no longer exists on the page: not playable.
+        assertFalse(ActivityContent.isPlayable(twoImages, ActivityContent.existingAnswers(twoImages,
+                List.of(block(img1, "IMAGE"), button(btn)))));
     }
 }

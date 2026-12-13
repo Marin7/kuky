@@ -1611,12 +1611,13 @@ export const enDict = {
     activityFull: "An activity cannot have more than {{max}} answers.",
     activityLinkedTitle: "Linked answers ({{count}}/{{max}})",
     activityNoLinked:
-      "No buttons linked yet. Pick at least 2 of the buttons below.",
-    activityAvailableTitle: "Available buttons on the page",
+      "No answers linked yet. Pick at least 2 of the buttons or images below.",
+    activityAvailableTitle: "Available buttons and images on the page",
     activityNoAvailable:
-      "No more unlinked buttons. Create buttons with “Add button”, then come back.",
+      "No more unlinked buttons or images. Create them with “Add button” or “Add image”, then come back.",
     activityUnlink: "Unlink",
     activityLinkedBadge: "Answer of an activity",
+    activityImageUntitled: "Image",
     activityCorrect: "Correct!",
     activityIncorrect: "Incorrect, try again.",
     activityChecking: "Checking…",

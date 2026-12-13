@@ -19,9 +19,11 @@ import java.util.UUID;
  * {@code {prompt, explanation, answerIds, correctButtonId}} ({@code prompt} is optional: the
  * question may live in text blocks above).
  * An activity owns no blocks: {@code answerIds} links up to {@link #MAX_ANSWERS} existing BUTTON
- * blocks of the same page (spec 074), in answer order; {@code correctButtonId} names the linked
- * button that is right (or null while the teacher has not chosen). Pure (no Spring); that the ids
- * are really buttons of this page, unlinked elsewhere, is checked by the service.
+ * blocks (spec 074) or IMAGE blocks (spec 088) of the same page, mixed freely, in answer order;
+ * {@code correctButtonId} names the linked answer that is right, button or image (or null while the
+ * teacher has not chosen) — the key keeps its historical name so stored content needs no migration.
+ * Pure (no Spring); that the ids are really answer blocks of this page, unlinked elsewhere, is
+ * checked by the service.
  *
  * <p>The limits are mirrored in {@code front-end/src/lib/pageBlocks.ts} ({@code ACTIVITY_*}) —
  * keep them identical.
@@ -32,6 +34,9 @@ public final class ActivityContent {
     public static final int MAX_EXPLANATION_LENGTH = 300;
     public static final int MIN_ANSWERS = 2;
     public static final int MAX_ANSWERS = 4;
+
+    /** The block types an activity may link as answers (spec 088 added IMAGE). */
+    public static final Set<String> ANSWER_TYPES = Set.of("BUTTON", "IMAGE");
 
     private static final ObjectMapper MAPPER = new ObjectMapper();
 
@@ -73,7 +78,7 @@ public final class ActivityContent {
                     throw new IllegalArgumentException("Las respuestas de la actividad no son válidas.");
                 }
                 if (answerIds.contains(id)) {
-                    throw new IllegalArgumentException("Un botón no puede repetirse como respuesta.");
+                    throw new IllegalArgumentException("Una respuesta no puede repetirse.");
                 }
                 answerIds.add(id);
             }
@@ -106,7 +111,7 @@ public final class ActivityContent {
         return node;
     }
 
-    /** The stored correct button id, or null. */
+    /** The stored correct answer id (a button or an image), or null. */
     public static UUID correctButtonId(JsonNode stored) {
         JsonNode v = stored == null ? null : stored.get("correctButtonId");
         return v == null || !v.isTextual() ? null : UUID.fromString(v.asText());
@@ -117,7 +122,7 @@ public final class ActivityContent {
         return stored.path("explanation").asText("");
     }
 
-    /** The stored linked answer button ids, in order (empty when absent). */
+    /** The stored linked answer ids (buttons or images), in order (empty when absent). */
     public static List<UUID> answerIds(JsonNode stored) {
         List<UUID> out = new ArrayList<>();
         JsonNode arr = stored == null ? null : stored.get("answerIds");
@@ -131,15 +136,18 @@ public final class ActivityContent {
         return out;
     }
 
-    /** The linked answers that still exist as BUTTON blocks of {@code pageBlocks}, in answer order. */
+    /**
+     * The linked answers that still exist as answer blocks ({@link #ANSWER_TYPES}: BUTTON or IMAGE)
+     * of {@code pageBlocks}, in answer order.
+     */
     public static List<UUID> existingAnswers(JsonNode stored, Collection<PageBlock> pageBlocks) {
-        Set<UUID> buttons = new HashSet<>();
+        Set<UUID> answerBlocks = new HashSet<>();
         for (PageBlock b : pageBlocks) {
-            if ("BUTTON".equals(b.type())) {
-                buttons.add(b.id());
+            if (ANSWER_TYPES.contains(b.type())) {
+                answerBlocks.add(b.id());
             }
         }
-        return answerIds(stored).stream().filter(buttons::contains).toList();
+        return answerIds(stored).stream().filter(answerBlocks::contains).toList();
     }
 
     /**

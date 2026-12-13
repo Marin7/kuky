@@ -157,7 +157,10 @@ import {
 } from "./BlockDropZone";
 import { ButtonBlockEditor } from "./ButtonBlockEditor";
 import { ActivityProvider } from "@/components/lessons/ActivityContext";
-import type { PageButtonOption } from "./ActivityAnswersPicker";
+import {
+  AnswerOptionLabel,
+  type ActivityAnswerOption,
+} from "./ActivityAnswersPicker";
 import { GroupBlockCard } from "./GroupBlockCard";
 import { TextInputBlockEditor } from "./TextInputBlockEditor";
 import { ActivityBlockCard } from "./ActivityBlockCard";
@@ -312,12 +315,42 @@ export function PageContentEditor({
     0,
   );
 
-  /** Every button of the page (top level and inside groups): the pool an activity links from. */
-  const pageButtons: PageButtonOption[] = blocks.flatMap((b) =>
+  /** Every button of the page (top level and inside groups): the pool linked drag-and-drop items come from. */
+  const pageButtons: LinkableBlock[] = blocks.flatMap((b) =>
     (b.type === "GROUP" ? b.children : [b]).flatMap((c) =>
       c.type === "BUTTON"
         ? [{ id: c.id, label: c.content.label, activityId: c.activityId }]
         : [],
+    ),
+  );
+  /**
+   * Every button and image of the page (top level and inside groups), in reading order: the pool a
+   * choice activity links its answers from (specs 074, 088).
+   */
+  const pageAnswerOptions: ActivityAnswerOption[] = blocks.flatMap((b) =>
+    (b.type === "GROUP" ? b.children : [b]).flatMap(
+      (c): ActivityAnswerOption[] =>
+        c.type === "BUTTON"
+          ? [
+              {
+                id: c.id,
+                kind: "BUTTON",
+                label: c.content.label,
+                activityId: c.activityId,
+              },
+            ]
+          : c.type === "IMAGE"
+            ? [
+                {
+                  id: c.id,
+                  kind: "IMAGE",
+                  imageId: c.content.imageId,
+                  version: c.content.version,
+                  alt: c.content.alt,
+                  activityId: c.activityId,
+                },
+              ]
+            : [],
     ),
   );
   /** Every text box of the page (top level and inside groups): the pool linked drag-and-drop targets come from. */
@@ -1252,9 +1285,15 @@ export function PageContentEditor({
   };
 
   const renderActivity = (activity: AdminActivityBlock) => {
+    // Spec 088: answers are buttons or images, mixed, in answer order.
     const linked = activity.content.answerIds.flatMap((id) => {
       const b = blockById(id);
-      return b && b.type === "BUTTON" ? [b] : [];
+      return b && (b.type === "BUTTON" || b.type === "IMAGE") ? [b] : [];
+    });
+    const answerOptions = new Map(pageAnswerOptions.map((o) => [o.id, o]));
+    const linkedOptions = linked.flatMap((b) => {
+      const option = answerOptions.get(b.id);
+      return option ? [option] : [];
     });
     const hasCorrect = linked.some(
       (c) => c.id === activity.content.correctButtonId,
@@ -1271,7 +1310,7 @@ export function PageContentEditor({
             <ActivityDetailsEditor
               activityId={activity.id}
               initial={activity.content}
-              buttons={pageButtons}
+              options={pageAnswerOptions}
               saving={saving}
               error={saveError}
               onSave={saveActivityDetails}
@@ -1284,28 +1323,32 @@ export function PageContentEditor({
           complete ? (
             <ActivityProvider
               key={JSON.stringify(activity.content)}
-              check={(id, buttonId) =>
-                activityChecker(id, activity.content)(buttonId)
+              check={(id, answerId) =>
+                activityChecker(id, activity.content)(answerId)
               }
             >
               <ActivityBlockView
                 activityId={activity.id}
                 content={activity.content}
-                answers={linked.map((c) => ({ id: c.id, content: c.content }))}
+                answers={linked.map((c) =>
+                  c.type === "IMAGE"
+                    ? { id: c.id, kind: "IMAGE" as const, content: c.content }
+                    : { id: c.id, kind: "BUTTON" as const, content: c.content },
+                )}
               />
             </ActivityProvider>
           ) : undefined
         }
       >
-        {linked.map((b, i) => (
+        {linkedOptions.map((b, i) => (
           <p
             key={b.id}
             className="flex items-center gap-2 rounded-md border bg-card px-3 py-2 text-sm"
           >
-            <span className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+            <span className="shrink-0 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
               {t("pageBlocks.activityAnswer", { n: i + 1 })}
             </span>
-            <span className="truncate">{b.content.label}</span>
+            <AnswerOptionLabel option={b} />
             {activity.content.correctButtonId === b.id && (
               <span className="rounded bg-green-100 px-1.5 py-0.5 text-xs font-semibold text-green-800 dark:bg-green-950 dark:text-green-200">
                 {t("pageBlocks.activityCorrectTag")}

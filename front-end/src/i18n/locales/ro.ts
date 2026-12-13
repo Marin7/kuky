@@ -1671,12 +1671,13 @@ export const roDict = {
     activityFull: "O activitate nu poate avea mai mult de {{max}} răspunsuri.",
     activityLinkedTitle: "Răspunsuri legate ({{count}}/{{max}})",
     activityNoLinked:
-      "Încă nu sunt butoane legate. Alege cel puțin 2 dintre butoanele de mai jos.",
-    activityAvailableTitle: "Butoane disponibile în pagină",
+      "Încă nu sunt răspunsuri legate. Alege cel puțin 2 dintre butoanele sau imaginile de mai jos.",
+    activityAvailableTitle: "Butoane și imagini disponibile în pagină",
     activityNoAvailable:
-      "Nu mai sunt butoane nelegate. Creează butoane cu „Adaugă buton” și revino.",
+      "Nu mai sunt butoane sau imagini nelegate. Creează-le cu „Adaugă buton” sau „Adaugă imagine” și revino.",
     activityUnlink: "Dezleagă",
     activityLinkedBadge: "Răspuns al unei activități",
+    activityImageUntitled: "Imagine",
     activityCorrect: "Corect!",
     activityIncorrect: "Greșit, încearcă din nou.",
     activityChecking: "Se verifică…",

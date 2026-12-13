@@ -30,12 +30,12 @@ const IDLE: ActivityState = { status: { kind: "idle" }, failed: false };
 
 type Check = (
   activityId: string,
-  buttonId: string,
+  answerId: string,
 ) => Promise<ActivityAnswerResult>;
 
 interface ContextValue {
   states: Record<string, ActivityState>;
-  choose: (activityId: string, buttonId: string) => Promise<void>;
+  choose: (activityId: string, answerId: string) => Promise<void>;
 }
 
 const ActivityContext = createContext<ContextValue | null>(null);
@@ -55,7 +55,7 @@ export function ActivityProvider({
   const [states, setStates] = useState<Record<string, ActivityState>>({});
 
   const choose = useCallback(
-    async (activityId: string, buttonId: string) => {
+    async (activityId: string, answerId: string) => {
       const current = states[activityId] ?? IDLE;
       if (
         current.status.kind === "correct" ||
@@ -65,13 +65,13 @@ export function ActivityProvider({
       }
       const set = (next: ActivityState) =>
         setStates((all) => ({ ...all, [activityId]: next }));
-      set({ status: { kind: "checking", id: buttonId }, failed: false });
+      set({ status: { kind: "checking", id: answerId }, failed: false });
       try {
-        const result = await check(activityId, buttonId);
+        const result = await check(activityId, answerId);
         set({
           status: result.correct
-            ? { kind: "correct", id: buttonId, explanation: result.explanation }
-            : { kind: "wrong", id: buttonId },
+            ? { kind: "correct", id: answerId, explanation: result.explanation }
+            : { kind: "wrong", id: answerId },
           failed: false,
         });
       } catch (e) {
@@ -97,6 +97,6 @@ export function useActivity(activityId: string) {
   return {
     ...state,
     locked: state.status.kind === "correct" || state.status.kind === "checking",
-    choose: (buttonId: string) => ctx.choose(activityId, buttonId),
+    choose: (answerId: string) => ctx.choose(activityId, answerId),
   };
 }
