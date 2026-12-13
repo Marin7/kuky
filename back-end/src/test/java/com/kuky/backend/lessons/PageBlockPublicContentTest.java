@@ -85,6 +85,18 @@ class PageBlockPublicContentTest {
     }
 
     @Test
+    void findErrorsHidesMarksCorrectionsAndExplanationFromThePublic_butNotFromAdmins() throws Exception {
+        PageBlock b = block("FIND_ERRORS",
+                "{\"prompt\":\"Encuentra\",\"explanation\":\"ok\",\"items\":[]}");
+        JsonNode pub = b.publicContent();
+        assertEquals(M.readTree("{\"prompt\":\"Encuentra\"}"), pub);
+        assertFalse(pub.has("items"));
+        assertFalse(pub.has("explanation"));
+        assertTrue(b.viewContent().has("items"));
+        assertTrue(b.viewContent().has("explanation"));
+    }
+
+    @Test
     void matchingHidesPairsAndExplanationFromThePublic_butNotFromAdmins() throws Exception {
         PageBlock b = block("MATCHING",
                 "{\"prompt\":\"Une\",\"explanation\":\"ok\",\"leftIds\":[],\"rightIds\":[],\"pairs\":[]}");

@@ -261,6 +261,14 @@ class PageLayoutTest {
     }
 
     @Test
+    void findErrorsIsTopLevelOnly_butItsLinkedBlocksMayBeGrouped() {
+        assertDoesNotThrow(() -> PageLayout.validate(List.of(List.of(a, b)), Map.of(),
+                types(a, "FIND_ERRORS", b, "BUTTON")));
+        assertThrows(IllegalArgumentException.class, () -> PageLayout.validate(List.of(List.of(a)),
+                Map.of(a, List.of(List.of(b))), types(a, "GROUP", b, "FIND_ERRORS")));
+    }
+
+    @Test
     void classifyIsTopLevelOnly_butItsLinkedBlocksMayBeGrouped() {
         assertDoesNotThrow(() -> PageLayout.validate(List.of(List.of(a, b)), Map.of(),
                 types(a, "CLASSIFY", b, "GROUP")));

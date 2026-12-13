@@ -13,7 +13,7 @@ class TheoryBlocksTest {
 
     private static final List<String> ALL = List.of("TEXT", "IMAGE", "GROUP", "BUTTON", "TEXT_INPUT",
             "ACTIVITY", "FILL_ANSWER", "DRAG_DROP_LINKED", "MULTI_BLANK", "MATCHING", "FLIP_CARD", "SORT",
-            "CLASSIFY");
+            "CLASSIFY", "FIND_ERRORS");
 
     @Test
     void topLevelAllowsOnlyReadingBlocks() {

@@ -1627,6 +1627,55 @@ export const roDict = {
     classifyReturned: "{{item}} a revenit la locul său.",
     classifyReturnHint: "apasă pentru a-l pune înapoi la locul său",
     classifyHome: "Locul lui {{item}}: apasă pentru a-l pune înapoi aici",
+    addFindErrors: "Adaugă activitate de găsit greșelile",
+    deleteFindErrorsBody:
+      "Activitatea se șterge. Butoanele, textele și imaginile pe care le leagă rămân pe pagină ca blocuri obișnuite.",
+    findErrorsLabel:
+      "Găsește greșelile · {{count}}/{{max}} elemente · {{errors}} cu greșeală",
+    findErrorsPromptLabel: "Instrucțiune (opțional)",
+    findErrorsExplanationLabel: "Explicație (opțional)",
+    findErrorsItemsHelp:
+      "Leagă butoane, texte sau imagini de pe pagină și marchează care conțin o greșeală. Blocurile rămân unde sunt.",
+    findErrorsItemsTitle: "Elemente legate ({{count}}/{{max}})",
+    findErrorsNoItems: "Încă nu există elemente legate.",
+    findErrorsAvailable: "Blocuri de pe pagină pe care le poți lega",
+    findErrorsMarksTitle: "Care conțin o greșeală?",
+    findErrorsIsError: "Conține o greșeală",
+    findErrorsCorrectionPlaceholder: "Corectură (opțional)",
+    findErrorsCorrectionLabel: "Corectura pentru {{item}}",
+    findErrorsFull:
+      "O activitate de găsit greșelile acceptă cel mult {{max}} elemente.",
+    findErrorsHidden: "Elevii nu văd încă această activitate:",
+    findErrorsMissingItems: "leagă cel puțin {{min}} elemente",
+    findErrorsMissingError: "marchează cel puțin un element cu greșeală",
+    findErrorsMissingCorrect: "lasă cel puțin un element fără greșeală",
+    findErrorsReady: "Gata: elevii o văd pe pagină.",
+    findErrorsErrorTag: "greșeală",
+    findErrorsTry: "Încearcă activitatea",
+    findErrorsItemBadge: "Element al unei activități de găsit greșelile",
+    findErrorsCount_one: "Există {{count}} greșeală",
+    findErrorsCount_few: "Există {{count}} greșeli",
+    findErrorsCount_other: "Există {{count}} de greșeli",
+    findErrorsMarked: "marcate {{marked}} din {{total}}",
+    findErrorsHelp:
+      "Apasă pe un element pentru a-l marca drept greșeală; apasă din nou pentru a-l demarca.",
+    findErrorsCapped_one:
+      "Ai marcat deja {{count}} element. Demarchează unul pentru a marca altul.",
+    findErrorsCapped_few:
+      "Ai marcat deja {{count}} elemente. Demarchează unul pentru a marca altul.",
+    findErrorsCapped_other:
+      "Ai marcat deja {{count}} de elemente. Demarchează unul pentru a marca altul.",
+    findErrorsIncorrect_one:
+      "{{count}} din cele {{total}} marcaje ale tale nu este o greșeală. Încearcă din nou.",
+    findErrorsIncorrect_few:
+      "{{count}} din cele {{total}} marcaje ale tale nu sunt greșeli. Încearcă din nou.",
+    findErrorsIncorrect_other:
+      "{{count}} din cele {{total}} de marcaje ale tale nu sunt greșeli. Încearcă din nou.",
+    findErrorsRevealed: "Acestea sunt greșelile.",
+    findErrorsImage: "Imaginea {{n}}",
+    findErrorsMarkRight: "este o greșeală",
+    findErrorsMarkWrong: "nu este o greșeală",
+    findErrorsCorrection: "corectură: {{text}}",
     addMultiBlank: "Adaugă activitate cu spații goale",
     deleteMultiBlankTitle: "Ștergi această activitate?",
     multiBlankLabel: "Spații goale · {{count}}/{{max}} casete de text",

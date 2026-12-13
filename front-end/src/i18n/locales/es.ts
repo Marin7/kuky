@@ -1627,6 +1627,50 @@ export const esDict = {
     classifyReturned: "{{item}} ha vuelto a su sitio.",
     classifyReturnHint: "pulsa para devolverlo a su sitio",
     classifyHome: "Sitio de {{item}}: pulsa para devolverlo aquí",
+    addFindErrors: "Añadir actividad de encontrar errores",
+    deleteFindErrorsBody:
+      "Se elimina la actividad. Los botones, textos e imágenes que enlaza se quedan en la página como bloques normales.",
+    findErrorsLabel:
+      "Encontrar errores · {{count}}/{{max}} elementos · {{errors}} con error",
+    findErrorsPromptLabel: "Instrucción (opcional)",
+    findErrorsExplanationLabel: "Explicación (opcional)",
+    findErrorsItemsHelp:
+      "Enlaza botones, textos o imágenes de la página y marca cuáles tienen un error. Los bloques se quedan donde están.",
+    findErrorsItemsTitle: "Elementos enlazados ({{count}}/{{max}})",
+    findErrorsNoItems: "Todavía no hay elementos enlazados.",
+    findErrorsAvailable: "Bloques de la página que puedes enlazar",
+    findErrorsMarksTitle: "¿Cuáles tienen un error?",
+    findErrorsIsError: "Tiene un error",
+    findErrorsCorrectionPlaceholder: "Corrección (opcional)",
+    findErrorsCorrectionLabel: "Corrección de {{item}}",
+    findErrorsFull:
+      "Una actividad de encontrar errores admite como máximo {{max}} elementos.",
+    findErrorsHidden: "Los alumnos todavía no ven esta actividad:",
+    findErrorsMissingItems: "enlaza al menos {{min}} elementos",
+    findErrorsMissingError: "marca al menos un elemento con error",
+    findErrorsMissingCorrect: "deja al menos un elemento sin error",
+    findErrorsReady: "Lista: los alumnos la ven en la página.",
+    findErrorsErrorTag: "error",
+    findErrorsTry: "Probar la actividad",
+    findErrorsItemBadge: "Elemento de una actividad de encontrar errores",
+    findErrorsCount_one: "Hay {{count}} error",
+    findErrorsCount_other: "Hay {{count}} errores",
+    findErrorsMarked: "marcados {{marked}} de {{total}}",
+    findErrorsHelp:
+      "Pulsa un elemento para marcarlo como error; vuelve a pulsarlo para desmarcarlo.",
+    findErrorsCapped_one:
+      "Ya has marcado {{count}} elemento. Desmarca uno para marcar otro.",
+    findErrorsCapped_other:
+      "Ya has marcado {{count}} elementos. Desmarca uno para marcar otro.",
+    findErrorsIncorrect_one:
+      "{{count}} de tus {{total}} marcas no es un error. Inténtalo de nuevo.",
+    findErrorsIncorrect_other:
+      "{{count}} de tus {{total}} marcas no son errores. Inténtalo de nuevo.",
+    findErrorsRevealed: "Estos son los errores.",
+    findErrorsImage: "Imagen {{n}}",
+    findErrorsMarkRight: "es un error",
+    findErrorsMarkWrong: "no es un error",
+    findErrorsCorrection: "corrección: {{text}}",
     addMultiBlank: "Añadir actividad de huecos",
     deleteMultiBlankTitle: "¿Eliminar esta actividad?",
     multiBlankLabel: "Huecos · {{count}}/{{max}} cuadros de texto",

@@ -9,12 +9,12 @@ import java.util.UUID;
 
 /**
  * Which blocks of a page are linked to which activity, across both kinds (spec 074 ACTIVITY answers,
- * spec 075 DRAG_DROP_LINKED items and targets, spec 076 FILL_ANSWER input, MULTI_BLANK blanks, spec 077 MATCHING left/right items, spec 086 SORT items, spec 087 CLASSIFY category groups and items). A block belongs to at most one activity of any kind.
+ * spec 075 DRAG_DROP_LINKED items and targets, spec 076 FILL_ANSWER input, MULTI_BLANK blanks, spec 077 MATCHING left/right items, spec 086 SORT items, spec 087 CLASSIFY category groups and items, spec 089 FIND_ERRORS items). A block belongs to at most one activity of any kind.
  * Pure: derived on every request from the activities' content, never stored.
  */
 public final class BlockLinks {
 
-    public enum Role { ANSWER, ITEM, TARGET, INPUT, BLANK, LEFT, RIGHT, SORT, CATEGORY, CLASSIFY_ITEM }
+    public enum Role { ANSWER, ITEM, TARGET, INPUT, BLANK, LEFT, RIGHT, SORT, CATEGORY, CLASSIFY_ITEM, FIND_ITEM }
 
     public record Link(UUID activityId, Role role) {}
 
@@ -47,6 +47,10 @@ public final class BlockLinks {
             } else if ("SORT".equals(b.type())) {
                 for (UUID id : SortContent.existingItems(b.content(), pageBlocks)) {
                     map.putIfAbsent(id, new Link(b.id(), Role.SORT));
+                }
+            } else if ("FIND_ERRORS".equals(b.type())) {
+                for (UUID id : FindErrorsContent.existingItems(b.content(), pageBlocks)) {
+                    map.putIfAbsent(id, new Link(b.id(), Role.FIND_ITEM));
                 }
             } else if ("CLASSIFY".equals(b.type())) {
                 for (UUID id : ClassifyContent.existingCategories(b.content(), pageBlocks)) {

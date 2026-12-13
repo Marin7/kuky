@@ -31,6 +31,12 @@ import { ClassifyBlockView } from "./ClassifyBlockView";
 import { ClassifyCategoryFrame } from "./ClassifyCategoryFrame";
 import { ClassifyItem } from "./ClassifyItem";
 import { ClassifyProvider, useHasClassifyProvider } from "./ClassifyContext";
+import { FindErrorsBlockView } from "./FindErrorsBlockView";
+import { FindErrorsItem } from "./FindErrorsItem";
+import {
+  FindErrorsProvider,
+  useHasFindErrorsProvider,
+} from "./FindErrorsContext";
 import {
   MultiBlankProvider,
   useHasMultiBlankProvider,
@@ -176,6 +182,24 @@ export function BlockView({ block }: { block: PageBlock }) {
   const sorting = useHasSortProvider();
   // Classify items and category groups (spec 087) likewise.
   const classifying = useHasClassifyProvider();
+  // Find-the-errors items (spec 089) likewise.
+  const findingErrors = useHasFindErrorsProvider();
+  if (
+    findingErrors &&
+    (block.type === "TEXT" ||
+      block.type === "IMAGE" ||
+      block.type === "BUTTON") &&
+    block.activityId &&
+    block.activityRole === "FIND_ITEM"
+  ) {
+    return (
+      <FindErrorsItem
+        activityId={block.activityId}
+        blockId={block.id}
+        block={block}
+      />
+    );
+  }
   if (
     classifying &&
     (block.type === "TEXT" ||
@@ -333,6 +357,11 @@ export function BlockView({ block }: { block: PageBlock }) {
   if (block.type === "CLASSIFY") {
     return <ClassifyBlockView activityId={block.id} content={block.content} />;
   }
+  if (block.type === "FIND_ERRORS") {
+    return (
+      <FindErrorsBlockView activityId={block.id} content={block.content} />
+    );
+  }
   if (block.type === "DRAG_DROP_LINKED") {
     return (
       <LinkedDragDropBlockView activityId={block.id} content={block.content} />
@@ -427,20 +456,22 @@ export function BlockRenderer({
                   {/* Inside the drag-and-drop provider: sort items use its DndContext. */}
                   <SortProvider blocks={blocks}>
                     <ClassifyProvider blocks={blocks}>
-                      <div className="mt-4 space-y-4 border-t pt-4">
-                        {groupIntoRows(blocks).map((row) => (
-                          <div
-                            key={row[0].id}
-                            className={ROW_GRID_CLASSES[row.length]}
-                          >
-                            {row.map((block) => (
-                              <div key={block.id}>
-                                <BlockView block={block} />
-                              </div>
-                            ))}
-                          </div>
-                        ))}
-                      </div>
+                      <FindErrorsProvider blocks={blocks}>
+                        <div className="mt-4 space-y-4 border-t pt-4">
+                          {groupIntoRows(blocks).map((row) => (
+                            <div
+                              key={row[0].id}
+                              className={ROW_GRID_CLASSES[row.length]}
+                            >
+                              {row.map((block) => (
+                                <div key={block.id}>
+                                  <BlockView block={block} />
+                                </div>
+                              ))}
+                            </div>
+                          ))}
+                        </div>
+                      </FindErrorsProvider>
                     </ClassifyProvider>
                   </SortProvider>
                 </LinkedDragDropProvider>

@@ -5,6 +5,7 @@
 // group children are looked at as well; the public lesson already leaves out incomplete cards.
 // Spec 086: a sort activity gates it like the other activities (right or revealed).
 // Spec 087: so does a classify activity.
+// Spec 089: and a find-the-errors activity.
 import type { PageBlock } from "@/lib/pageBlocks";
 
 export const ACTIVITY_BLOCK_TYPES: ReadonlySet<PageBlock["type"]> = new Set([
@@ -14,6 +15,7 @@ export const ACTIVITY_BLOCK_TYPES: ReadonlySet<PageBlock["type"]> = new Set([
   "MATCHING",
   "SORT",
   "CLASSIFY",
+  "FIND_ERRORS",
   "DRAG_DROP_LINKED",
 ]);
 

@@ -32,7 +32,7 @@ final class PublicPageAssembler {
      *                     return them (each page's top-level blocks first, then the children of its groups)
      * @param adminContent false: public content only (answers never leave the server); true (draft preview):
      *                     full content, plus the derived lists the public view adds ({@code targetIds},
-     *                     {@code blankIds}, {@code leftIds}/{@code rightIds}, {@code slotIds}) so the activity views work
+     *                     {@code blankIds}, {@code leftIds}/{@code rightIds}, {@code slotIds}, {@code errorCount}/{@code itemIds}) so the activity views work
      *                     while checking locally
      */
     static Map<UUID, List<PageBlockResponse>> blocksByPage(List<PageBlock> all, boolean adminContent) {
@@ -103,6 +103,18 @@ final class PublicPageAssembler {
                         roleOf.putIfAbsent(shown.get(k), "SORT");
                     }
                     linkedPublic.put(b.id(), SortContent.publicView(b.content(), shown));
+                } else {
+                    hiddenActivities.add(b.id());
+                }
+            } else if ("FIND_ERRORS".equals(b.type())) {
+                // Spec 089: items stay in place, tagged; which ones are wrong never leaves (only the count).
+                List<PageBlock> samePage = samePage(all, b);
+                if (FindErrorsContent.isPlayable(b.content(), samePage)) {
+                    FindErrorsContent.existingItems(b.content(), samePage).forEach(i -> {
+                        activityOfButton.putIfAbsent(i, b.id());
+                        roleOf.putIfAbsent(i, "FIND_ITEM");
+                    });
+                    linkedPublic.put(b.id(), FindErrorsContent.publicView(b.content(), samePage));
                 } else {
                     hiddenActivities.add(b.id());
                 }

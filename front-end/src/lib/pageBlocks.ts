@@ -103,7 +103,8 @@ export type LinkRole =
   | "RIGHT"
   | "SORT"
   | "CATEGORY"
-  | "CLASSIFY_ITEM";
+  | "CLASSIFY_ITEM"
+  | "FIND_ITEM";
 
 export interface ButtonBlock {
   id: string;
@@ -640,7 +641,62 @@ export interface ClassifyBlock {
   content: ClassifyPublicContent;
 }
 
+// Find-the-errors blocks (spec 089): a top-level, childless activity that LINKS existing BUTTON, TEXT and IMAGE
+// blocks of the page as its items (`items`, teacher order), each marked wrong or correct, a wrong one with an
+// optional correction. The blocks stay where the teacher placed them; learners mark as many as there are errors.
+// The public lesson JSON carries `prompt`, `errorCount` and `itemIds` (the existing items in page reading order) —
+// never `items` or `explanation`; each item carries `activityId` + `activityRole: "FIND_ITEM"`. Items are judged
+// by block identity. The limits mirror the server's FindErrorsContent.java — keep identical.
+export const FIND_ERRORS_PROMPT_MAX_LENGTH = 300;
+export const FIND_ERRORS_EXPLANATION_MAX_LENGTH = 300;
+export const FIND_ERRORS_CORRECTION_MAX_LENGTH = 100;
+export const FIND_ERRORS_MIN_ITEMS = 2;
+export const FIND_ERRORS_MAX_ITEMS = 20;
+/** Wrong checks (in the current visit) before "Mostrar respuesta" appears. Page behaviour only. */
+export const FIND_ERRORS_WRONG_TRIES_TO_REVEAL = 3;
+/** The block types that can be items (the server's FindErrorsContent.ITEM_TYPES). */
+export const FIND_ERRORS_ITEM_TYPES = ["BUTTON", "TEXT", "IMAGE"] as const;
+
+export interface FindErrorsItemLink {
+  id: string;
+  /** True when the block is one of the errors. */
+  wrong: boolean;
+  /** Shown beside a wrong block once solved or revealed; "" = none (always "" for a correct block). */
+  correction: string;
+}
+
+export interface FindErrorsPublicContent {
+  prompt: string;
+  /** Public (and preview): how many of the items are errors — the number of marks a learner makes. */
+  errorCount?: number;
+  /** Public (and preview): the existing items in page reading order. */
+  itemIds?: string[];
+  /** Admin only — never present in public lesson data. */
+  items?: FindErrorsItemLink[];
+  /** Admin only — never present in public lesson data. */
+  explanation?: string;
+}
+
+export interface FindErrorsContent extends FindErrorsPublicContent {
+  items: FindErrorsItemLink[];
+  explanation: string;
+}
+
+export const DEFAULT_FIND_ERRORS: FindErrorsContent = {
+  prompt: "",
+  explanation: "",
+  items: [],
+};
+
+export interface FindErrorsBlock {
+  id: string;
+  type: "FIND_ERRORS";
+  row: number;
+  content: FindErrorsPublicContent;
+}
+
 export type PageBlock =
+  | FindErrorsBlock
   | SortBlock
   | ClassifyBlock
   | LeafBlock
@@ -686,7 +742,10 @@ export type AdminSortBlock = Omit<SortBlock, "content"> &
   AdminBlockFields & { content: SortContent };
 export type AdminClassifyBlock = Omit<ClassifyBlock, "content"> &
   AdminBlockFields & { content: ClassifyContent };
+export type AdminFindErrorsBlock = Omit<FindErrorsBlock, "content"> &
+  AdminBlockFields & { content: FindErrorsContent };
 export type AdminPageBlock =
+  | AdminFindErrorsBlock
   | AdminSortBlock
   | AdminClassifyBlock
   | AdminLeafBlock
@@ -1256,6 +1315,51 @@ export const checkSort = (blockId: string, order: string[]) =>
 
 export const revealSort = (blockId: string) =>
   apiCall<SortReveal>(`/lesson-page-blocks/${blockId}/reveal`, {
+    method: "POST",
+  });
+
+/** Appends a find-the-errors activity (an empty draft with nothing linked — visitors do not see it). */
+export const createFindErrorsBlock = (
+  pageId: string,
+  content: FindErrorsContent = DEFAULT_FIND_ERRORS,
+) =>
+  apiCall<AdminFindErrorsBlock>(`/admin/lesson-pages/${pageId}/blocks`, {
+    method: "POST",
+    body: JSON.stringify({ type: "FIND_ERRORS", content }),
+  });
+
+export const updateFindErrorsBlock = (id: string, content: FindErrorsContent) =>
+  apiCall<AdminFindErrorsBlock>(`/admin/lesson-page-blocks/${id}`, {
+    method: "PUT",
+    body: JSON.stringify({ content }),
+  });
+
+export interface FindErrorsResult {
+  correct: boolean;
+  /** Right/wrong per marked block, in the order they were sent — never about unmarked blocks. */
+  results: boolean[];
+  /** Present only when every mark is right and the teacher wrote one. */
+  explanation?: string;
+  /** Present only when every mark is right: error block id → correction (non-empty ones). */
+  corrections?: Record<string, string>;
+}
+
+export interface FindErrorsReveal {
+  /** The error blocks, in page reading order. */
+  errorIds: string[];
+  corrections?: Record<string, string>;
+  explanation?: string;
+}
+
+/** Asks the server whether the marked blocks are the errors (`selected`: as many as there are errors). */
+export const checkFindErrors = (blockId: string, selected: string[]) =>
+  apiCall<FindErrorsResult>(`/lesson-page-blocks/${blockId}/check`, {
+    method: "POST",
+    body: JSON.stringify({ selected }),
+  });
+
+export const revealFindErrors = (blockId: string) =>
+  apiCall<FindErrorsReveal>(`/lesson-page-blocks/${blockId}/reveal`, {
     method: "POST",
   });
 

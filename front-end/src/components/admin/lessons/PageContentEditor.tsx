@@ -28,6 +28,7 @@ import {
   ListChecks,
   Brackets,
   ArrowDownUp,
+  ScanSearch,
   Shapes,
   ArrowLeftRight,
   PenLine,
@@ -55,6 +56,11 @@ import {
   createSortBlock,
   updateSortBlock,
   createClassifyBlock,
+  createFindErrorsBlock,
+  updateFindErrorsBlock,
+  FIND_ERRORS_MAX_ITEMS,
+  type AdminFindErrorsBlock,
+  type FindErrorsContent,
   updateClassifyBlock,
   CLASSIFY_MAX_CATEGORIES,
   CLASSIFY_MAX_ITEMS,
@@ -181,6 +187,13 @@ import { sortMissing } from "@/lib/sortActivity";
 import { ClassifyBlockCard } from "./ClassifyBlockCard";
 import { ClassifyEditor } from "./ClassifyEditor";
 import { ClassifyPreview } from "./ClassifyPreview";
+import { FindErrorsBlockCard } from "./FindErrorsBlockCard";
+import { FindErrorsEditor } from "./FindErrorsEditor";
+import { FindErrorsPreview } from "./FindErrorsPreview";
+import {
+  existingFindErrorsItems,
+  findErrorsProblems,
+} from "@/lib/findErrorsActivity";
 import {
   classifyCategoryName,
   classifyProblems,
@@ -528,6 +541,9 @@ export function PageContentEditor({
   const addSort = () => addBlock(() => createSortBlock(pageId), true);
   /** Appends an empty classify activity (nothing linked yet) and opens it for editing. */
   const addClassify = () => addBlock(() => createClassifyBlock(pageId), true);
+  /** Appends an empty find-the-errors activity (nothing linked yet) and opens it for editing. */
+  const addFindErrors = () =>
+    addBlock(() => createFindErrorsBlock(pageId), true);
 
   const addGroup = () => addBlock(() => createGroupBlock(pageId), false);
 
@@ -655,6 +671,26 @@ export function PageContentEditor({
     }
   };
 
+  const saveFindErrors = async (value: FindErrorsContent) => {
+    if (!editing || editing === NEW) return;
+    setSaving(true);
+    setSaveError(null);
+    try {
+      await updateFindErrorsBlock(editing, value);
+      await load();
+      stopEditing();
+    } catch (e) {
+      const err = e as ApiError | undefined;
+      setSaveError(
+        err?.error === "ACTIVITY_FULL"
+          ? t("pageBlocks.findErrorsFull", { max: FIND_ERRORS_MAX_ITEMS })
+          : errorMessage(e, t("pageBlocks.saveError")),
+      );
+    } finally {
+      setSaving(false);
+    }
+  };
+
   const saveClassify = async (value: ClassifyContent) => {
     if (!editing || editing === NEW) return;
     setSaving(true);
@@ -750,6 +786,7 @@ export function PageContentEditor({
             b.type === "MATCHING" ||
             b.type === "SORT" ||
             b.type === "CLASSIFY" ||
+            b.type === "FIND_ERRORS" ||
             b.type === "DRAG_DROP_LINKED",
         )
         .map((b) => b.id),
@@ -884,6 +921,7 @@ export function PageContentEditor({
         a.type !== "MATCHING" &&
         a.type !== "SORT" &&
         a.type !== "CLASSIFY" &&
+        a.type !== "FIND_ERRORS" &&
         a.type !== "MULTI_BLANK")
     )
       return "";
@@ -900,6 +938,17 @@ export function PageContentEditor({
     return a?.type === "CLASSIFY"
       ? a.content.categoryIds.indexOf(groupId) + 1
       : 0;
+  };
+
+  /** The badge of a find-the-errors item (spec 089), noting when it is one of the errors. */
+  const findErrorsBadge = (activityId: string, blockId: string): string => {
+    const a = blocks.find((b) => b.id === activityId);
+    const wrong =
+      a?.type === "FIND_ERRORS" &&
+      a.content.items.some((i) => i.id === blockId && i.wrong);
+    return wrong
+      ? `${t("pageBlocks.findErrorsItemBadge")} · ${t("pageBlocks.findErrorsErrorTag")}`
+      : t("pageBlocks.findErrorsItemBadge");
   };
 
   /** A sort item's 1-based place in its activity's correct order (spec 086). */
@@ -931,25 +980,27 @@ export function PageContentEditor({
           {block.activityId && (
             <p className="mb-2 flex flex-wrap items-center gap-1 text-xs">
               <span className="rounded bg-blue-100 px-1.5 py-0.5 font-semibold text-blue-800 dark:bg-blue-950 dark:text-blue-200">
-                {block.activityRole === "CLASSIFY_ITEM"
-                  ? t("pageBlocks.classifyItemBadge")
-                  : block.activityRole === "SORT"
-                    ? t("pageBlocks.sortBadge", {
-                        n: sortPositionOf(block.activityId, block.id),
-                      })
-                    : block.activityRole === "LEFT"
-                      ? t("pageBlocks.matchingLeftBadge")
-                      : block.activityRole === "RIGHT"
-                        ? t("pageBlocks.matchingRightBadge")
-                        : block.activityRole === "ITEM"
-                          ? t("pageBlocks.linkedDragDropItemBadge")
-                          : block.activityRole === "INPUT"
-                            ? t("pageBlocks.fillAnswerInputBadge")
-                            : block.activityRole === "BLANK"
-                              ? t("pageBlocks.multiBlankBlankBadge")
-                              : block.activityRole === "TARGET"
-                                ? t("pageBlocks.linkedDragDropTargetBadge")
-                                : t("pageBlocks.activityLinkedBadge")}
+                {block.activityRole === "FIND_ITEM"
+                  ? findErrorsBadge(block.activityId, block.id)
+                  : block.activityRole === "CLASSIFY_ITEM"
+                    ? t("pageBlocks.classifyItemBadge")
+                    : block.activityRole === "SORT"
+                      ? t("pageBlocks.sortBadge", {
+                          n: sortPositionOf(block.activityId, block.id),
+                        })
+                      : block.activityRole === "LEFT"
+                        ? t("pageBlocks.matchingLeftBadge")
+                        : block.activityRole === "RIGHT"
+                          ? t("pageBlocks.matchingRightBadge")
+                          : block.activityRole === "ITEM"
+                            ? t("pageBlocks.linkedDragDropItemBadge")
+                            : block.activityRole === "INPUT"
+                              ? t("pageBlocks.fillAnswerInputBadge")
+                              : block.activityRole === "BLANK"
+                                ? t("pageBlocks.multiBlankBlankBadge")
+                                : block.activityRole === "TARGET"
+                                  ? t("pageBlocks.linkedDragDropTargetBadge")
+                                  : t("pageBlocks.activityLinkedBadge")}
               </span>
               <span className="text-muted-foreground">
                 {activityName(block.activityId)}
@@ -1058,6 +1109,7 @@ export function PageContentEditor({
       block.type === "MATCHING" ||
       block.type === "SORT" ||
       block.type === "CLASSIFY" ||
+      block.type === "FIND_ERRORS" ||
       block.type === "DRAG_DROP_LINKED"
         ? []
         : [
@@ -1565,6 +1617,56 @@ export function PageContentEditor({
       : [],
   );
 
+  const renderFindErrors = (block: AdminFindErrorsBlock) => {
+    const byId = new Map(pageItemBlocks.map((b) => [b.id, b] as const));
+    const pageBlocks = blocks as AnyPageBlock[];
+    const problems = findErrorsProblems(block.content.items, pageBlocks);
+    const linked = new Map(block.content.items.map((i) => [i.id, i]));
+    const existing = block.content.items.filter((i) => byId.has(i.id));
+    const readingOrder = existingFindErrorsItems(
+      block.content.items,
+      pageBlocks,
+    );
+    return (
+      <FindErrorsBlockCard
+        prompt={block.content.prompt}
+        explanation={block.content.explanation}
+        items={existing.map((i) => ({
+          label: itemLabel(byId.get(i.id)!),
+          wrong: i.wrong,
+          correction: i.correction,
+        }))}
+        problems={problems}
+        details={
+          editing === block.id ? (
+            <FindErrorsEditor
+              activityId={block.id}
+              initial={block.content}
+              options={pageItemOptions}
+              saving={saving}
+              error={saveError}
+              onSave={saveFindErrors}
+              onCancel={cancelEditing}
+              onDirtyChange={handleDirty}
+            />
+          ) : undefined
+        }
+        preview={
+          problems.length === 0 ? (
+            <FindErrorsPreview
+              key={JSON.stringify(block.content)}
+              activityId={block.id}
+              content={block.content}
+              items={readingOrder
+                .filter((id) => linked.has(id))
+                .map((id) => byId.get(id) as AnyPageBlock)}
+            />
+          ) : undefined
+        }
+      />
+    );
+  };
+
   const renderClassify = (block: AdminClassifyBlock) => {
     const placed = flattenBlocks(blocks as AnyPageBlock[]);
     const byId = new Map(pageItemBlocks.map((b) => [b.id, b] as const));
@@ -1785,6 +1887,14 @@ export function PageContentEditor({
               </Button>
               <Button
                 variant="outline"
+                onClick={() => void addFindErrors()}
+                disabled={busy || atLimit}
+              >
+                <ScanSearch className="mr-2 h-4 w-4" />
+                {t("pageBlocks.addFindErrors")}
+              </Button>
+              <Button
+                variant="outline"
                 onClick={() => void addLinkedDragDrop()}
                 disabled={busy || atLimit}
               >
@@ -1893,9 +2003,11 @@ export function PageContentEditor({
                                     ? renderSort(block)
                                     : block.type === "CLASSIFY"
                                       ? renderClassify(block)
-                                      : block.type === "DRAG_DROP_LINKED"
-                                        ? renderLinkedDragDrop(block)
-                                        : renderLeafBody(block)}
+                                      : block.type === "FIND_ERRORS"
+                                        ? renderFindErrors(block)
+                                        : block.type === "DRAG_DROP_LINKED"
+                                          ? renderLinkedDragDrop(block)
+                                          : renderLeafBody(block)}
                       </div>
                     ))}
                   </div>
@@ -1959,7 +2071,8 @@ export function PageContentEditor({
                       : toDelete?.type === "MULTI_BLANK" ||
                           toDelete?.type === "MATCHING" ||
                           toDelete?.type === "SORT" ||
-                          toDelete?.type === "CLASSIFY"
+                          toDelete?.type === "CLASSIFY" ||
+                          toDelete?.type === "FIND_ERRORS"
                         ? t("pageBlocks.deleteMultiBlankTitle")
                         : toDelete?.type === "DRAG_DROP_LINKED"
                           ? t("pageBlocks.deleteLinkedDragDropTitle")
@@ -1976,11 +2089,13 @@ export function PageContentEditor({
                       ? t("pageBlocks.deleteMatchingBody")
                       : toDelete?.type === "SORT"
                         ? t("pageBlocks.deleteSortBody")
-                        : toDelete?.type === "CLASSIFY"
-                          ? t("pageBlocks.deleteClassifyBody")
-                          : toDelete?.type === "DRAG_DROP_LINKED"
-                            ? t("pageBlocks.deleteLinkedDragDropBody")
-                            : t("pageBlocks.deleteBody")}
+                        : toDelete?.type === "FIND_ERRORS"
+                          ? t("pageBlocks.deleteFindErrorsBody")
+                          : toDelete?.type === "CLASSIFY"
+                            ? t("pageBlocks.deleteClassifyBody")
+                            : toDelete?.type === "DRAG_DROP_LINKED"
+                              ? t("pageBlocks.deleteLinkedDragDropBody")
+                              : t("pageBlocks.deleteBody")}
               </AlertDialogDescription>
             </AlertDialogHeader>
             <AlertDialogFooter>

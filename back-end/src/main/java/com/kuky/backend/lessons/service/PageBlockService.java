@@ -55,6 +55,7 @@ public class PageBlockService {
     static final String TYPE_MATCHING = "MATCHING";
     static final String TYPE_SORT = "SORT";
     static final String TYPE_CLASSIFY = "CLASSIFY";
+    static final String TYPE_FIND_ERRORS = "FIND_ERRORS";
     static final String TYPE_GROUP = "GROUP";
     static final String TYPE_FLIP_CARD = "FLIP_CARD";
     static final int MAX_GROUP_CHILDREN = PageLayout.MAX_GROUP_CHILDREN;
@@ -93,10 +94,14 @@ public class PageBlockService {
     @Transactional(readOnly = true)
     public CheckAnswerResponse check(UUID activityId, UUID answerId, UUID buttonId, String answer,
                                       List<String> placements, List<String> typedAnswers,
-                                      List<String> pairs, List<String> order, List<String> assignments) {
+                                      List<String> pairs, List<String> order, List<String> assignments,
+                                      List<String> selected) {
         PageBlock activity = blocks.findById(activityId, BlockSet.PUBLISHED).orElseThrow(PageBlockNotFoundException::new);
         if (TYPE_SORT.equals(activity.type())) {
             return checkSort(activity, order);
+        }
+        if (TYPE_FIND_ERRORS.equals(activity.type())) {
+            return checkFindErrors(activity, selected);
         }
         if (TYPE_CLASSIFY.equals(activity.type())) {
             return checkClassify(activity, assignments);
@@ -212,6 +217,31 @@ public class PageBlockService {
         return new CheckAnswerResponse(true, explanation.isEmpty() ? null : explanation, results);
     }
 
+    /**
+     * A find-the-errors activity (spec 089): right/wrong per marked block only (unmarked errors are never
+     * revealed); right when every mark is an error, then with the explanation and the corrections.
+     */
+    private CheckAnswerResponse checkFindErrors(PageBlock block, List<String> selected) {
+        List<PageBlock> page = blocks.findByPage(block.lessonPageId(), BlockSet.PUBLISHED);
+        if (!FindErrorsContent.isPlayable(block.content(), page)) {
+            throw new PageBlockNotFoundException();
+        }
+        boolean[] right = FindErrorsContent.check(block.content(), page, selected);
+        List<Boolean> results = new ArrayList<>();
+        boolean all = true;
+        for (boolean b : right) {
+            results.add(b);
+            all &= b;
+        }
+        if (!all) {
+            return new CheckAnswerResponse(false, null, results);
+        }
+        String explanation = FindErrorsContent.explanation(block.content());
+        Map<String, String> corrections = FindErrorsContent.corrections(block.content(), page);
+        return new CheckAnswerResponse(true, explanation.isEmpty() ? null : explanation, results,
+                corrections.isEmpty() ? null : corrections);
+    }
+
     /** A sort activity (spec 086): per-position results; right when every position is. */
     private CheckAnswerResponse checkSort(PageBlock block, List<String> order) {
         List<PageBlock> page = blocks.findByPage(block.lessonPageId(), BlockSet.PUBLISHED);
@@ -267,6 +297,17 @@ public class PageBlockService {
             String explanation = SortContent.explanation(block.content());
             return new RevealAnswerResponse(null, explanation.isEmpty() ? null : explanation, null,
                     SortContent.revealOrder(block.content(), page));
+        }
+        if (TYPE_FIND_ERRORS.equals(block.type())) {
+            List<PageBlock> page = blocks.findByPage(block.lessonPageId(), BlockSet.PUBLISHED);
+            if (!FindErrorsContent.isPlayable(block.content(), page)) {
+                throw new PageBlockNotFoundException();
+            }
+            String explanation = FindErrorsContent.explanation(block.content());
+            Map<String, String> corrections = FindErrorsContent.corrections(block.content(), page);
+            return new RevealAnswerResponse(null, explanation.isEmpty() ? null : explanation, null, null, null,
+                    FindErrorsContent.errorIds(block.content(), page).stream().map(UUID::toString).toList(),
+                    corrections.isEmpty() ? null : corrections);
         }
         if (TYPE_CLASSIFY.equals(block.type())) {
             List<PageBlock> page = blocks.findByPage(block.lessonPageId(), BlockSet.PUBLISHED);
@@ -335,6 +376,12 @@ public class PageBlockService {
         if (TYPE_CLASSIFY.equals(type)) {
             if (parentId != null) {
                 throw new IllegalArgumentException("Una actividad de clasificar solo puede estar en la página, no dentro de un grupo.");
+            }
+            requireLinks(pageId, null, type, normalized);
+        }
+        if (TYPE_FIND_ERRORS.equals(type)) {
+            if (parentId != null) {
+                throw new IllegalArgumentException("Una actividad de encontrar errores solo puede estar en la página, no dentro de un grupo.");
             }
             requireLinks(pageId, null, type, normalized);
         }
@@ -430,7 +477,8 @@ public class PageBlockService {
                 || TYPE_MULTI_BLANK.equals(block.type())
                 || TYPE_MATCHING.equals(block.type())
                 || TYPE_SORT.equals(block.type())
-                || TYPE_CLASSIFY.equals(block.type())) {
+                || TYPE_CLASSIFY.equals(block.type())
+                || TYPE_FIND_ERRORS.equals(block.type())) {
             requireLinks(block.lessonPageId(), id, block.type(), normalized);
         }
         blocks.updateContent(id, normalized);
@@ -574,6 +622,10 @@ public class PageBlockService {
             requireItemLinks(page, byId, selfId, SortContent.itemIds(normalized));
             return;
         }
+        if (TYPE_FIND_ERRORS.equals(type)) {
+            requireItemLinks(page, byId, selfId, FindErrorsContent.itemIds(normalized));
+            return;
+        }
         if (TYPE_CLASSIFY.equals(type)) {
             // Spec 087: categories are GROUPs of this page, items BUTTON/TEXT/IMAGE; none linked elsewhere.
             List<UUID> categories = ClassifyContent.categoryIds(normalized);
@@ -643,6 +695,7 @@ public class PageBlockService {
         return TYPE_ACTIVITY.equals(other.type()) ? ActivityContent.answerIds(other.content())
                 : TYPE_MULTI_BLANK.equals(other.type()) ? MultiBlankContent.inputIds(other.content())
                 : TYPE_SORT.equals(other.type()) ? SortContent.itemIds(other.content())
+                : TYPE_FIND_ERRORS.equals(other.type()) ? FindErrorsContent.itemIds(other.content())
                 : TYPE_CLASSIFY.equals(other.type())
                         ? concat(ClassifyContent.categoryIds(other.content()), ClassifyContent.itemIds(other.content()))
                 : TYPE_MATCHING.equals(other.type())
@@ -722,6 +775,12 @@ public class PageBlockService {
             if (TYPE_SORT.equals(b.type())) {
                 if (SortContent.itemIds(b.content()).stream().anyMatch(removed::contains)) {
                     blocks.updateContent(b.id(), SortContent.without(b.content(), removed));
+                }
+                continue;
+            }
+            if (TYPE_FIND_ERRORS.equals(b.type())) {
+                if (FindErrorsContent.itemIds(b.content()).stream().anyMatch(removed::contains)) {
+                    blocks.updateContent(b.id(), FindErrorsContent.without(b.content(), removed));
                 }
                 continue;
             }
@@ -883,6 +942,9 @@ public class PageBlockService {
         }
         if (TYPE_SORT.equals(type)) {
             return SortContent.normalize(content);
+        }
+        if (TYPE_FIND_ERRORS.equals(type)) {
+            return FindErrorsContent.normalize(content);
         }
         if (TYPE_CLASSIFY.equals(type)) {
             return ClassifyContent.normalize(content);
