@@ -1,0 +1,26 @@
+{
+  "format": "kuky-activity",
+  "version": 1,
+  "kind": "CLASSIFY",
+  "prompt": "Clasifica las palabras según su género.",
+  "explanation": "Atención: «el día» es masculino aunque termine en -a.",
+  "blocks": [
+    {"id": "masc", "type": "GROUP", "title": "Masculino"},
+    {"id": "fem", "type": "GROUP", "title": "Femenino"},
+    {"id": "w1", "type": "BUTTON", "label": "libro"},
+    {"id": "w2", "type": "BUTTON", "label": "mesa"},
+    {"id": "w3", "type": "BUTTON", "label": "día"},
+    {"id": "w4", "type": "BUTTON", "label": "mano"},
+    {"id": "w5", "type": "BUTTON", "label": "coche"},
+    {"id": "w6", "type": "BUTTON", "label": "ciudad"}
+  ],
+  "categories": ["masc", "fem"],
+  "items": [
+    {"block": "w1", "category": "masc"},
+    {"block": "w2", "category": "fem"},
+    {"block": "w3", "category": "masc"},
+    {"block": "w4", "category": "fem"},
+    {"block": "w5", "category": "masc"},
+    {"block": "w6", "category": "fem"}
+  ]
+}

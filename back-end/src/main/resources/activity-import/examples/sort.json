@@ -1,0 +1,15 @@
+{
+  "format": "kuky-activity",
+  "version": 1,
+  "kind": "SORT",
+  "prompt": "Ordena los días de la semana.",
+  "explanation": "La semana empieza el lunes.",
+  "blocks": [
+    {"id": "d1", "type": "BUTTON", "label": "lunes"},
+    {"id": "d2", "type": "BUTTON", "label": "martes"},
+    {"id": "d3", "type": "BUTTON", "label": "miércoles"},
+    {"id": "d4", "type": "BUTTON", "label": "jueves"},
+    {"id": "d5", "type": "BUTTON", "label": "viernes"}
+  ],
+  "order": ["d1", "d2", "d3", "d4", "d5"]
+}

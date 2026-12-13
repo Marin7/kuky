@@ -1,0 +1,19 @@
+{
+  "format": "kuky-activity",
+  "version": 1,
+  "kind": "FIND_ERRORS",
+  "prompt": "Encuentra los 2 errores de la frase.",
+  "explanation": "Con «yo» el verbo va en primera persona, y «años» va en plural.",
+  "blocks": [
+    {"id": "w1", "type": "BUTTON", "label": "Yo"},
+    {"id": "w2", "type": "BUTTON", "label": "tiene"},
+    {"id": "w3", "type": "BUTTON", "label": "veinte"},
+    {"id": "w4", "type": "BUTTON", "label": "año"}
+  ],
+  "items": [
+    {"block": "w1", "wrong": false},
+    {"block": "w2", "wrong": true, "correction": "tengo"},
+    {"block": "w3", "wrong": false},
+    {"block": "w4", "wrong": true, "correction": "años"}
+  ]
+}

@@ -90,6 +90,19 @@ public class GlobalExceptionHandler {
                 .body(Map.of("error", "VALIDATION_ERROR", "message", ex.getMessage()));
     }
 
+    /**
+     * Spec 090: an activity import document with problems — the house shape plus every problem found,
+     * each with its location in the document.
+     */
+    @ExceptionHandler(com.kuky.backend.lessons.exception.ActivityImportInvalidException.class)
+    public ResponseEntity<Map<String, Object>> handleActivityImportInvalid(
+            com.kuky.backend.lessons.exception.ActivityImportInvalidException ex) {
+        return ResponseEntity.unprocessableEntity().body(Map.of(
+                "error", "ACTIVITY_IMPORT_INVALID",
+                "message", ex.getMessage(),
+                "problems", ex.getProblems()));
+    }
+
     /** All exam-zone errors carry their own status and code (specs/058-exam-registration). */
     @ExceptionHandler(com.kuky.backend.exams.exception.ExamException.class)
     public ResponseEntity<Map<String, String>> handleExam(com.kuky.backend.exams.exception.ExamException ex) {

@@ -1,0 +1,20 @@
+{
+  "format": "kuky-activity",
+  "version": 1,
+  "kind": "DRAG_DROP",
+  "prompt": "Arrastra el artículo correcto a cada palabra.",
+  "blocks": [
+    {"id": "el", "type": "BUTTON", "label": "el"},
+    {"id": "la", "type": "BUTTON", "label": "la"},
+    {"id": "los", "type": "BUTTON", "label": "los"},
+    {"id": "casa", "type": "TEXT_INPUT", "label": "___ casa"},
+    {"id": "libro", "type": "TEXT_INPUT", "label": "___ libro"},
+    {"id": "perros", "type": "TEXT_INPUT", "label": "___ perros"}
+  ],
+  "items": ["el", "la", "los"],
+  "targets": [
+    {"input": "casa", "accepts": ["la"]},
+    {"input": "libro", "accepts": ["el"]},
+    {"input": "perros", "accepts": ["los"]}
+  ]
+}

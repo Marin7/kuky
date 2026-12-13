@@ -19,6 +19,7 @@ import {
   ArrowUp,
   ArrowUpFromLine,
   ArrowUpToLine,
+  ClipboardPaste,
   CornerRightDown,
   CornerRightUp,
   Group,
@@ -162,6 +163,7 @@ import {
   type DropTarget,
 } from "./BlockDropZone";
 import { ButtonBlockEditor } from "./ButtonBlockEditor";
+import { ActivityImportDialog } from "./ActivityImportDialog";
 import { ActivityProvider } from "@/components/lessons/ActivityContext";
 import {
   AnswerOptionLabel,
@@ -280,6 +282,8 @@ export function PageContentEditor({
   const [dragId, setDragId] = useState<string | null>(null);
   /** True while an arrangement save is in flight. */
   const [layoutSaving, setLayoutSaving] = useState(false);
+  /** True while the "Importar actividad" dialog (spec 090) is open. */
+  const [importOpen, setImportOpen] = useState(false);
   const sensors = useSensors(
     // A few pixels of travel before a drag starts, so a stray click never moves anything.
     useSensor(PointerSensor, { activationConstraint: { distance: 6 } }),
@@ -1901,6 +1905,14 @@ export function PageContentEditor({
                 <Link2 className="mr-2 h-4 w-4" />
                 {t("pageBlocks.addLinkedDragDrop")}
               </Button>
+              <Button
+                variant="outline"
+                onClick={() => setImportOpen(true)}
+                disabled={busy || layoutSaving || atLimit}
+              >
+                <ClipboardPaste className="mr-2 h-4 w-4" />
+                {t("activityImport.open")}
+              </Button>
             </>
           )}
           <Button
@@ -2048,6 +2060,16 @@ export function PageContentEditor({
             {t("pageBlocks.layoutSaving")}
           </p>
         )}
+
+        <ActivityImportDialog
+          pageId={pageId}
+          open={importOpen}
+          onOpenChange={setImportOpen}
+          onImported={(list) => {
+            setBlocks(list);
+            contentSaved.current?.();
+          }}
+        />
 
         <ImageLibraryDialog
           open={libraryOpen}

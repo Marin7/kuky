@@ -1,0 +1,12 @@
+{
+  "format": "kuky-activity",
+  "version": 1,
+  "kind": "FILL_ANSWER",
+  "prompt": "Escribe el plural de «el lápiz».",
+  "explanation": "Las palabras que terminan en -z forman el plural en -ces.",
+  "blocks": [
+    {"id": "box", "type": "TEXT_INPUT", "label": "Plural"}
+  ],
+  "input": "box",
+  "accepted": ["los lápices", "lápices"]
+}

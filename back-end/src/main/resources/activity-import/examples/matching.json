@@ -1,0 +1,20 @@
+{
+  "format": "kuky-activity",
+  "version": 1,
+  "kind": "MATCHING",
+  "prompt": "Une cada verbo con su traducción.",
+  "blocks": [
+    {"id": "l1", "type": "BUTTON", "label": "comer"},
+    {"id": "l2", "type": "BUTTON", "label": "beber"},
+    {"id": "l3", "type": "BUTTON", "label": "dormir"},
+    {"id": "l4", "type": "BUTTON", "label": "hablar"},
+    {"id": "r1", "type": "BUTTON", "label": "a mânca", "color": "blue"},
+    {"id": "r2", "type": "BUTTON", "label": "a bea", "color": "blue"},
+    {"id": "r3", "type": "BUTTON", "label": "a dormi", "color": "blue"},
+    {"id": "r4", "type": "BUTTON", "label": "a vorbi", "color": "blue"},
+    {"id": "r5", "type": "BUTTON", "label": "a scrie", "color": "blue"}
+  ],
+  "left": ["l1", "l2", "l3", "l4"],
+  "right": ["r1", "r2", "r3", "r4", "r5"],
+  "pairs": [["l1", "r1"], ["l2", "r2"], ["l3", "r3"], ["l4", "r4"]]
+}
