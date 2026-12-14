@@ -48,6 +48,8 @@ import com.kuky.backend.lessons.exception.PageBlockNotFoundException;
 import com.kuky.backend.games.exception.DuplicateGuessWordException;
 import com.kuky.backend.games.exception.GuessWordChangedException;
 import com.kuky.backend.games.exception.GuessWordNotFoundException;
+import com.kuky.backend.games.exception.LetterWheelChangedException;
+import com.kuky.backend.games.exception.LetterWheelNotFoundException;
 import com.kuky.backend.units.exception.DuplicateUnitTitleException;
 import com.kuky.backend.units.exception.UnitHasLessonsException;
 import com.kuky.backend.units.exception.UnitNotFoundException;
@@ -353,6 +355,18 @@ public class GlobalExceptionHandler {
     public ResponseEntity<Map<String, String>> handleGuessWordChanged(GuessWordChangedException ex) {
         return ResponseEntity.status(HttpStatus.CONFLICT)
                 .body(Map.of("error", "GUESS_WORD_CHANGED", "message", ex.getMessage()));
+    }
+
+    @ExceptionHandler(LetterWheelNotFoundException.class)
+    public ResponseEntity<Map<String, String>> handleLetterWheelNotFound(LetterWheelNotFoundException ex) {
+        return ResponseEntity.status(HttpStatus.NOT_FOUND)
+                .body(Map.of("error", "LETTER_WHEEL_NOT_FOUND", "message", ex.getMessage()));
+    }
+
+    @ExceptionHandler(LetterWheelChangedException.class)
+    public ResponseEntity<Map<String, String>> handleLetterWheelChanged(LetterWheelChangedException ex) {
+        return ResponseEntity.status(HttpStatus.CONFLICT)
+                .body(Map.of("error", "LETTER_WHEEL_CHANGED", "message", ex.getMessage()));
     }
 
     @ExceptionHandler(UnitNotFoundException.class)

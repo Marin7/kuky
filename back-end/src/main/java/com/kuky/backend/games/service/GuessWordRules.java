@@ -29,8 +29,7 @@ public final class GuessWordRules {
     public static final int ANSWER_MAX = 60;
     public static final int MAX_MOVES = 60;
     /** The 27 letters of the Spanish alphabet, as shown on the keyboard. */
-    public static final String ALPHABET = "ABCDEFGHIJKLMNÑOPQRSTUVWXYZ";
-    private static final String ACCENTED = "ÁÉÍÓÚÜ";
+    public static final String ALPHABET = GameText.ALPHABET;
 
     private GuessWordRules() {
     }
@@ -75,61 +74,27 @@ public final class GuessWordRules {
                              LastMove lastMove) {
     }
 
-    // ---- Characters -------------------------------------------------------------------------
-
-    /** Upper-case letter of the word alphabet: A–Z, Ñ, or an accented vowel Á É Í Ó Ú Ü. */
-    static boolean isWordLetter(char upper) {
-        return ALPHABET.indexOf(upper) >= 0 || ACCENTED.indexOf(upper) >= 0;
-    }
+    // ---- Characters (shared with the other games: GameText) ----------------------------------
 
     private static boolean isSeparator(char c) {
-        return c == ' ' || c == '-';
+        return GameText.isSeparator(c);
     }
 
     /** Accented vowels to their base letter; everything else (Ñ included) unchanged. */
     public static char fold(char c) {
-        return switch (c) {
-            case 'Á' -> 'A';
-            case 'É' -> 'E';
-            case 'Í' -> 'I';
-            case 'Ó' -> 'O';
-            case 'Ú', 'Ü' -> 'U';
-            default -> c;
-        };
+        return GameText.fold(c);
     }
 
     static String fold(String s) {
-        StringBuilder sb = new StringBuilder(s.length());
-        for (char c : s.toCharArray()) sb.append(fold(c));
-        return sb.toString();
+        return GameText.fold(s);
     }
 
     private static String collapse(String raw) {
-        return raw.strip().replaceAll("\\s+", " ");
-    }
-
-    /** Distinct characters (as typed) that may not appear in a word or answer. */
-    private static Set<Character> badChars(String s) {
-        Set<Character> bad = new LinkedHashSet<>();
-        for (char c : s.toCharArray()) {
-            if (!isSeparator(c) && !isWordLetter(Character.toUpperCase(c))) bad.add(c);
-        }
-        return bad;
-    }
-
-    private static String describe(Set<Character> bad) {
-        StringBuilder sb = new StringBuilder();
-        for (char c : bad) {
-            if (!sb.isEmpty()) sb.append(' ');
-            sb.append(c);
-        }
-        return sb.toString();
+        return GameText.collapse(raw);
     }
 
     public static int letterCount(String word) {
-        int n = 0;
-        for (char c : word.toCharArray()) if (!isSeparator(c)) n++;
-        return n;
+        return GameText.letterCount(word);
     }
 
     // ---- Teacher input ----------------------------------------------------------------------
@@ -142,28 +107,7 @@ public final class GuessWordRules {
      * @throws IllegalArgumentException with a Spanish message (→ 422 VALIDATION_ERROR)
      */
     public static String normalizeWord(String raw) {
-        if (raw == null) throw new IllegalArgumentException("Escribe la palabra.");
-        String s = collapse(raw);
-        Set<Character> bad = badChars(s);
-        if (!bad.isEmpty()) {
-            throw new IllegalArgumentException("No se permiten estos caracteres: " + describe(bad));
-        }
-        if (s.length() < WORD_MIN || s.length() > WORD_MAX) {
-            throw new IllegalArgumentException(
-                    "La palabra debe tener entre " + WORD_MIN + " y " + WORD_MAX + " caracteres.");
-        }
-        if (letterCount(s) < MIN_LETTERS) {
-            throw new IllegalArgumentException("La palabra debe tener al menos " + MIN_LETTERS + " letras.");
-        }
-        if (isSeparator(s.charAt(0)) || isSeparator(s.charAt(s.length() - 1))) {
-            throw new IllegalArgumentException("La palabra no puede empezar ni terminar con un guion.");
-        }
-        for (int i = 1; i < s.length(); i++) {
-            if (isSeparator(s.charAt(i)) && isSeparator(s.charAt(i - 1))) {
-                throw new IllegalArgumentException("No puede haber dos espacios o guiones seguidos.");
-            }
-        }
-        return s.toUpperCase(Locale.ROOT);
+        return GameText.normalizeWordText(raw, WORD_MIN, WORD_MAX, MIN_LETTERS);
     }
 
     /**
@@ -197,7 +141,7 @@ public final class GuessWordRules {
         if (s.isEmpty() || s.length() > ANSWER_MAX) {
             throw new IllegalArgumentException("Escribe la palabra (hasta " + ANSWER_MAX + " caracteres).");
         }
-        if (!badChars(s).isEmpty()) {
+        if (!GameText.badChars(s).isEmpty()) {
             throw new IllegalArgumentException("Escribe solo letras, espacios o guiones.");
         }
         return s.toUpperCase(Locale.ROOT);

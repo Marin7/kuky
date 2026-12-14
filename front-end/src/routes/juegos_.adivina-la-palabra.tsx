@@ -8,7 +8,7 @@ import {
 } from "@/components/games/GamesSignInGate";
 import { GuessWordList } from "@/components/games/GuessWordList";
 import { Skeleton } from "@/components/ui/skeleton";
-import { GAMES } from "@/lib/games";
+import { gameBySlug } from "@/lib/games";
 import {
   getGuessWords,
   type ApiError,
@@ -31,7 +31,7 @@ export const Route = createFileRoute("/juegos_/adivina-la-palabra")({
 
 function GuessWordListPage() {
   const { t } = useTranslation();
-  const game = GAMES[0];
+  const game = gameBySlug("adivina-la-palabra");
   return (
     <div className="mx-auto max-w-4xl px-6 py-12">
       <Link

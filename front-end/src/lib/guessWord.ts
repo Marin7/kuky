@@ -194,13 +194,26 @@ export type WordCheck =
 
 /** Same rules as GuessWordRules.normalizeWord. */
 export function normalizeGuessWord(raw: string): WordCheck {
+  return checkWordText(
+    raw,
+    GUESS_WORD_MIN,
+    GUESS_WORD_MAX,
+    GUESS_WORD_MIN_LETTERS,
+  );
+}
+
+/** Same rules as GameText.normalizeWordText (shared by the word games). */
+export function checkWordText(
+  raw: string,
+  min: number,
+  max: number,
+  minLetters: number,
+): WordCheck {
   const s = collapse(raw);
   const bad = badChars(s);
   if (bad.length) return { ok: false, reason: "badChars", badChars: bad };
-  if (s.length < GUESS_WORD_MIN || s.length > GUESS_WORD_MAX)
-    return { ok: false, reason: "length" };
-  if (letterCount(s) < GUESS_WORD_MIN_LETTERS)
-    return { ok: false, reason: "letters" };
+  if (s.length < min || s.length > max) return { ok: false, reason: "length" };
+  if (letterCount(s) < minLetters) return { ok: false, reason: "letters" };
   if (isSeparator(s[0]) || isSeparator(s[s.length - 1]))
     return { ok: false, reason: "edges" };
   for (let i = 1; i < s.length; i++) {
