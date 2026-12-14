@@ -8,6 +8,7 @@ import com.kuky.backend.learning.dto.SubmitExerciseRequest;
 import com.kuky.backend.learning.model.HomeworkQuestion;
 import com.kuky.backend.learning.model.QuestionOption;
 
+import java.text.Normalizer;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashMap;
@@ -17,6 +18,7 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
+import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 
 /**
@@ -184,8 +186,19 @@ public class QuestionScoring {
         return new GradedAnswer(score, List.of(), storedAnswerJson(given), units);
     }
 
-    private static String normalize(String value) {
-        return value.strip().toLowerCase(Locale.ROOT);
+    private static final Pattern ZERO_WIDTH = Pattern.compile("[\\u200B\\u200C\\u200D\\u2060\\uFEFF]");
+    private static final Pattern WHITESPACE_RUN = Pattern.compile("[\\s\\p{Z}]+");
+
+    /**
+     * Typed-answer match key: Unicode NFC, zero-width characters dropped, every run of whitespace
+     * (non-breaking spaces included) collapsed to one space, trimmed, lower-cased. Accents and
+     * punctuation still count. Browsers collapse repeated spaces when displaying, so "menos  peligroso"
+     * looks right to the student and must match "menos peligroso".
+     */
+    static String normalize(String value) {
+        String nfc = Normalizer.normalize(value, Normalizer.Form.NFC);
+        String noZeroWidth = ZERO_WIDTH.matcher(nfc).replaceAll("");
+        return WHITESPACE_RUN.matcher(noZeroWidth).replaceAll(" ").strip().toLowerCase(Locale.ROOT);
     }
 
     private static boolean matchesAny(String studentValue, List<String> accepted) {
