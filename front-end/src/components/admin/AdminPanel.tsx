@@ -12,6 +12,7 @@ import { TestimonialsTab } from "@/components/admin/testimonials/TestimonialsTab
 import { UnitsTab } from "@/components/admin/units/UnitsTab";
 import { LessonsTab } from "@/components/admin/lessons/LessonsTab";
 import { ExamsTab } from "@/components/admin/exams/ExamsTab";
+import { GamesTab } from "@/components/admin/games/GamesTab";
 import { NotificationDot } from "@/components/NotificationDot";
 import {
   getBadges,
@@ -95,6 +96,7 @@ export function AdminPanel({ initialTab }: { initialTab?: string }) {
           <TabsTrigger value="units">{t("admin.tabs.units")}</TabsTrigger>
           <TabsTrigger value="lessons">{t("admin.tabs.lessons")}</TabsTrigger>
           <TabsTrigger value="exams">{t("admin.tabs.exams")}</TabsTrigger>
+          <TabsTrigger value="games">{t("admin.tabs.games")}</TabsTrigger>
         </TabsList>
 
         <TabsContent value="bookings" className="mt-6">
@@ -129,6 +131,9 @@ export function AdminPanel({ initialTab }: { initialTab?: string }) {
         </TabsContent>
         <TabsContent value="exams" className="mt-6">
           <ExamsTab />
+        </TabsContent>
+        <TabsContent value="games" className="mt-6">
+          <GamesTab />
         </TabsContent>
       </Tabs>
     </div>

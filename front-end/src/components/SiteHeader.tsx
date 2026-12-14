@@ -17,6 +17,8 @@ import {
 import { NotificationDot } from "@/components/NotificationDot";
 import { LanguageSwitcher } from "@/components/LanguageSwitcher";
 import { CourseHeaderStrip } from "@/components/courses/CourseHeaderStrip";
+import { GamesHeaderLink } from "@/components/games/GamesHeaderLink";
+import { gamesIcon } from "@/lib/games";
 import { getCourses, type Course } from "@/lib/courses";
 import logoUrl from "@/assets/logo.png";
 
@@ -146,16 +148,17 @@ export function SiteHeader() {
         </Link>
 
         <CourseHeaderStrip courses={courses} />
+        <GamesHeaderLink />
 
         <nav className="hidden gap-1 text-base md:flex">
           {nav.map((n) => (
             <Link
               key={n.to}
               to={n.to}
-              className="inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 text-muted-foreground transition-colors hover:bg-accent/30 hover:text-foreground"
+              className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-md px-2 py-1.5 text-muted-foreground transition-colors xl:px-3 hover:bg-accent/30 hover:text-foreground"
               activeProps={{
                 className:
-                  "inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 text-foreground font-medium",
+                  "inline-flex items-center gap-1.5 whitespace-nowrap rounded-md px-2 py-1.5 text-foreground font-medium xl:px-3",
               }}
               activeOptions={{ exact: n.to === "/" }}
             >
@@ -218,6 +221,16 @@ export function SiteHeader() {
                     ))}
                   </div>
                 )}
+                <div className="mt-2 border-t border-border/40 pt-2">
+                  <Link
+                    to="/juegos"
+                    onClick={() => setOpen(false)}
+                    className="flex items-center gap-2 rounded-md px-3 py-2 text-base text-muted-foreground transition-colors hover:bg-accent/30 hover:text-foreground"
+                  >
+                    <img src={gamesIcon} alt="" className="h-6 w-6" />
+                    {t("games.menuTitle")}
+                  </Link>
+                </div>
                 <div className="border-t border-border/40 mt-2 pt-2">
                   <LanguageSwitcher />
                 </div>

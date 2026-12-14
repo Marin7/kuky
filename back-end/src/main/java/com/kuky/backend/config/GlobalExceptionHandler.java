@@ -45,6 +45,9 @@ import com.kuky.backend.lessons.exception.ActivityFullException;
 import com.kuky.backend.lessons.exception.GroupFullException;
 import com.kuky.backend.lessons.exception.PageBlockLimitException;
 import com.kuky.backend.lessons.exception.PageBlockNotFoundException;
+import com.kuky.backend.games.exception.DuplicateGuessWordException;
+import com.kuky.backend.games.exception.GuessWordChangedException;
+import com.kuky.backend.games.exception.GuessWordNotFoundException;
 import com.kuky.backend.units.exception.DuplicateUnitTitleException;
 import com.kuky.backend.units.exception.UnitHasLessonsException;
 import com.kuky.backend.units.exception.UnitNotFoundException;
@@ -332,6 +335,24 @@ public class GlobalExceptionHandler {
     public ResponseEntity<Map<String, String>> handleCourseNotFound(CourseNotFoundException ex) {
         return ResponseEntity.status(HttpStatus.NOT_FOUND)
                 .body(Map.of("error", "COURSE_NOT_FOUND", "message", ex.getMessage()));
+    }
+
+    @ExceptionHandler(GuessWordNotFoundException.class)
+    public ResponseEntity<Map<String, String>> handleGuessWordNotFound(GuessWordNotFoundException ex) {
+        return ResponseEntity.status(HttpStatus.NOT_FOUND)
+                .body(Map.of("error", "GUESS_WORD_NOT_FOUND", "message", ex.getMessage()));
+    }
+
+    @ExceptionHandler(DuplicateGuessWordException.class)
+    public ResponseEntity<Map<String, String>> handleDuplicateGuessWord(DuplicateGuessWordException ex) {
+        return ResponseEntity.status(HttpStatus.CONFLICT)
+                .body(Map.of("error", "DUPLICATE_GUESS_WORD", "message", ex.getMessage()));
+    }
+
+    @ExceptionHandler(GuessWordChangedException.class)
+    public ResponseEntity<Map<String, String>> handleGuessWordChanged(GuessWordChangedException ex) {
+        return ResponseEntity.status(HttpStatus.CONFLICT)
+                .body(Map.of("error", "GUESS_WORD_CHANGED", "message", ex.getMessage()));
     }
 
     @ExceptionHandler(UnitNotFoundException.class)

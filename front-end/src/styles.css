@@ -32,6 +32,8 @@
   --font-sans: Georgia, "Times New Roman", Times, serif;
   --animate-homework-expand: homework-expand 500ms ease-out;
   --animate-homework-collapse: homework-collapse 500ms ease-out;
+  --animate-guess-shake: guess-shake 400ms ease-in-out;
+  --animate-guess-reveal: guess-reveal 350ms ease-out;
 }
 
 @keyframes homework-expand {
@@ -107,5 +109,31 @@
     font-family: var(--font-display);
     letter-spacing: -0.01em;
     line-height: 1.25;
+  }
+}
+
+/* "Adivina la palabra" (specs/091): a lost heart shakes, a found letter turns in. Used with
+   motion-safe: only, so visitors who prefer reduced motion see no animation. */
+@keyframes guess-shake {
+  0%,
+  100% {
+    transform: translateX(0);
+  }
+  25% {
+    transform: translateX(-3px) rotate(-6deg);
+  }
+  75% {
+    transform: translateX(3px) rotate(6deg);
+  }
+}
+
+@keyframes guess-reveal {
+  from {
+    transform: rotateX(90deg);
+    opacity: 0.2;
+  }
+  to {
+    transform: rotateX(0);
+    opacity: 1;
   }
 }

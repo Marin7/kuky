@@ -16,6 +16,7 @@ import { Route as ReservasRouteImport } from './routes/reservas'
 import { Route as QuizzesRouteImport } from './routes/quizzes'
 import { Route as PruebaDeNivelRouteImport } from './routes/prueba-de-nivel'
 import { Route as PanelRouteImport } from './routes/panel'
+import { Route as JuegosRouteImport } from './routes/juegos'
 import { Route as ExamenesRouteImport } from './routes/examenes'
 import { Route as CursosRouteImport } from './routes/cursos'
 import { Route as CuentaRouteImport } from './routes/cuenta'
@@ -25,6 +26,7 @@ import { Route as IndexRouteImport } from './routes/index'
 import { Route as UnidadesUnitIdRouteImport } from './routes/unidades.$unitId'
 import { Route as QuizzesQuizIdRouteImport } from './routes/quizzes_.$quizId'
 import { Route as LeccionesLessonIdRouteImport } from './routes/lecciones.$lessonId'
+import { Route as JuegosAdivinaLaPalabraRouteImport } from './routes/juegos_.adivina-la-palabra'
 import { Route as CursosCourseIdRouteImport } from './routes/cursos_.$courseId'
 import { Route as PanelVistaPreviaPageIdRouteImport } from './routes/panel_.vista-previa.$pageId'
 import { Route as PanelTareasNuevaRouteImport } from './routes/panel_.tareas.nueva'
@@ -33,6 +35,7 @@ import { Route as PanelQuizzesNuevaRouteImport } from './routes/panel_.quizzes.n
 import { Route as PanelQuizzesQuizIdRouteImport } from './routes/panel_.quizzes.$quizId'
 import { Route as PanelPaginasPageIdRouteImport } from './routes/panel_.paginas.$pageId'
 import { Route as PanelAlumnosStudentIdRouteImport } from './routes/panel_.alumnos.$studentId'
+import { Route as JuegosAdivinaLaPalabraWordIdRouteImport } from './routes/juegos_.adivina-la-palabra_.$wordId'
 import { Route as ExamenesGestionarTokenRouteImport } from './routes/examenes_.gestionar.$token'
 import { Route as AprendizajeTareaHomeworkIdRouteImport } from './routes/aprendizaje_.tarea.$homeworkId'
 import { Route as AprendizajeRedaccionHomeworkIdRouteImport } from './routes/aprendizaje_.redaccion.$homeworkId'
@@ -73,6 +76,11 @@ const PruebaDeNivelRoute = PruebaDeNivelRouteImport.update({
 const PanelRoute = PanelRouteImport.update({
   id: '/panel',
   path: '/panel',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const JuegosRoute = JuegosRouteImport.update({
+  id: '/juegos',
+  path: '/juegos',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ExamenesRoute = ExamenesRouteImport.update({
@@ -120,6 +128,11 @@ const LeccionesLessonIdRoute = LeccionesLessonIdRouteImport.update({
   path: '/lecciones/$lessonId',
   getParentRoute: () => rootRouteImport,
 } as any)
+const JuegosAdivinaLaPalabraRoute = JuegosAdivinaLaPalabraRouteImport.update({
+  id: '/juegos_/adivina-la-palabra',
+  path: '/juegos/adivina-la-palabra',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const CursosCourseIdRoute = CursosCourseIdRouteImport.update({
   id: '/cursos_/$courseId',
   path: '/cursos/$courseId',
@@ -160,6 +173,12 @@ const PanelAlumnosStudentIdRoute = PanelAlumnosStudentIdRouteImport.update({
   path: '/panel/alumnos/$studentId',
   getParentRoute: () => rootRouteImport,
 } as any)
+const JuegosAdivinaLaPalabraWordIdRoute =
+  JuegosAdivinaLaPalabraWordIdRouteImport.update({
+    id: '/juegos_/adivina-la-palabra_/$wordId',
+    path: '/juegos/adivina-la-palabra/$wordId',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 const ExamenesGestionarTokenRoute = ExamenesGestionarTokenRouteImport.update({
   id: '/examenes_/gestionar/$token',
   path: '/examenes/gestionar/$token',
@@ -203,6 +222,7 @@ export interface FileRoutesByFullPath {
   '/cuenta': typeof CuentaRoute
   '/cursos': typeof CursosRoute
   '/examenes': typeof ExamenesRoute
+  '/juegos': typeof JuegosRoute
   '/panel': typeof PanelRoute
   '/prueba-de-nivel': typeof PruebaDeNivelRoute
   '/quizzes': typeof QuizzesRoute
@@ -211,6 +231,7 @@ export interface FileRoutesByFullPath {
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/sobre-mi': typeof SobreMiRoute
   '/cursos/$courseId': typeof CursosCourseIdRoute
+  '/juegos/adivina-la-palabra': typeof JuegosAdivinaLaPalabraRoute
   '/lecciones/$lessonId': typeof LeccionesLessonIdRoute
   '/quizzes/$quizId': typeof QuizzesQuizIdRoute
   '/unidades/$unitId': typeof UnidadesUnitIdRoute
@@ -219,6 +240,7 @@ export interface FileRoutesByFullPath {
   '/aprendizaje/redaccion/$homeworkId': typeof AprendizajeRedaccionHomeworkIdRoute
   '/aprendizaje/tarea/$homeworkId': typeof AprendizajeTareaHomeworkIdRoute
   '/examenes/gestionar/$token': typeof ExamenesGestionarTokenRoute
+  '/juegos/adivina-la-palabra/$wordId': typeof JuegosAdivinaLaPalabraWordIdRoute
   '/panel/alumnos/$studentId': typeof PanelAlumnosStudentIdRoute
   '/panel/paginas/$pageId': typeof PanelPaginasPageIdRoute
   '/panel/quizzes/$quizId': typeof PanelQuizzesQuizIdRoute
@@ -235,6 +257,7 @@ export interface FileRoutesByTo {
   '/cuenta': typeof CuentaRoute
   '/cursos': typeof CursosRoute
   '/examenes': typeof ExamenesRoute
+  '/juegos': typeof JuegosRoute
   '/panel': typeof PanelRoute
   '/prueba-de-nivel': typeof PruebaDeNivelRoute
   '/quizzes': typeof QuizzesRoute
@@ -243,6 +266,7 @@ export interface FileRoutesByTo {
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/sobre-mi': typeof SobreMiRoute
   '/cursos/$courseId': typeof CursosCourseIdRoute
+  '/juegos/adivina-la-palabra': typeof JuegosAdivinaLaPalabraRoute
   '/lecciones/$lessonId': typeof LeccionesLessonIdRoute
   '/quizzes/$quizId': typeof QuizzesQuizIdRoute
   '/unidades/$unitId': typeof UnidadesUnitIdRoute
@@ -251,6 +275,7 @@ export interface FileRoutesByTo {
   '/aprendizaje/redaccion/$homeworkId': typeof AprendizajeRedaccionHomeworkIdRoute
   '/aprendizaje/tarea/$homeworkId': typeof AprendizajeTareaHomeworkIdRoute
   '/examenes/gestionar/$token': typeof ExamenesGestionarTokenRoute
+  '/juegos/adivina-la-palabra/$wordId': typeof JuegosAdivinaLaPalabraWordIdRoute
   '/panel/alumnos/$studentId': typeof PanelAlumnosStudentIdRoute
   '/panel/paginas/$pageId': typeof PanelPaginasPageIdRoute
   '/panel/quizzes/$quizId': typeof PanelQuizzesQuizIdRoute
@@ -268,6 +293,7 @@ export interface FileRoutesById {
   '/cuenta': typeof CuentaRoute
   '/cursos': typeof CursosRoute
   '/examenes': typeof ExamenesRoute
+  '/juegos': typeof JuegosRoute
   '/panel': typeof PanelRoute
   '/prueba-de-nivel': typeof PruebaDeNivelRoute
   '/quizzes': typeof QuizzesRoute
@@ -276,6 +302,7 @@ export interface FileRoutesById {
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/sobre-mi': typeof SobreMiRoute
   '/cursos_/$courseId': typeof CursosCourseIdRoute
+  '/juegos_/adivina-la-palabra': typeof JuegosAdivinaLaPalabraRoute
   '/lecciones/$lessonId': typeof LeccionesLessonIdRoute
   '/quizzes_/$quizId': typeof QuizzesQuizIdRoute
   '/unidades/$unitId': typeof UnidadesUnitIdRoute
@@ -284,6 +311,7 @@ export interface FileRoutesById {
   '/aprendizaje_/redaccion/$homeworkId': typeof AprendizajeRedaccionHomeworkIdRoute
   '/aprendizaje_/tarea/$homeworkId': typeof AprendizajeTareaHomeworkIdRoute
   '/examenes_/gestionar/$token': typeof ExamenesGestionarTokenRoute
+  '/juegos_/adivina-la-palabra_/$wordId': typeof JuegosAdivinaLaPalabraWordIdRoute
   '/panel_/alumnos/$studentId': typeof PanelAlumnosStudentIdRoute
   '/panel_/paginas/$pageId': typeof PanelPaginasPageIdRoute
   '/panel_/quizzes/$quizId': typeof PanelQuizzesQuizIdRoute
@@ -302,6 +330,7 @@ export interface FileRouteTypes {
     | '/cuenta'
     | '/cursos'
     | '/examenes'
+    | '/juegos'
     | '/panel'
     | '/prueba-de-nivel'
     | '/quizzes'
@@ -310,6 +339,7 @@ export interface FileRouteTypes {
     | '/sitemap.xml'
     | '/sobre-mi'
     | '/cursos/$courseId'
+    | '/juegos/adivina-la-palabra'
     | '/lecciones/$lessonId'
     | '/quizzes/$quizId'
     | '/unidades/$unitId'
@@ -318,6 +348,7 @@ export interface FileRouteTypes {
     | '/aprendizaje/redaccion/$homeworkId'
     | '/aprendizaje/tarea/$homeworkId'
     | '/examenes/gestionar/$token'
+    | '/juegos/adivina-la-palabra/$wordId'
     | '/panel/alumnos/$studentId'
     | '/panel/paginas/$pageId'
     | '/panel/quizzes/$quizId'
@@ -334,6 +365,7 @@ export interface FileRouteTypes {
     | '/cuenta'
     | '/cursos'
     | '/examenes'
+    | '/juegos'
     | '/panel'
     | '/prueba-de-nivel'
     | '/quizzes'
@@ -342,6 +374,7 @@ export interface FileRouteTypes {
     | '/sitemap.xml'
     | '/sobre-mi'
     | '/cursos/$courseId'
+    | '/juegos/adivina-la-palabra'
     | '/lecciones/$lessonId'
     | '/quizzes/$quizId'
     | '/unidades/$unitId'
@@ -350,6 +383,7 @@ export interface FileRouteTypes {
     | '/aprendizaje/redaccion/$homeworkId'
     | '/aprendizaje/tarea/$homeworkId'
     | '/examenes/gestionar/$token'
+    | '/juegos/adivina-la-palabra/$wordId'
     | '/panel/alumnos/$studentId'
     | '/panel/paginas/$pageId'
     | '/panel/quizzes/$quizId'
@@ -366,6 +400,7 @@ export interface FileRouteTypes {
     | '/cuenta'
     | '/cursos'
     | '/examenes'
+    | '/juegos'
     | '/panel'
     | '/prueba-de-nivel'
     | '/quizzes'
@@ -374,6 +409,7 @@ export interface FileRouteTypes {
     | '/sitemap.xml'
     | '/sobre-mi'
     | '/cursos_/$courseId'
+    | '/juegos_/adivina-la-palabra'
     | '/lecciones/$lessonId'
     | '/quizzes_/$quizId'
     | '/unidades/$unitId'
@@ -382,6 +418,7 @@ export interface FileRouteTypes {
     | '/aprendizaje_/redaccion/$homeworkId'
     | '/aprendizaje_/tarea/$homeworkId'
     | '/examenes_/gestionar/$token'
+    | '/juegos_/adivina-la-palabra_/$wordId'
     | '/panel_/alumnos/$studentId'
     | '/panel_/paginas/$pageId'
     | '/panel_/quizzes/$quizId'
@@ -399,6 +436,7 @@ export interface RootRouteChildren {
   CuentaRoute: typeof CuentaRoute
   CursosRoute: typeof CursosRoute
   ExamenesRoute: typeof ExamenesRoute
+  JuegosRoute: typeof JuegosRoute
   PanelRoute: typeof PanelRoute
   PruebaDeNivelRoute: typeof PruebaDeNivelRoute
   QuizzesRoute: typeof QuizzesRoute
@@ -407,6 +445,7 @@ export interface RootRouteChildren {
   SitemapDotxmlRoute: typeof SitemapDotxmlRoute
   SobreMiRoute: typeof SobreMiRoute
   CursosCourseIdRoute: typeof CursosCourseIdRoute
+  JuegosAdivinaLaPalabraRoute: typeof JuegosAdivinaLaPalabraRoute
   LeccionesLessonIdRoute: typeof LeccionesLessonIdRoute
   QuizzesQuizIdRoute: typeof QuizzesQuizIdRoute
   UnidadesUnitIdRoute: typeof UnidadesUnitIdRoute
@@ -415,6 +454,7 @@ export interface RootRouteChildren {
   AprendizajeRedaccionHomeworkIdRoute: typeof AprendizajeRedaccionHomeworkIdRoute
   AprendizajeTareaHomeworkIdRoute: typeof AprendizajeTareaHomeworkIdRoute
   ExamenesGestionarTokenRoute: typeof ExamenesGestionarTokenRoute
+  JuegosAdivinaLaPalabraWordIdRoute: typeof JuegosAdivinaLaPalabraWordIdRoute
   PanelAlumnosStudentIdRoute: typeof PanelAlumnosStudentIdRoute
   PanelPaginasPageIdRoute: typeof PanelPaginasPageIdRoute
   PanelQuizzesQuizIdRoute: typeof PanelQuizzesQuizIdRoute
@@ -474,6 +514,13 @@ declare module '@tanstack/react-router' {
       path: '/panel'
       fullPath: '/panel'
       preLoaderRoute: typeof PanelRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/juegos': {
+      id: '/juegos'
+      path: '/juegos'
+      fullPath: '/juegos'
+      preLoaderRoute: typeof JuegosRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/examenes': {
@@ -539,6 +586,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof LeccionesLessonIdRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/juegos_/adivina-la-palabra': {
+      id: '/juegos_/adivina-la-palabra'
+      path: '/juegos/adivina-la-palabra'
+      fullPath: '/juegos/adivina-la-palabra'
+      preLoaderRoute: typeof JuegosAdivinaLaPalabraRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/cursos_/$courseId': {
       id: '/cursos_/$courseId'
       path: '/cursos/$courseId'
@@ -595,6 +649,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof PanelAlumnosStudentIdRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/juegos_/adivina-la-palabra_/$wordId': {
+      id: '/juegos_/adivina-la-palabra_/$wordId'
+      path: '/juegos/adivina-la-palabra/$wordId'
+      fullPath: '/juegos/adivina-la-palabra/$wordId'
+      preLoaderRoute: typeof JuegosAdivinaLaPalabraWordIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/examenes_/gestionar/$token': {
       id: '/examenes_/gestionar/$token'
       path: '/examenes/gestionar/$token'
@@ -647,6 +708,7 @@ const rootRouteChildren: RootRouteChildren = {
   CuentaRoute: CuentaRoute,
   CursosRoute: CursosRoute,
   ExamenesRoute: ExamenesRoute,
+  JuegosRoute: JuegosRoute,
   PanelRoute: PanelRoute,
   PruebaDeNivelRoute: PruebaDeNivelRoute,
   QuizzesRoute: QuizzesRoute,
@@ -655,6 +717,7 @@ const rootRouteChildren: RootRouteChildren = {
   SitemapDotxmlRoute: SitemapDotxmlRoute,
   SobreMiRoute: SobreMiRoute,
   CursosCourseIdRoute: CursosCourseIdRoute,
+  JuegosAdivinaLaPalabraRoute: JuegosAdivinaLaPalabraRoute,
   LeccionesLessonIdRoute: LeccionesLessonIdRoute,
   QuizzesQuizIdRoute: QuizzesQuizIdRoute,
   UnidadesUnitIdRoute: UnidadesUnitIdRoute,
@@ -663,6 +726,7 @@ const rootRouteChildren: RootRouteChildren = {
   AprendizajeRedaccionHomeworkIdRoute: AprendizajeRedaccionHomeworkIdRoute,
   AprendizajeTareaHomeworkIdRoute: AprendizajeTareaHomeworkIdRoute,
   ExamenesGestionarTokenRoute: ExamenesGestionarTokenRoute,
+  JuegosAdivinaLaPalabraWordIdRoute: JuegosAdivinaLaPalabraWordIdRoute,
   PanelAlumnosStudentIdRoute: PanelAlumnosStudentIdRoute,
   PanelPaginasPageIdRoute: PanelPaginasPageIdRoute,
   PanelQuizzesQuizIdRoute: PanelQuizzesQuizIdRoute,

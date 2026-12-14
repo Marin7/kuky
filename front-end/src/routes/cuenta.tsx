@@ -31,7 +31,20 @@ const IMAGE_BASE = `${API_ORIGIN}/api/v1/images`;
 const searchSchema = z.object({
   token: z.string().optional(),
   activateToken: z.string().optional(),
+  /** Same-site page to return to after signing in (e.g. a game, specs/091). */
+  volver: z.string().optional(),
 });
+
+/** A same-site path only: one leading "/", never "//" or "/\\" (same rule as isSafeHref). */
+function safeReturnPath(path: string | undefined): string | null {
+  if (!path || path.length > 2000 || !path.startsWith("/")) return null;
+  if (path.length > 1 && (path[1] === "/" || path[1] === "\\")) return null;
+  for (let i = 0; i < path.length; i++) {
+    const c = path.charCodeAt(i);
+    if (c <= 0x20 || c === 0x7f) return null;
+  }
+  return path;
+}
 
 export const Route = createFileRoute("/cuenta")({
   validateSearch: searchSchema,
@@ -65,7 +78,8 @@ type View = "tabs" | "forgot-password";
 
 function CuentaPage() {
   const { t } = useTranslation();
-  const { token, activateToken } = Route.useSearch();
+  const { token, activateToken, volver } = Route.useSearch();
+  const returnPath = safeReturnPath(volver);
   const navigate = useNavigate();
 
   const [user, setUser] = useState<UserResponse | null>(null);
@@ -83,6 +97,17 @@ function CuentaPage() {
   const handleAuthSuccess = () => {
     getMe()
       .then(setUser)
+      .catch(() => setUser(null));
+  };
+
+  /** After signing in (or activating): back to the page that sent the visitor here, if any. */
+  const handleSignedIn = () => {
+    getMe()
+      .then((u) => {
+        setUser(u);
+        if (returnPath && u.status !== "PENDING")
+          navigate({ href: returnPath });
+      })
       .catch(() => setUser(null));
   };
 
@@ -174,12 +199,12 @@ function CuentaPage() {
         </TabsList>
 
         <TabsContent value="register">
-          <RegistrationForm onSuccess={handleAuthSuccess} />
+          <RegistrationForm onSuccess={handleSignedIn} />
         </TabsContent>
 
         <TabsContent value="login">
           <LoginForm
-            onSuccess={handleAuthSuccess}
+            onSuccess={handleSignedIn}
             onForgotPassword={() => setView("forgot-password")}
           />
         </TabsContent>
