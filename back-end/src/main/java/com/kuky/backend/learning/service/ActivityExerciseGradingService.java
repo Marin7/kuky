@@ -334,14 +334,10 @@ public class ActivityExerciseGradingService {
         return new GradedAnswer(score, List.of(), storedAnswerJson(given), units);
     }
 
-    private static String normalize(String value) {
-        return value.strip().toLowerCase(Locale.ROOT);
-    }
-
     private static boolean matchesAny(String studentValue, List<String> accepted) {
         if (studentValue == null || studentValue.isBlank()) return false;
-        String normalized = normalize(studentValue);
-        return accepted.stream().anyMatch(a -> normalize(a).equals(normalized));
+        String normalized = QuestionScoring.normalize(studentValue);
+        return accepted.stream().anyMatch(a -> QuestionScoring.normalize(a).equals(normalized));
     }
 
     private static ExerciseResultResponse.UnitResultDto unit(
