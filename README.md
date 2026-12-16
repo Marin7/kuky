@@ -119,6 +119,29 @@ Set these in your hosting environment before deploying.
 
 See [`.env.example`](.env.example) for a copy-paste starting point (used by `docker-compose.yml` on the VM). For an IP-only smoke deploy, keep `COOKIE_SECURE=false` and use `http://YOUR_IP:8080` / `:8081` throughout; flip to HTTPS + `COOKIE_SECURE=true` once you have a domain.
 
+## Deploying to the VM
+
+Images are built by GitHub Actions ([`images.yml`](.github/workflows/images.yml)), not on the VM — building needs ~1.5 GB of RAM and leaves gigabytes of build cache, running needs neither. Every push to `main` pushes `ghcr.io/marin7/kuky-back-end` and `ghcr.io/marin7/kuky-front-end` tagged `latest`, the branch name and `sha-<commit>`; any other branch can be built by hand from the Actions tab (**Images → Run workflow**).
+
+**One-time setup**
+
+1. In GitHub → repo **Settings → Secrets and variables → Actions → Variables**, add `VITE_API_BASE_URL` and `VITE_SITE_URL` (the front-end bakes them in at build time, so change them there, then rebuild).
+2. On the VM, log in to the registry with a GitHub personal access token (classic) that has only the `read:packages` scope:
+   ```bash
+   echo <token> | docker login ghcr.io -u marin7 --password-stdin
+   ```
+
+**Each deploy** (in the repo folder on the VM, after the workflow finished):
+
+```bash
+git pull                      # picks up docker-compose.yml changes
+docker compose pull
+docker compose up -d
+docker image prune -f         # drop the previous images
+```
+
+`IMAGE_TAG` in `.env` picks which tag to run (default `latest`): set it to a branch name (e.g. `release-v2`) or `sha-<commit>` to pin or roll back. Never run `docker compose up --build` on the VM.
+
 ## Project structure
 
 ```
