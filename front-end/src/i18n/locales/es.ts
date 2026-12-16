@@ -1636,6 +1636,8 @@ export const esDict = {
     completed: "Completada",
     signInToSave: "Inicia sesión para guardar tu progreso.",
     signInLink: "Iniciar sesión",
+    guestProgressNote:
+      "Tu progreso se guarda solo en este navegador. Inicia sesión para conservarlo en cualquier dispositivo.",
     saveFailed: "No se pudo guardar tu progreso. Inténtalo de nuevo.",
     sessionExpired:
       "Tu sesión ha caducado. Inicia sesión de nuevo para guardar tu progreso.",

@@ -9,14 +9,8 @@ import {
   type LessonPage,
   type LessonView,
 } from "@/lib/lessonPages";
-import {
-  getCourseOutline,
-  getLessonProgress,
-  markPageCompleted,
-  type CourseOutline as CourseOutlineData,
-} from "@/lib/progress";
 import { requiredActivityIds, requiredFlipCardIds } from "@/lib/pageProgress";
-import { useSignedIn } from "@/lib/useSignedIn";
+import { useLessonProgress } from "@/lib/useProgressSource";
 import { Button } from "@/components/ui/button";
 import { LessonKindBadge } from "@/components/lessons/LessonKindBadge";
 import { BlockRenderer } from "@/components/lessons/BlockRenderer";
@@ -34,6 +28,7 @@ import { ContinueBar } from "@/components/lessons/ContinueBar";
 import { PageCheckProvider } from "@/components/lessons/PageCheckContext";
 import { PageNumberButton } from "@/components/lessons/PageNumberButton";
 import { SignInToSaveNote } from "@/components/lessons/SignInToSaveNote";
+import { GuestProgressNote } from "@/components/lessons/GuestProgressNote";
 import { CourseOutline } from "@/components/progress/CourseOutline";
 import { AudioMuteToggle } from "@/components/lessons/AudioMuteToggle";
 import { PageAudioProvider } from "@/components/lessons/PageAudioContext";
@@ -116,62 +111,30 @@ function LeccionPage() {
   const topRef = useRef<HTMLDivElement>(null);
   const bottomRef = useRef<HTMLDivElement>(null);
 
-  // Spec 078: progress is only saved (and "Continuar" only shown) for signed-in learners.
-  const signedIn = useSignedIn();
+  // Spec 078/096: progress (completed pages, the course outline, recording a page) comes from one
+  // source — the account's when signed in, this browser's when signed out ("guest"). "off" (signed
+  // out, browser storage unusable) is the signed-out experience from before: no Continuar.
+  const courseId = data?.lesson.courseId;
+  const { mode, completedIds, outline, markCompleted } = useLessonProgress(
+    lessonId,
+    courseId,
+  );
+  const tracked = mode === "account" || mode === "guest";
   // Spec 085: shown as a slide only when it fits at 60 % or more; otherwise it scrolls like any page.
   const slideActive = useSlideFit(
     isSlide,
     { column: columnRef, top: topRef, bottom: bottomRef },
-    [signedIn, page?.id, state],
+    [mode, page?.id, state],
   );
-  const [completedIds, setCompletedIds] = useState<ReadonlySet<string>>(
-    () => new Set(),
-  );
-  useEffect(() => {
-    setCompletedIds(new Set());
-    if (signedIn !== "signedIn") return;
-    let alive = true;
-    getLessonProgress(lessonId)
-      .then((p) => {
-        if (alive) setCompletedIds(new Set(p.completedPageIds));
-      })
-      .catch(() => {
-        // Without progress the page still works; it just shows no completed marks.
-      });
-    return () => {
-      alive = false;
-    };
-  }, [lessonId, signedIn]);
 
   const pageCompleted = page ? completedIds.has(page.id) : false;
 
-  // The whole course, left of the page on wide screens (signed-in learners only). Refetched on every
-  // lesson change so pages completed in the previous lesson show; the old outline stays meanwhile.
-  const courseId = data?.lesson.courseId;
-  const [outline, setOutline] = useState<CourseOutlineData | null>(null);
-  useEffect(() => {
-    if (signedIn !== "signedIn" || !courseId) {
-      setOutline(null);
-      return;
-    }
-    let alive = true;
-    getCourseOutline(courseId)
-      .then((o) => {
-        if (alive) setOutline(o);
-      })
-      .catch(() => {
-        // Without the outline the lesson still works; the left column just stays empty.
-      });
-    return () => {
-      alive = false;
-    };
-  }, [courseId, lessonId, signedIn]);
+  // The whole course, left of the page on wide screens; the old outline stays while the next loads.
   const showOutline = !!outline && outline.courseId === courseId;
 
   // Record the page, then move on: next page → next lesson with pages → the unit page.
   const continueFrom = async (p: LessonPage) => {
-    await markPageCompleted(p.id);
-    setCompletedIds((prev) => new Set(prev).add(p.id));
+    await markCompleted(p.id);
     if (!data) return;
     if (!isTheory && current < total) {
       await goTo(current + 1);
@@ -209,7 +172,7 @@ function LeccionPage() {
       {/* With vocabulary, wide screens use three columns: the lesson stays in the centred middle one
         and the vocabulary sits in the space to its right (the lesson only shifts left when that
         space is too narrow for the vocabulary box). */}
-      {/* Signed-in learners also get the course outline in the left column (spec 078). */}
+      {/* Signed-in learners and guests also get the course outline in the left column (spec 078/096). */}
       {/* Spec 085: slide pages use a wider middle column (up to a full-size slide), and from the
         moment they fit as a slide the column is exactly one screen tall: title line, the slide
         (which takes all the space left) and the bottom bar — nothing scrolls. */}
@@ -319,9 +282,10 @@ function LeccionPage() {
                 // Keyed by page: every page change (including coming back) remounts the activities,
                 // so they always start fresh and "Continuar" is gated again (spec 078).
                 <PageCompletionProvider key={page.id}>
-                  {/* Signed in: one bottom button reads Comprobar, then Continuar. Signed out there is
-                    no Continuar, so each activity keeps its own Comprobar. */}
-                  <PageCheckProvider enabled={signedIn !== "signedOut"}>
+                  {/* Tracked (signed in or guest): one bottom button reads Comprobar, then Continuar.
+                    Without progress ("off") there is no Continuar, so each activity keeps its own
+                    Comprobar. */}
+                  <PageCheckProvider enabled={mode !== "off"}>
                     {/* Vocabulary: inline below the content on phones/tablets; from `lg` up it is the
                     right-hand column instead (`VocabularyAside`, after this column). */}
                     <div
@@ -372,7 +336,7 @@ function LeccionPage() {
                       )}
                     </div>
 
-                    {signedIn === "signedIn" && (
+                    {tracked && (
                       <BottomBar ref={bottomRef} slide={slideActive}>
                         <div className="flex items-center gap-3">
                           {prevButton && (
@@ -391,22 +355,27 @@ function LeccionPage() {
                             />
                           )}
                         </div>
+                        {/* Spec 096: guests are told where their progress lives. Inside the bar, so
+                          slide pages keep their one-screen layout. */}
+                        {mode === "guest" && (
+                          <GuestProgressNote className="mt-1 text-center text-xs" />
+                        )}
                       </BottomBar>
                     )}
                   </PageCheckProvider>
                 </PageCompletionProvider>
               )}
 
-              {signedIn === "unknown" && (prevButton || isSlide) && (
+              {mode === "unknown" && (prevButton || isSlide) && (
                 <BottomBar ref={bottomRef} slide={slideActive}>
                   {prevButton}
                 </BottomBar>
               )}
 
-              {/* Spec 085: on a slide page signed-out visitors always get a bottom bar, holding the
+              {/* Spec 085: on a slide page visitors without progress ("off") always get a bottom bar, holding the
                 navigation, the "sign in to save" note and the vocabulary button, so nothing follows
                 it and the screen-tall slide column never overflows. */}
-              {signedIn === "signedOut" && isSlide && (
+              {mode === "off" && isSlide && (
                 <BottomBar ref={bottomRef} slide={slideActive}>
                   <div className="flex flex-wrap items-center gap-3">
                     <div className="min-w-24">{prevButton}</div>
@@ -430,7 +399,7 @@ function LeccionPage() {
                 </BottomBar>
               )}
 
-              {signedIn === "signedOut" && !isSlide && (
+              {mode === "off" && !isSlide && (
                 <>
                   {!isTheory && total > 1 && (
                     <BottomBar>

@@ -6,6 +6,7 @@ import org.springframework.stereotype.Repository;
 
 import java.time.Instant;
 import java.time.OffsetDateTime;
+import java.util.Collection;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -26,6 +27,10 @@ public class ProgressRepository {
     /** One published page of a course, with its lesson and unit, as a row of the course outline. */
     public record OutlineRow(UUID unitId, String unitTitle, UUID lessonId, String lessonTitle, String lessonKind,
                              UUID pageId, String pageTitle, boolean completed) {}
+
+    /** One published page of a course with its lesson and unit, without any account's completion. */
+    public record PublishedOutlineRow(UUID unitId, String unitTitle, UUID lessonId, String lessonTitle,
+                                      String lessonKind, UUID pageId, String pageTitle) {}
 
     private final NamedParameterJdbcTemplate jdbc;
 
@@ -83,6 +88,40 @@ public class ProgressRepository {
                         + "WHERE p.lesson_id = :l AND p.published_at IS NOT NULL ORDER BY p.display_order",
                 new MapSqlParameterSource().addValue("u", userId).addValue("l", lessonId),
                 (rs, n) -> rs.getObject("id", UUID.class));
+    }
+
+    /**
+     * Spec 096: records every listed page that exists and is published as completed by the user;
+     * pages already completed keep their first moment, other ids are simply not matched.
+     * Returns how many completions were newly created.
+     */
+    public int markCompletedBulk(UUID userId, Collection<UUID> pageIds) {
+        if (pageIds.isEmpty()) return 0;
+        return jdbc.update("INSERT INTO lesson_page_completions (user_id, lesson_page_id) "
+                        + "SELECT :u, p.id FROM lesson_pages p "
+                        + "WHERE p.id IN (:ids) AND p.published_at IS NOT NULL "
+                        + "ON CONFLICT (user_id, lesson_page_id) DO NOTHING",
+                new MapSqlParameterSource().addValue("u", userId).addValue("ids", pageIds));
+    }
+
+    /**
+     * Spec 096: the course's published pages in reading order with their lesson and unit, for
+     * everyone — the same rows as {@link #courseOutline} without completions.
+     */
+    public List<PublishedOutlineRow> publishedOutline(String courseId) {
+        return jdbc.query(
+                "SELECT un.id AS unit_id, un.title AS unit_title, l.id AS lesson_id, l.title AS lesson_title, "
+                        + "l.kind AS lesson_kind, p.id AS page_id, p.published_title AS page_title "
+                        + "FROM units un "
+                        + "JOIN lessons l ON l.unit_id = un.id "
+                        + "JOIN lesson_pages p ON p.lesson_id = l.id AND p.published_at IS NOT NULL "
+                        + "WHERE un.course_id = :course "
+                        + "ORDER BY un.display_order, l.display_order, p.display_order",
+                new MapSqlParameterSource().addValue("course", courseId),
+                (rs, n) -> new PublishedOutlineRow(rs.getObject("unit_id", UUID.class), rs.getString("unit_title"),
+                        rs.getObject("lesson_id", UUID.class), rs.getString("lesson_title"),
+                        rs.getString("lesson_kind"), rs.getObject("page_id", UUID.class),
+                        rs.getString("page_title")));
     }
 
     /**

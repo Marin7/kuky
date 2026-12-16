@@ -99,3 +99,67 @@ export interface CourseOutline extends ProgressCount {
 
 export const getCourseOutline = (courseId: string) =>
   call<CourseOutline>(`/courses/${courseId}/outline`);
+
+// ---- Spec 096: guest progress ---------------------------------------------------------------
+
+/**
+ * Adds pages completed in this browser before signing in to the account. Idempotent and
+ * insert-only; the server skips unknown and unpublished ids. At most `MAX_BULK_PAGE_IDS` ids.
+ */
+export const markPagesCompleted = (pageIds: string[], signal?: AbortSignal) =>
+  call<{ recorded: number }>("/pages", {
+    method: "PUT",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ pageIds }),
+    signal,
+  });
+
+/** Mirrors `BulkCompletionRequest.MAX_PAGE_IDS` on the server — keep identical. */
+export const MAX_BULK_PAGE_IDS = 1000;
+
+/** One published page of the public course outline (no completion data). */
+export interface PublicOutlinePage {
+  pageId: string;
+  title: string;
+}
+
+export interface PublicLessonOutline {
+  lessonId: string;
+  title: string;
+  kind: "REGULAR" | "THEORY";
+  pages: PublicOutlinePage[];
+}
+
+export interface PublicUnitOutline {
+  unitId: string;
+  title: string;
+  lessons: PublicLessonOutline[];
+}
+
+/**
+ * The course's published structure, the same for everyone: units → lessons → published pages in
+ * reading order; units and lessons without published pages are left out.
+ */
+export interface PublicCourseOutline {
+  courseId: string;
+  courseName: string;
+  units: PublicUnitOutline[];
+}
+
+/** Public (no account needed): read with the course, not under /me. */
+export async function getPublicCourseOutline(
+  courseId: string,
+): Promise<PublicCourseOutline> {
+  let res: Response;
+  try {
+    res = await fetch(
+      `${API_ORIGIN}/api/v1/courses/${encodeURIComponent(courseId)}/outline`,
+      { credentials: "include" },
+    );
+  } catch {
+    throw new ProgressError(0);
+  }
+  const data = await res.json().catch(() => null);
+  if (!res.ok) throw new ProgressError(res.status, data?.error);
+  return data as PublicCourseOutline;
+}

@@ -3,8 +3,7 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { useTranslation } from "react-i18next";
 import { seo } from "@/lib/seo";
 import { getCourse, type ApiError, type CourseDetail } from "@/lib/courses";
-import { getCourseProgress, type CourseProgress } from "@/lib/progress";
-import { useSignedIn } from "@/lib/useSignedIn";
+import { useCourseProgress } from "@/lib/useProgressSource";
 import { CourseIcon } from "@/components/courses/CourseIcon";
 import { ProgressBar } from "@/components/progress/ProgressBar";
 
@@ -38,24 +37,12 @@ function CursoPage() {
       );
   }, [courseId]);
 
-  // Spec 078: signed-in learners see their progress; signed-out visitors see the page as before.
-  const signedIn = useSignedIn();
-  const [progress, setProgress] = useState<CourseProgress | null>(null);
-  useEffect(() => {
-    setProgress(null);
-    if (signedIn !== "signedIn") return;
-    let alive = true;
-    getCourseProgress(courseId)
-      .then((p) => {
-        if (alive) setProgress(p);
-      })
-      .catch(() => {
-        // No progress shown; the course page itself still works.
-      });
-    return () => {
-      alive = false;
-    };
-  }, [courseId, signedIn]);
+  // Spec 078/096: progress for signed-in learners (server) and guests (this browser); none when
+  // the browser cannot store anything. Guests need this course's unit list (empty units too).
+  const progress = useCourseProgress(
+    courseId,
+    course?.id === courseId ? course.units.map((u) => u.id) : undefined,
+  );
   const unitProgress = (unitId: string) =>
     progress?.units.find((u) => u.unitId === unitId);
 

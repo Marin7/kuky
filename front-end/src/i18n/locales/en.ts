@@ -1290,6 +1290,8 @@ export const enDict = {
     completed: "Completed",
     signInToSave: "Sign in to save your progress.",
     signInLink: "Sign in",
+    guestProgressNote:
+      "Your progress is saved only in this browser. Sign in to keep it on any device.",
     saveFailed: "Your progress could not be saved. Please try again.",
     sessionExpired:
       "Your session has expired. Sign in again to save your progress.",

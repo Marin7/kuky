@@ -4,8 +4,7 @@ import { useTranslation } from "react-i18next";
 import { seo } from "@/lib/seo";
 import { LessonKindBadge } from "@/components/lessons/LessonKindBadge";
 import { getUnitLessons, type ApiError, type UnitLessons } from "@/lib/lessons";
-import { getUnitProgress, type UnitProgress } from "@/lib/progress";
-import { useSignedIn } from "@/lib/useSignedIn";
+import { useUnitProgress } from "@/lib/useProgressSource";
 import { ProgressBar } from "@/components/progress/ProgressBar";
 
 export const Route = createFileRoute("/unidades/$unitId")({
@@ -38,24 +37,14 @@ function UnidadPage() {
       );
   }, [unitId]);
 
-  // Spec 078: signed-in learners see each lesson's progress; signed-out visitors see no change.
-  const signedIn = useSignedIn();
-  const [progress, setProgress] = useState<UnitProgress | null>(null);
-  useEffect(() => {
-    setProgress(null);
-    if (signedIn !== "signedIn") return;
-    let alive = true;
-    getUnitProgress(unitId)
-      .then((p) => {
-        if (alive) setProgress(p);
-      })
-      .catch(() => {
-        // No progress shown; the unit page itself still works.
-      });
-    return () => {
-      alive = false;
-    };
-  }, [unitId, signedIn]);
+  // Spec 078/096: each lesson's progress for signed-in learners (server) and guests (this
+  // browser); none when the browser cannot store anything. Guests need the unit's course and lessons.
+  const current = data?.unit.id === unitId ? data : null;
+  const progress = useUnitProgress(
+    unitId,
+    current?.unit.courseId,
+    current?.lessons.map((l) => l.id),
+  );
 
   return (
     <div className="mx-auto max-w-3xl px-6 py-16">

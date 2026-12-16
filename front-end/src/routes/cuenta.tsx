@@ -26,6 +26,7 @@ import {
 import { seo } from "@/lib/seo";
 
 import { API_ORIGIN } from "@/lib/api";
+import { carryOverGuestProgress } from "@/lib/guestProgressSync";
 const IMAGE_BASE = `${API_ORIGIN}/api/v1/images`;
 
 const searchSchema = z.object({
@@ -94,9 +95,14 @@ function CuentaPage() {
       .finally(() => setAuthLoading(false));
   }, []);
 
+  // Spec 096: as soon as the visitor is signed in, pages completed in this browser as a guest are
+  // carried into the account, silently (a failure keeps them for the next signed-in page load).
   const handleAuthSuccess = () => {
     getMe()
-      .then(setUser)
+      .then((u) => {
+        setUser(u);
+        void carryOverGuestProgress();
+      })
       .catch(() => setUser(null));
   };
 
@@ -105,6 +111,7 @@ function CuentaPage() {
     getMe()
       .then((u) => {
         setUser(u);
+        void carryOverGuestProgress();
         if (returnPath && u.status !== "PENDING")
           navigate({ href: returnPath });
       })

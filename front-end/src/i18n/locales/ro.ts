@@ -1335,6 +1335,8 @@ export const roDict = {
     completed: "Finalizată",
     signInToSave: "Autentifică-te pentru a-ți salva progresul.",
     signInLink: "Autentificare",
+    guestProgressNote:
+      "Progresul tău se salvează doar în acest browser. Autentifică-te pentru a-l păstra pe orice dispozitiv.",
     saveFailed: "Progresul nu a putut fi salvat. Încearcă din nou.",
     sessionExpired:
       "Sesiunea a expirat. Autentifică-te din nou pentru a-ți salva progresul.",

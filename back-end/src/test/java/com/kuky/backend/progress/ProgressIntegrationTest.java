@@ -344,6 +344,107 @@ class ProgressIntegrationTest extends AbstractIntegrationTest {
         assertEquals(1, completions());
     }
 
+    // ---- Spec 096: public outline and bulk carry-over of guest progress ---------------------
+
+    @Test
+    void publicOutlineIsTheStructureOnly_forEveryone() throws Exception {
+        String u1 = unit("U1");
+        unit("Vacía");
+        String u3 = unit("U3");
+        String l1 = lesson(u1, "L1");
+        lesson(u1, "Sin páginas");
+        String p1 = page(l1, "P1");
+        String p2 = page(l1, "P2");
+        String l3 = lesson(u3, "L3");
+        String p3 = page(l3, "P3");
+        complete(learnerA, p2);
+        page(l3, "Borrador"); // never published: left out
+
+        for (RequestPostProcessor who : new RequestPostProcessor[] {request -> request, learnerA}) {
+            mvc.perform(get("/api/v1/courses/" + COURSE + "/outline").with(who))
+                    .andExpect(status().isOk())
+                    .andExpect(jsonPath("$.courseId").value(COURSE))
+                    .andExpect(jsonPath("$.courseName").isNotEmpty())
+                    .andExpect(jsonPath("$.completedPages").doesNotExist())
+                    .andExpect(jsonPath("$.totalPages").doesNotExist())
+                    .andExpect(jsonPath("$.units.length()").value(2))
+                    .andExpect(jsonPath("$.units[0].unitId").value(u1))
+                    .andExpect(jsonPath("$.units[0].title").value("U1"))
+                    .andExpect(jsonPath("$.units[0].completedPages").doesNotExist())
+                    .andExpect(jsonPath("$.units[0].lessons.length()").value(1))
+                    .andExpect(jsonPath("$.units[0].lessons[0].lessonId").value(l1))
+                    .andExpect(jsonPath("$.units[0].lessons[0].kind").value("REGULAR"))
+                    .andExpect(jsonPath("$.units[0].lessons[0].pages.length()").value(2))
+                    .andExpect(jsonPath("$.units[0].lessons[0].pages[0].pageId").value(p1))
+                    .andExpect(jsonPath("$.units[0].lessons[0].pages[0].title").value("P1"))
+                    .andExpect(jsonPath("$.units[0].lessons[0].pages[1].pageId").value(p2))
+                    .andExpect(jsonPath("$.units[0].lessons[0].pages[1].completed").doesNotExist())
+                    .andExpect(jsonPath("$.units[1].unitId").value(u3))
+                    .andExpect(jsonPath("$.units[1].lessons[0].pages.length()").value(1))
+                    .andExpect(jsonPath("$.units[1].lessons[0].pages[0].pageId").value(p3));
+        }
+        mvc.perform(get("/api/v1/courses/zz/outline"))
+                .andExpect(status().isNotFound()).andExpect(jsonPath("$.error").value("COURSE_NOT_FOUND"));
+        mvc.perform(get("/api/v1/courses/b2/outline"))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.units.length()").value(0));
+    }
+
+    @Test
+    void bulkCompletionAddsOnlyNewPublishedPages_andKeepsTheFirstMoment() throws Exception {
+        String l = lesson(unit("U"), "L");
+        String p1 = page(l, "P1");
+        String p2 = page(l, "P2");
+        String p3 = page(l, "P3");
+        complete(learnerA, p1); // publishes everything built so far
+        String draft = page(l, "Borrador");
+        jdbc.update("UPDATE lesson_page_completions SET completed_at = '2026-01-01T00:00:00Z'");
+
+        String json = "{\"pageIds\":[\"" + p1 + "\",\"" + p2 + "\",\"" + p2 + "\",\"" + draft + "\",\""
+                + java.util.UUID.randomUUID() + "\",\"not-a-uuid\",\"" + p3 + "\"]}";
+        mvc.perform(put("/api/v1/me/progress/pages").with(learnerA)
+                        .contentType(MediaType.APPLICATION_JSON).content(json))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.recorded").value(2));
+        mvc.perform(put("/api/v1/me/progress/pages").with(learnerA)
+                        .contentType(MediaType.APPLICATION_JSON).content(json))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.recorded").value(0));
+        mvc.perform(get("/api/v1/me/progress/lessons/" + l).with(learnerA))
+                .andExpect(jsonPath("$.completedPageIds.length()").value(3));
+        assertEquals(3, completions());
+        String first = jdbc.queryForObject("SELECT completed_at::text FROM lesson_page_completions "
+                + "WHERE lesson_page_id = ?::uuid", String.class, p1);
+        assertEquals(true, first != null && first.startsWith("2026-01-01"));
+        mvc.perform(get("/api/v1/me/progress/lessons/" + l).with(learnerB))
+                .andExpect(jsonPath("$.completedPageIds.length()").value(0));
+
+        mvc.perform(put("/api/v1/me/progress/pages").with(learnerB)
+                        .contentType(MediaType.APPLICATION_JSON).content("{\"pageIds\":[]}"))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.recorded").value(0));
+        // The single-page endpoint is a different route and still works.
+        mvc.perform(put("/api/v1/me/progress/pages/" + p2).with(learnerB)).andExpect(status().isOk());
+    }
+
+    @Test
+    void bulkCompletionIsRefusedWhenInvalidOrSignedOut() throws Exception {
+        StringBuilder many = new StringBuilder("{\"pageIds\":[");
+        for (int i = 0; i <= 1000; i++) many.append(i == 0 ? "" : ",").append("\"x").append(i).append('"');
+        many.append("]}");
+        mvc.perform(put("/api/v1/me/progress/pages").with(learnerA)
+                        .contentType(MediaType.APPLICATION_JSON).content(many.toString()))
+                .andExpect(status().isBadRequest()).andExpect(jsonPath("$.error").value("VALIDATION_ERROR"));
+        mvc.perform(put("/api/v1/me/progress/pages").with(learnerA)
+                        .contentType(MediaType.APPLICATION_JSON).content("{}"))
+                .andExpect(status().isBadRequest()).andExpect(jsonPath("$.error").value("VALIDATION_ERROR"));
+        mvc.perform(put("/api/v1/me/progress/pages").with(learnerA)
+                        .contentType(MediaType.APPLICATION_JSON).content("{nope"))
+                .andExpect(status().isBadRequest()).andExpect(jsonPath("$.error").value("VALIDATION_ERROR"));
+        mvc.perform(put("/api/v1/me/progress/pages")
+                        .contentType(MediaType.APPLICATION_JSON).content("{\"pageIds\":[]}"))
+                .andExpect(status().isUnauthorized());
+        assertEquals(0, completions());
+    }
+
     /** Spec 079: visitors see only published pages, so publish what the test built first. */
     private void publishAll() throws Exception {
         com.kuky.backend.lessons.PagePublishing.publishAll(mvc, admin, jdbc);

@@ -7,7 +7,9 @@ import com.kuky.backend.lessons.exception.LessonNotFoundException;
 import com.kuky.backend.lessons.exception.LessonPageNotFoundException;
 import com.kuky.backend.lessons.repository.LessonPageRepository;
 import com.kuky.backend.lessons.repository.LessonRepository;
+import com.kuky.backend.progress.dto.BulkCompletionResponse;
 import com.kuky.backend.progress.dto.CourseOutlineResponse;
+import com.kuky.backend.progress.dto.PublicCourseOutlineResponse;
 import com.kuky.backend.progress.dto.CourseOutlineResponse.LessonOutline;
 import com.kuky.backend.progress.dto.CourseOutlineResponse.PageOutline;
 import com.kuky.backend.progress.dto.CourseOutlineResponse.UnitOutline;
@@ -25,8 +27,10 @@ import org.springframework.web.server.ResponseStatusException;
 
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 
 /**
@@ -61,6 +65,48 @@ public class ProgressService {
             throw new LessonPageNotFoundException();
         }
         return new PageCompletionResponse(pageId, progress.markCompleted(userId(email), pageId));
+    }
+
+    /**
+     * Spec 096: adds the pages a visitor completed in this browser to the account. Idempotent and
+     * insert-only; malformed, unknown and unpublished ids are skipped silently.
+     */
+    @Transactional
+    public BulkCompletionResponse markCompletedBulk(String email, List<String> rawIds) {
+        Set<UUID> ids = new LinkedHashSet<>();
+        for (String raw : rawIds) {
+            UUID id = parse(raw);
+            if (id != null) ids.add(id);
+        }
+        return new BulkCompletionResponse(progress.markCompletedBulk(userId(email), ids));
+    }
+
+    /** Spec 096: the course's published structure for everyone, with no completion data. */
+    @Transactional(readOnly = true)
+    public PublicCourseOutlineResponse publicCourseOutline(String courseId) {
+        var course = (courseId == null ? null : courses.findById(courseId).orElse(null));
+        if (course == null) throw new CourseNotFoundException();
+        // Rows arrive in reading order, so insertion-ordered maps keep units and lessons in order.
+        Map<UUID, Map<UUID, List<ProgressRepository.PublishedOutlineRow>>> byUnit = new LinkedHashMap<>();
+        for (ProgressRepository.PublishedOutlineRow row : progress.publishedOutline(courseId)) {
+            byUnit.computeIfAbsent(row.unitId(), k -> new LinkedHashMap<>())
+                    .computeIfAbsent(row.lessonId(), k -> new ArrayList<>()).add(row);
+        }
+        List<PublicCourseOutlineResponse.UnitOutline> unitList = new ArrayList<>();
+        byUnit.forEach((unitId, lessonRows) -> {
+            List<PublicCourseOutlineResponse.LessonOutline> lessonList = new ArrayList<>();
+            String unitTitle = null;
+            for (List<ProgressRepository.PublishedOutlineRow> rows : lessonRows.values()) {
+                ProgressRepository.PublishedOutlineRow first = rows.get(0);
+                unitTitle = first.unitTitle();
+                lessonList.add(new PublicCourseOutlineResponse.LessonOutline(first.lessonId(), first.lessonTitle(),
+                        first.lessonKind(), rows.stream()
+                                .map(r -> new PublicCourseOutlineResponse.PageOutline(r.pageId(), r.pageTitle()))
+                                .toList()));
+            }
+            unitList.add(new PublicCourseOutlineResponse.UnitOutline(unitId, unitTitle, lessonList));
+        });
+        return new PublicCourseOutlineResponse(courseId, course.name(), unitList);
     }
 
     @Transactional(readOnly = true)

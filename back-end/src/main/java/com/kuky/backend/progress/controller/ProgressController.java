@@ -1,15 +1,19 @@
 package com.kuky.backend.progress.controller;
 
+import com.kuky.backend.progress.dto.BulkCompletionRequest;
+import com.kuky.backend.progress.dto.BulkCompletionResponse;
 import com.kuky.backend.progress.dto.CourseOutlineResponse;
 import com.kuky.backend.progress.dto.CourseProgressResponse;
 import com.kuky.backend.progress.dto.LessonProgressResponse;
 import com.kuky.backend.progress.dto.PageCompletionResponse;
 import com.kuky.backend.progress.dto.UnitProgressResponse;
 import com.kuky.backend.progress.service.ProgressService;
+import jakarta.validation.Valid;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PutMapping;
+import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
@@ -33,6 +37,16 @@ public class ProgressController {
     @PutMapping("/pages/{pageId}")
     public PageCompletionResponse complete(@AuthenticationPrincipal String email, @PathVariable String pageId) {
         return service.markCompleted(email, pageId);
+    }
+
+    /**
+     * Spec 096: carries pages completed in this browser into the account. Own account only (no user
+     * id anywhere), idempotent and insert-only; malformed, unknown and unpublished ids are skipped.
+     */
+    @PutMapping("/pages")
+    public BulkCompletionResponse completeMany(@AuthenticationPrincipal String email,
+                                               @Valid @RequestBody BulkCompletionRequest request) {
+        return service.markCompletedBulk(email, request.pageIds());
     }
 
     @GetMapping("/courses/{courseId}")
