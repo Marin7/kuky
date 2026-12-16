@@ -1,3 +1,5 @@
+> Superseded by `specs/094-ser-estar-game/contracts/api.md` (choice-sort kinds) before release.
+
 # API Contract: Games — "¿El o la?"
 
 All bodies are JSON. Errors use the project shape `{"error":"CODE","message":"…"}`.

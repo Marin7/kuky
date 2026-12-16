@@ -53,4 +53,28 @@ class GameTextTest {
         assertThatThrownBy(() -> GameText.normalizePlainText("x".repeat(61), 60, false, "El tema"))
                 .isInstanceOf(IllegalArgumentException.class);
     }
+
+    @Test
+    void normalizeGapSentence_oneGapAndKeepsText() {
+        assertThat(GameText.normalizeGapSentence("Madrid  ____ en España. ", 120)).isEqualTo("Madrid ___ en España.");
+        assertThat(GameText.normalizeGapSentence("___ las tres.", 120)).isEqualTo("___ las tres.");
+        assertThat(GameText.normalizeGapSentence("La fiesta ___", 120)).isEqualTo("La fiesta ___");
+        assertThat(GameText.normalizeGapSentence("¿Dónde\n___, Ana?", 120)).isEqualTo("¿Dónde ___, Ana?");
+    }
+
+    @Test
+    void normalizeGapSentence_refusesWrongGaps() {
+        for (String bad : new String[]{null, "", "Sin hueco.", "Solo __ dos.", "___ y ___.", "A ___ _ b.", "___ ."}) {
+            assertThatThrownBy(() -> GameText.normalizeGapSentence(bad, 120))
+                    .isInstanceOf(IllegalArgumentException.class);
+        }
+    }
+
+    @Test
+    void normalizeGapSentence_lengthLimit() {
+        String ok = "a".repeat(116) + " ___";
+        assertThat(GameText.normalizeGapSentence(ok, 120)).hasSize(120);
+        assertThatThrownBy(() -> GameText.normalizeGapSentence("a" + ok, 120))
+                .isInstanceOf(IllegalArgumentException.class).hasMessageContaining("120");
+    }
 }

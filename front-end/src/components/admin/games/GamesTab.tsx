@@ -1,4 +1,4 @@
-import { GenderSortAdmin } from "./GenderSortAdmin";
+import { ChoiceSortAdmin } from "./ChoiceSortAdmin";
 import { GuessWordAdmin } from "./GuessWordAdmin";
 import { LetterWheelAdmin } from "./LetterWheelAdmin";
 
@@ -8,7 +8,8 @@ export function GamesTab() {
     <div className="flex flex-col gap-10">
       <GuessWordAdmin />
       <LetterWheelAdmin />
-      <GenderSortAdmin />
+      <ChoiceSortAdmin kind="GENDER" />
+      <ChoiceSortAdmin kind="SER_ESTAR" />
     </div>
   );
 }

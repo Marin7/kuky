@@ -2110,41 +2110,23 @@ export const roDict = {
         },
       },
     },
-    genderSort: {
-      name: "¿El o la?",
-      description:
-        "Cuvintele vin în zbor: pune-le la «el» sau la «la» înainte să se termine timpul.",
-      howTo:
-        "Alege 1, 2 sau 3 minute. Fiecare cuvânt vine fără articol: trage-l la «el» sau la «la», apasă pe cutie sau folosește tastatura (← sau E pentru «el», → sau L pentru «la»). Dacă greșești, vei vedea articolul corect. La final, repetă greșelile.",
+    choiceSort: {
       backToGames: "Înapoi la jocuri",
       backToList: "Înapoi la listă",
       listTitle: "Alege o listă",
       setN: "Lista {{n}}",
-      words_one: "{{count}} cuvânt",
-      words_few: "{{count}} cuvinte",
-      words_other: "{{count}} de cuvinte",
-      empty: "Încă nu există liste. Revino curând!",
       loadError: "Listele nu au putut fi încărcate.",
       loading: "Se încarcă lista…",
       review: "Repetarea greșelilor",
       duration: "Timp",
       minutes: "{{n}} min",
       start: "Începe",
-      boxLabel: {
-        EL: "Pune la «el»",
-        LA: "Pune la «la»",
-      },
-      keyHint: {
-        EL: "← sau E",
-        LA: "→ sau L",
-      },
-      dragHelp: "Trage cuvântul într-o cutie sau apasă pe cutie.",
+      gap: "spațiu liber",
       counts: {
         right: "Corecte",
         wrong: "Greșite",
         left: "Rămase",
       },
-      mistakeTitle: "Corect era:",
       continue: "Continuă",
       networkError: "Nu s-a putut verifica, încearcă din nou.",
       retry: "Reîncearcă",
@@ -2155,7 +2137,6 @@ export const roDict = {
         counts:
           "Corecte: {{right}} · Greșite: {{wrong}} · Nesortate: {{unsorted}}",
         timeUsed: "Timp: {{time}}",
-        reviewTitle: "Toate cuvintele",
         wrong: "Greșit",
         unsorted: "Nesortat",
         right: "Corect",
@@ -2167,13 +2148,63 @@ export const roDict = {
       changed: "Această listă s-a schimbat. Începe o rundă nouă.",
       gone: "Această listă nu mai există.",
       sr: {
-        word: "Cuvânt: {{word}}",
-        wordWithHint: "Cuvânt: {{word}} ({{hint}})",
         right: "Corect!",
         wrong: "Greșit: {{answer}}",
         timeLeft: "Mai sunt {{time}}.",
         timeUp: "Timpul a expirat.",
         over: "Rundă terminată.",
+      },
+    },
+    genderSort: {
+      name: "¿El o la?",
+      description:
+        "Cuvintele vin în zbor: pune-le la «el» sau la «la» înainte să se termine timpul.",
+      howTo:
+        "Alege 1, 2 sau 3 minute. Fiecare cuvânt vine fără articol: trage-l la «el» sau la «la», apasă pe cutie sau folosește tastatura (← sau E pentru «el», → sau L pentru «la»). Dacă greșești, vei vedea articolul corect. La final, repetă greșelile.",
+      itemCount_one: "{{count}} cuvânt",
+      itemCount_few: "{{count}} cuvinte",
+      itemCount_other: "{{count}} de cuvinte",
+      emptyList: "Încă nu există liste. Revino curând!",
+      reviewTitle: "Toate cuvintele",
+      boxLabel: {
+        EL: "Pune la «el»",
+        LA: "Pune la «la»",
+      },
+      keyHint: {
+        EL: "← sau E",
+        LA: "→ sau L",
+      },
+      dragHelp: "Trage cuvântul într-o cutie sau apasă pe cutie.",
+      mistakeTitle: "Corect era:",
+      sr: {
+        item: "Cuvânt: {{item}}",
+        itemWithHint: "Cuvânt: {{item}} ({{hint}})",
+      },
+    },
+    serEstar: {
+      name: "¿Ser o estar?",
+      description:
+        "Propozițiile vin în zbor: alege «ser» sau «estar» înainte să se termine timpul.",
+      howTo:
+        "Alege 1, 2 sau 3 minute. Fiecărei propoziții îi lipsește un verb: trage-o la «ser» sau la «estar», apasă pe cutie sau folosește tastatura (← sau S pentru «ser», → sau E pentru «estar»). Alegi doar verbul; în răspuns vei vedea forma corectă în propoziție. La final, repetă greșelile.",
+      itemCount_one: "{{count}} propoziție",
+      itemCount_few: "{{count}} propoziții",
+      itemCount_other: "{{count}} de propoziții",
+      emptyList: "Încă nu există liste. Revino curând!",
+      reviewTitle: "Toate propozițiile",
+      boxLabel: {
+        SER: "Pune la «ser»",
+        ESTAR: "Pune la «estar»",
+      },
+      keyHint: {
+        SER: "← sau S",
+        ESTAR: "→ sau E",
+      },
+      dragHelp: "Trage propoziția într-o cutie sau apasă pe cutie.",
+      mistakeTitle: "Corect era:",
+      sr: {
+        item: "Propoziție: {{item}}",
+        itemWithHint: "Propoziție: {{item}} ({{hint}})",
       },
     },
   },

@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96" role="img" aria-label="¿Ser o estar?">
+  <defs>
+    <linearGradient id="g" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#F59E0B"/>
+      <stop offset="1" stop-color="#0F766E"/>
+    </linearGradient>
+  </defs>
+  <rect x="4" y="4" width="88" height="88" rx="22" fill="url(#g)"/>
+  <rect x="4" y="4" width="88" height="88" rx="22" fill="none" stroke="#fff" stroke-opacity=".35" stroke-width="2"/>
+  <rect x="16" y="14" width="64" height="22" rx="6" fill="#fff" transform="rotate(-4 48 25)"/>
+  <path d="M25 26 h13 M58 26 h13" stroke="#0F766E" stroke-opacity=".55" stroke-width="5" stroke-linecap="round" transform="rotate(-4 48 25)"/>
+  <path d="M42 29 h12" stroke="#B45309" stroke-width="3" stroke-linecap="round" transform="rotate(-4 48 25)"/>
+  <path d="M48 40 v8 m-4 -4 l4 4 l4 -4" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+  <rect x="12" y="54" width="34" height="28" rx="7" fill="#fff" fill-opacity=".18" stroke="#fff" stroke-width="2.5" stroke-dasharray="5 3"/>
+  <rect x="50" y="54" width="34" height="28" rx="7" fill="#fff" fill-opacity=".18" stroke="#fff" stroke-width="2.5" stroke-dasharray="5 3"/>
+  <text x="29" y="73" text-anchor="middle" font-family="Georgia, 'Times New Roman', serif" font-size="14" font-weight="700" fill="#fff">ser</text>
+  <text x="67" y="73" text-anchor="middle" font-family="Georgia, 'Times New Roman', serif" font-size="13" font-weight="700" fill="#fff">estar</text>
+</svg>

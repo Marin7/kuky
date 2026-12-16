@@ -6,12 +6,12 @@ import { cn } from "@/lib/utils";
 
 type AnnounceKey =
   | "games.letterWheel.sr.timeLeft"
-  | "games.genderSort.sr.timeLeft";
+  | "games.choiceSort.sr.timeLeft";
 
 /**
  * The time left as m:ss. It warns from `warnAt` seconds, pulses from `urgentAt`, and is read out
- * at the `announceAt` seconds. The defaults are La rueda de letras' (spec 092); ¿El o la?
- * (spec 093) only warns in its last 10 s.
+ * at the `announceAt` seconds. The defaults are La rueda de letras' (spec 092); The sorting games
+ * (specs 093, 094) only warn in their last 10 s.
  */
 export function WheelTimer({
   secondsLeft,

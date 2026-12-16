@@ -129,4 +129,37 @@ public final class GameText {
         }
         return s;
     }
+
+    private static final String GAP = "___";
+
+    /**
+     * Normalizes a sentence with one gap (spec 094): control characters become spaces, whitespace
+     * collapsed, a run of three or more underscores becomes "___"; exactly one gap, no other
+     * underscore, a letter outside the gap, at most {@code max} characters. Capitals and
+     * punctuation are kept.
+     *
+     * <p>Mirrored by {@code normalizeGapSentence} in {@code front-end/src/lib/choiceSort.ts} — keep
+     * identical.
+     *
+     * @throws IllegalArgumentException with a Spanish message (→ 422 VALIDATION_ERROR)
+     */
+    public static String normalizeGapSentence(String raw, int max) {
+        String s = raw == null ? "" : collapse(raw.replaceAll("\\p{Cntrl}", " "));
+        s = s.replaceAll("_{3,}", GAP);
+        int gaps = 0;
+        for (int i = s.indexOf(GAP); i >= 0; i = s.indexOf(GAP, i + GAP.length())) gaps++;
+        if (gaps == 0) throw new IllegalArgumentException("La frase debe tener un hueco (___).");
+        if (gaps > 1) throw new IllegalArgumentException("La frase solo puede tener un hueco (___).");
+        String rest = s.replace(GAP, " ");
+        if (rest.indexOf('_') >= 0) {
+            throw new IllegalArgumentException("Escribe el hueco con tres guiones bajos (___).");
+        }
+        if (rest.chars().noneMatch(Character::isLetter)) {
+            throw new IllegalArgumentException("La frase debe tener al menos una letra.");
+        }
+        if (s.length() > max) {
+            throw new IllegalArgumentException("La frase puede tener como máximo " + max + " caracteres.");
+        }
+        return s;
+    }
 }

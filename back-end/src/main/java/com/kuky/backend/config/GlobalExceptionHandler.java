@@ -50,8 +50,8 @@ import com.kuky.backend.games.exception.GuessWordChangedException;
 import com.kuky.backend.games.exception.GuessWordNotFoundException;
 import com.kuky.backend.games.exception.LetterWheelChangedException;
 import com.kuky.backend.games.exception.LetterWheelNotFoundException;
-import com.kuky.backend.games.exception.GenderSortSetChangedException;
-import com.kuky.backend.games.exception.GenderSortSetNotFoundException;
+import com.kuky.backend.games.exception.ChoiceSortSetChangedException;
+import com.kuky.backend.games.exception.ChoiceSortSetNotFoundException;
 import com.kuky.backend.units.exception.DuplicateUnitTitleException;
 import com.kuky.backend.units.exception.UnitHasLessonsException;
 import com.kuky.backend.units.exception.UnitNotFoundException;
@@ -371,16 +371,16 @@ public class GlobalExceptionHandler {
                 .body(Map.of("error", "LETTER_WHEEL_CHANGED", "message", ex.getMessage()));
     }
 
-    @ExceptionHandler(GenderSortSetNotFoundException.class)
-    public ResponseEntity<Map<String, String>> handleGenderSortSetNotFound(GenderSortSetNotFoundException ex) {
+    @ExceptionHandler(ChoiceSortSetNotFoundException.class)
+    public ResponseEntity<Map<String, String>> handleChoiceSortSetNotFound(ChoiceSortSetNotFoundException ex) {
         return ResponseEntity.status(HttpStatus.NOT_FOUND)
-                .body(Map.of("error", "GENDER_SORT_SET_NOT_FOUND", "message", ex.getMessage()));
+                .body(Map.of("error", "CHOICE_SORT_SET_NOT_FOUND", "message", ex.getMessage()));
     }
 
-    @ExceptionHandler(GenderSortSetChangedException.class)
-    public ResponseEntity<Map<String, String>> handleGenderSortSetChanged(GenderSortSetChangedException ex) {
+    @ExceptionHandler(ChoiceSortSetChangedException.class)
+    public ResponseEntity<Map<String, String>> handleChoiceSortSetChanged(ChoiceSortSetChangedException ex) {
         return ResponseEntity.status(HttpStatus.CONFLICT)
-                .body(Map.of("error", "GENDER_SORT_SET_CHANGED", "message", ex.getMessage()));
+                .body(Map.of("error", "CHOICE_SORT_SET_CHANGED", "message", ex.getMessage()));
     }
 
     @ExceptionHandler(UnitNotFoundException.class)

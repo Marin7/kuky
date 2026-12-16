@@ -1,5 +1,5 @@
 -- Dev-only seed data: sample content for the games "Adivina la palabra" (spec 091),
--- "La rueda de letras" (spec 092) and "¿El o la?" (spec 093).
+-- "La rueda de letras" (spec 092), "¿El o la?" (spec 093) and "¿Ser o estar?" (spec 094).
 -- NOT a Flyway migration — never runs on the live site. Run manually against the local
 -- kuky_dev database, e.g.:
 --   psql -U kuky -d kuky_dev -f back-end/src/main/resources/db/dev/games_seed.sql
@@ -51,28 +51,94 @@ WHERE NOT EXISTS (SELECT 1 FROM letter_wheels);
 
 -- Spec 093: one sample word set for the game "¿El o la?" (beginner nouns with the usual traps).
 -- Nothing is inserted when the game already has any set.
-INSERT INTO gender_sort_sets (topic, words, display_order)
-SELECT 'Primeras palabras', CAST('[
-  {"id":"0d6f1a10-9301-4c1e-8a01-000000000001","word":"mapa","article":"EL","hint":"","note":"Termina en -a, pero es masculino."},
-  {"id":"0d6f1a10-9301-4c1e-8a01-000000000002","word":"mano","article":"LA","hint":"","note":"Termina en -o, pero es femenina."},
-  {"id":"0d6f1a10-9301-4c1e-8a01-000000000003","word":"día","article":"EL","hint":"","note":"Termina en -a, pero es masculino."},
-  {"id":"0d6f1a10-9301-4c1e-8a01-000000000004","word":"problema","article":"EL","hint":"","note":"Las palabras en -ema de origen griego son masculinas."},
-  {"id":"0d6f1a10-9301-4c1e-8a01-000000000005","word":"foto","article":"LA","hint":"","note":"Es la forma corta de «la fotografía»."},
-  {"id":"0d6f1a10-9301-4c1e-8a01-000000000006","word":"moto","article":"LA","hint":"","note":"Es la forma corta de «la motocicleta»."},
-  {"id":"0d6f1a10-9301-4c1e-8a01-000000000007","word":"radio","article":"LA","hint":"aparato","note":"Termina en -o, pero es femenina."},
-  {"id":"0d6f1a10-9301-4c1e-8a01-000000000008","word":"agua","article":"EL","hint":"","note":"Es femenina, pero lleva el en singular: las aguas."},
-  {"id":"0d6f1a10-9301-4c1e-8a01-000000000009","word":"águila","article":"EL","hint":"","note":"Es femenina, pero lleva el en singular porque empieza por a tónica: las águilas."},
-  {"id":"0d6f1a10-9301-4c1e-8a01-00000000000a","word":"cometa","article":"EL","hint":"astronomía","note":"El cometa viaja por el espacio."},
-  {"id":"0d6f1a10-9301-4c1e-8a01-00000000000b","word":"cometa","article":"LA","hint":"juguete","note":"La cometa vuela con el viento."},
-  {"id":"0d6f1a10-9301-4c1e-8a01-00000000000c","word":"sofá","article":"EL","hint":"","note":""},
-  {"id":"0d6f1a10-9301-4c1e-8a01-00000000000d","word":"canción","article":"LA","hint":"","note":"Las palabras en -ción son femeninas."},
-  {"id":"0d6f1a10-9301-4c1e-8a01-00000000000e","word":"corazón","article":"EL","hint":"","note":""},
-  {"id":"0d6f1a10-9301-4c1e-8a01-00000000000f","word":"nariz","article":"LA","hint":"","note":""},
-  {"id":"0d6f1a10-9301-4c1e-8a01-000000000010","word":"lápiz","article":"EL","hint":"","note":""},
-  {"id":"0d6f1a10-9301-4c1e-8a01-000000000011","word":"leche","article":"LA","hint":"","note":""},
-  {"id":"0d6f1a10-9301-4c1e-8a01-000000000012","word":"coche","article":"EL","hint":"","note":""},
-  {"id":"0d6f1a10-9301-4c1e-8a01-000000000013","word":"calle","article":"LA","hint":"","note":""},
-  {"id":"0d6f1a10-9301-4c1e-8a01-000000000014","word":"árbol","article":"EL","hint":"","note":""},
-  {"id":"0d6f1a10-9301-4c1e-8a01-000000000015","word":"flor","article":"LA","hint":"","note":""}
+INSERT INTO choice_sort_sets (kind, topic, items, display_order)
+SELECT 'GENDER', 'Primeras palabras', CAST('[
+  {"id":"0d6f1a10-9301-4c1e-8a01-000000000001","text":"mapa","choice":"EL","hint":"","note":"Termina en -a, pero es masculino."},
+  {"id":"0d6f1a10-9301-4c1e-8a01-000000000002","text":"mano","choice":"LA","hint":"","note":"Termina en -o, pero es femenina."},
+  {"id":"0d6f1a10-9301-4c1e-8a01-000000000003","text":"día","choice":"EL","hint":"","note":"Termina en -a, pero es masculino."},
+  {"id":"0d6f1a10-9301-4c1e-8a01-000000000004","text":"problema","choice":"EL","hint":"","note":"Las palabras en -ema de origen griego son masculinas."},
+  {"id":"0d6f1a10-9301-4c1e-8a01-000000000005","text":"foto","choice":"LA","hint":"","note":"Es la forma corta de «la fotografía»."},
+  {"id":"0d6f1a10-9301-4c1e-8a01-000000000006","text":"moto","choice":"LA","hint":"","note":"Es la forma corta de «la motocicleta»."},
+  {"id":"0d6f1a10-9301-4c1e-8a01-000000000007","text":"radio","choice":"LA","hint":"aparato","note":"Termina en -o, pero es femenina."},
+  {"id":"0d6f1a10-9301-4c1e-8a01-000000000008","text":"agua","choice":"EL","hint":"","note":"Es femenina, pero lleva el en singular: las aguas."},
+  {"id":"0d6f1a10-9301-4c1e-8a01-000000000009","text":"águila","choice":"EL","hint":"","note":"Es femenina, pero lleva el en singular porque empieza por a tónica: las águilas."},
+  {"id":"0d6f1a10-9301-4c1e-8a01-00000000000a","text":"cometa","choice":"EL","hint":"astronomía","note":"El cometa viaja por el espacio."},
+  {"id":"0d6f1a10-9301-4c1e-8a01-00000000000b","text":"cometa","choice":"LA","hint":"juguete","note":"La cometa vuela con el viento."},
+  {"id":"0d6f1a10-9301-4c1e-8a01-00000000000c","text":"sofá","choice":"EL","hint":"","note":""},
+  {"id":"0d6f1a10-9301-4c1e-8a01-00000000000d","text":"canción","choice":"LA","hint":"","note":"Las palabras en -ción son femeninas."},
+  {"id":"0d6f1a10-9301-4c1e-8a01-00000000000e","text":"corazón","choice":"EL","hint":"","note":""},
+  {"id":"0d6f1a10-9301-4c1e-8a01-00000000000f","text":"nariz","choice":"LA","hint":"","note":""},
+  {"id":"0d6f1a10-9301-4c1e-8a01-000000000010","text":"lápiz","choice":"EL","hint":"","note":""},
+  {"id":"0d6f1a10-9301-4c1e-8a01-000000000011","text":"leche","choice":"LA","hint":"","note":""},
+  {"id":"0d6f1a10-9301-4c1e-8a01-000000000012","text":"coche","choice":"EL","hint":"","note":""},
+  {"id":"0d6f1a10-9301-4c1e-8a01-000000000013","text":"calle","choice":"LA","hint":"","note":""},
+  {"id":"0d6f1a10-9301-4c1e-8a01-000000000014","text":"árbol","choice":"EL","hint":"","note":""},
+  {"id":"0d6f1a10-9301-4c1e-8a01-000000000015","text":"flor","choice":"LA","hint":"","note":""}
 ]' AS jsonb), 0
-WHERE NOT EXISTS (SELECT 1 FROM gender_sort_sets);
+WHERE NOT EXISTS (SELECT 1 FROM choice_sort_sets WHERE kind = 'GENDER');
+
+-- Spec 094: sample sets for the game "¿Ser o estar?".
+-- Nothing is inserted when the game already has any set.
+INSERT INTO choice_sort_sets (kind, topic, items, display_order)
+SELECT 'SER_ESTAR', v.topic, v.items, v.n
+FROM (VALUES
+('Ser y estar básicos', CAST('[
+  {"id":"5e9e57a0-9401-4c1e-8a01-000000000001","text":"Madrid ___ en España.","choice":"ESTAR","hint":"","note":"estar: ubicación","form":"está"},
+  {"id":"5e9e57a0-9401-4c1e-8a01-000000000002","text":"Yo ___ de Rumanía.","choice":"SER","hint":"","note":"ser: origen","form":"soy"},
+  {"id":"5e9e57a0-9401-4c1e-8a01-000000000003","text":"La sopa ___ fría.","choice":"ESTAR","hint":"temperatura","note":"estar: un estado que puede cambiar","form":"está"},
+  {"id":"5e9e57a0-9401-4c1e-8a01-000000000004","text":"Mi hermana ___ médica.","choice":"SER","hint":"","note":"ser: profesión","form":"es"},
+  {"id":"5e9e57a0-9401-4c1e-8a01-000000000005","text":"Hoy ___ lunes.","choice":"SER","hint":"","note":"ser: el día","form":"es"},
+  {"id":"5e9e57a0-9401-4c1e-8a01-000000000006","text":"Juan ___ aburrido.","choice":"SER","hint":"carácter","note":"ser aburrido: no es divertido","form":"es"},
+  {"id":"5e9e57a0-9401-4c1e-8a01-000000000007","text":"Juan ___ aburrido.","choice":"ESTAR","hint":"ahora","note":"estar aburrido: se aburre","form":"está"},
+  {"id":"5e9e57a0-9401-4c1e-8a01-000000000008","text":"La puerta ___ abierta.","choice":"ESTAR","hint":"","note":"estar: resultado","form":"está"},
+  {"id":"5e9e57a0-9401-4c1e-8a01-000000000009","text":"La fiesta ___ en mi casa.","choice":"SER","hint":"","note":"ser: dónde ocurre un evento","form":"es"},
+  {"id":"5e9e57a0-9401-4c1e-8a01-00000000000a","text":"Nosotros ___ cansados.","choice":"ESTAR","hint":"","note":"estar: un estado","form":"estamos"},
+  {"id":"5e9e57a0-9401-4c1e-8a01-00000000000b","text":"___ las tres de la tarde.","choice":"SER","hint":"","note":"ser: la hora","form":"Son"},
+  {"id":"5e9e57a0-9401-4c1e-8a01-00000000000c","text":"El café ___ muy caliente.","choice":"ESTAR","hint":"","note":"estar: un estado","form":"está"},
+  {"id":"5e9e57a0-9401-4c1e-8a01-00000000000d","text":"Esta mesa ___ de madera.","choice":"SER","hint":"","note":"ser: material","form":"es"},
+  {"id":"5e9e57a0-9401-4c1e-8a01-00000000000e","text":"¿Dónde ___ los niños?","choice":"ESTAR","hint":"","note":"estar: ubicación","form":"están"}
+]' AS jsonb), 0),
+('Descripciones y estados', CAST('[
+  {"id":"5e9e57a0-9401-4c1e-8a02-000000000001","text":"Mi abuelo ___ muy simpático.","choice":"SER","hint":"","note":"ser: carácter","form":"es"},
+  {"id":"5e9e57a0-9401-4c1e-8a02-000000000002","text":"Hoy mi abuelo ___ enfermo.","choice":"ESTAR","hint":"","note":"estar: salud","form":"está"},
+  {"id":"5e9e57a0-9401-4c1e-8a02-000000000003","text":"El cielo ___ nublado.","choice":"ESTAR","hint":"","note":"estar: un estado que puede cambiar","form":"está"},
+  {"id":"5e9e57a0-9401-4c1e-8a02-000000000004","text":"El elefante ___ un animal muy grande.","choice":"SER","hint":"","note":"ser: definición","form":"es"},
+  {"id":"5e9e57a0-9401-4c1e-8a02-000000000005","text":"Los niños ___ nerviosos por el examen.","choice":"ESTAR","hint":"","note":"estar: estado de ánimo","form":"están"},
+  {"id":"5e9e57a0-9401-4c1e-8a02-000000000006","text":"Mis ojos ___ verdes.","choice":"SER","hint":"","note":"ser: descripción física","form":"son"},
+  {"id":"5e9e57a0-9401-4c1e-8a02-000000000007","text":"La ventana ___ rota.","choice":"ESTAR","hint":"","note":"estar: resultado","form":"está"},
+  {"id":"5e9e57a0-9401-4c1e-8a02-000000000008","text":"Mi ciudad ___ muy bonita.","choice":"SER","hint":"","note":"ser: descripción","form":"es"},
+  {"id":"5e9e57a0-9401-4c1e-8a02-000000000009","text":"¡Qué elegante ___ hoy, señora López!","choice":"ESTAR","hint":"","note":"estar: cómo se ve en este momento","form":"está"},
+  {"id":"5e9e57a0-9401-4c1e-8a02-00000000000a","text":"Las naranjas ___ ricas en vitamina C.","choice":"SER","hint":"","note":"ser: característica","form":"son"},
+  {"id":"5e9e57a0-9401-4c1e-8a02-00000000000b","text":"El baño ___ ocupado.","choice":"ESTAR","hint":"","note":"estar: un estado","form":"está"},
+  {"id":"5e9e57a0-9401-4c1e-8a02-00000000000c","text":"Carlos ___ una persona tranquila.","choice":"SER","hint":"","note":"ser con un sustantivo","form":"es"}
+]' AS jsonb), 1),
+('Lugares, eventos y tiempo', CAST('[
+  {"id":"5e9e57a0-9401-4c1e-8a03-000000000001","text":"La estación ___ cerca de aquí.","choice":"ESTAR","hint":"","note":"estar: ubicación","form":"está"},
+  {"id":"5e9e57a0-9401-4c1e-8a03-000000000002","text":"El concierto ___ en el parque.","choice":"SER","hint":"","note":"ser: dónde ocurre un evento","form":"es"},
+  {"id":"5e9e57a0-9401-4c1e-8a03-000000000003","text":"Mis llaves ___ encima de la mesa.","choice":"ESTAR","hint":"","note":"estar: ubicación","form":"están"},
+  {"id":"5e9e57a0-9401-4c1e-8a03-000000000004","text":"La reunión ___ a las diez.","choice":"SER","hint":"","note":"ser: cuándo ocurre un evento","form":"es"},
+  {"id":"5e9e57a0-9401-4c1e-8a03-000000000005","text":"¿Dónde ___ la fiesta de Ana?","choice":"SER","hint":"","note":"ser: una fiesta es un evento","form":"es"},
+  {"id":"5e9e57a0-9401-4c1e-8a03-000000000006","text":"¿Dónde ___ la farmacia?","choice":"ESTAR","hint":"","note":"estar: ubicación","form":"está"},
+  {"id":"5e9e57a0-9401-4c1e-8a03-000000000007","text":"Mañana ___ domingo.","choice":"SER","hint":"","note":"ser: el día","form":"es"},
+  {"id":"5e9e57a0-9401-4c1e-8a03-000000000008","text":"Ya ___ en verano.","choice":"ESTAR","hint":"","note":"estar en: estación, mes o fecha","form":"estamos"},
+  {"id":"5e9e57a0-9401-4c1e-8a03-000000000009","text":"Valencia ___ en la costa.","choice":"ESTAR","hint":"","note":"estar: ubicación","form":"está"},
+  {"id":"5e9e57a0-9401-4c1e-8a03-00000000000a","text":"La boda ___ en una iglesia antigua.","choice":"SER","hint":"","note":"ser: dónde ocurre un evento","form":"es"},
+  {"id":"5e9e57a0-9401-4c1e-8a03-00000000000b","text":"Ya ___ muy tarde.","choice":"SER","hint":"","note":"ser: la hora","form":"es"},
+  {"id":"5e9e57a0-9401-4c1e-8a03-00000000000c","text":"El museo ___ entre el banco y el cine.","choice":"ESTAR","hint":"","note":"estar: ubicación","form":"está"}
+]' AS jsonb), 2),
+('El significado cambia', CAST('[
+  {"id":"5e9e57a0-9401-4c1e-8a04-000000000001","text":"Pedro ___ listo.","choice":"SER","hint":"inteligente","note":"ser listo: inteligente","form":"es"},
+  {"id":"5e9e57a0-9401-4c1e-8a04-000000000002","text":"Pedro ___ listo.","choice":"ESTAR","hint":"preparado","note":"estar listo: preparado","form":"está"},
+  {"id":"5e9e57a0-9401-4c1e-8a04-000000000003","text":"La manzana ___ verde.","choice":"SER","hint":"color","note":"ser verde: el color","form":"es"},
+  {"id":"5e9e57a0-9401-4c1e-8a04-000000000004","text":"La manzana ___ verde.","choice":"ESTAR","hint":"sin madurar","note":"estar verde: no está madura","form":"está"},
+  {"id":"5e9e57a0-9401-4c1e-8a04-000000000005","text":"El niño ___ malo.","choice":"SER","hint":"carácter","note":"ser malo: se porta mal","form":"es"},
+  {"id":"5e9e57a0-9401-4c1e-8a04-000000000006","text":"El niño ___ malo.","choice":"ESTAR","hint":"salud","note":"estar malo: enfermo","form":"está"},
+  {"id":"5e9e57a0-9401-4c1e-8a04-000000000007","text":"La película ___ aburrida.","choice":"SER","hint":"cómo es","note":"ser aburrido: no es divertido","form":"es"},
+  {"id":"5e9e57a0-9401-4c1e-8a04-000000000008","text":"Yo ___ aburrido.","choice":"ESTAR","hint":"cómo me siento","note":"estar aburrido: se aburre","form":"estoy"},
+  {"id":"5e9e57a0-9401-4c1e-8a04-000000000009","text":"Mi vecino ___ rico.","choice":"SER","hint":"dinero","note":"ser rico: tiene mucho dinero","form":"es"},
+  {"id":"5e9e57a0-9401-4c1e-8a04-00000000000a","text":"La tarta ___ muy rica.","choice":"ESTAR","hint":"sabor","note":"estar rico: sabe bien","form":"está"},
+  {"id":"5e9e57a0-9401-4c1e-8a04-00000000000b","text":"Ese profesor ___ muy orgulloso.","choice":"SER","hint":"arrogante","note":"ser orgulloso: arrogante","form":"es"},
+  {"id":"5e9e57a0-9401-4c1e-8a04-00000000000c","text":"Marta ___ orgullosa de su hijo.","choice":"ESTAR","hint":"satisfecha","note":"estar orgulloso: sentirse satisfecho","form":"está"}
+]' AS jsonb), 3)
+) AS v(topic, items, n)
+WHERE NOT EXISTS (SELECT 1 FROM choice_sort_sets WHERE kind = 'SER_ESTAR');
