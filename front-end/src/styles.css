@@ -34,6 +34,9 @@
   --animate-homework-collapse: homework-collapse 500ms ease-out;
   --animate-guess-shake: guess-shake 400ms ease-in-out;
   --animate-guess-reveal: guess-reveal 350ms ease-out;
+  --animate-gender-fly-in: gender-fly-in 420ms cubic-bezier(0.2, 0.8, 0.3, 1.15)
+    both;
+  --animate-gender-pop: gender-pop 450ms ease-out;
 }
 
 @keyframes homework-expand {
@@ -135,5 +138,29 @@
   to {
     transform: rotateX(0);
     opacity: 1;
+  }
+}
+
+/* Spec 093: a word of "¿El o la?" flying in from above, and the flash of a box after a sort. */
+@keyframes gender-fly-in {
+  from {
+    opacity: 0;
+    transform: translateY(-3rem) scale(0.8) rotate(-6deg);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes gender-pop {
+  0% {
+    transform: scale(1);
+  }
+  40% {
+    transform: scale(1.06);
+  }
+  100% {
+    transform: scale(1);
   }
 }

@@ -1,5 +1,5 @@
--- Dev-only seed data: sample content for the games "Adivina la palabra" (spec 091) and
--- "La rueda de letras" (spec 092).
+-- Dev-only seed data: sample content for the games "Adivina la palabra" (spec 091),
+-- "La rueda de letras" (spec 092) and "¿El o la?" (spec 093).
 -- NOT a Flyway migration — never runs on the live site. Run manually against the local
 -- kuky_dev database, e.g.:
 --   psql -U kuky -d kuky_dev -f back-end/src/main/resources/db/dev/games_seed.sql
@@ -48,3 +48,31 @@ SELECT 'Palabras básicas', CAST('[
   {"letter":"Z","mode":"STARTS","word":"ZAPATO","clue":"Lo llevamos en el pie para caminar."}
 ]' AS jsonb), 0
 WHERE NOT EXISTS (SELECT 1 FROM letter_wheels);
+
+-- Spec 093: one sample word set for the game "¿El o la?" (beginner nouns with the usual traps).
+-- Nothing is inserted when the game already has any set.
+INSERT INTO gender_sort_sets (topic, words, display_order)
+SELECT 'Primeras palabras', CAST('[
+  {"id":"0d6f1a10-9301-4c1e-8a01-000000000001","word":"mapa","article":"EL","hint":"","note":"Termina en -a, pero es masculino."},
+  {"id":"0d6f1a10-9301-4c1e-8a01-000000000002","word":"mano","article":"LA","hint":"","note":"Termina en -o, pero es femenina."},
+  {"id":"0d6f1a10-9301-4c1e-8a01-000000000003","word":"día","article":"EL","hint":"","note":"Termina en -a, pero es masculino."},
+  {"id":"0d6f1a10-9301-4c1e-8a01-000000000004","word":"problema","article":"EL","hint":"","note":"Las palabras en -ema de origen griego son masculinas."},
+  {"id":"0d6f1a10-9301-4c1e-8a01-000000000005","word":"foto","article":"LA","hint":"","note":"Es la forma corta de «la fotografía»."},
+  {"id":"0d6f1a10-9301-4c1e-8a01-000000000006","word":"moto","article":"LA","hint":"","note":"Es la forma corta de «la motocicleta»."},
+  {"id":"0d6f1a10-9301-4c1e-8a01-000000000007","word":"radio","article":"LA","hint":"aparato","note":"Termina en -o, pero es femenina."},
+  {"id":"0d6f1a10-9301-4c1e-8a01-000000000008","word":"agua","article":"EL","hint":"","note":"Es femenina, pero lleva el en singular: las aguas."},
+  {"id":"0d6f1a10-9301-4c1e-8a01-000000000009","word":"águila","article":"EL","hint":"","note":"Es femenina, pero lleva el en singular porque empieza por a tónica: las águilas."},
+  {"id":"0d6f1a10-9301-4c1e-8a01-00000000000a","word":"cometa","article":"EL","hint":"astronomía","note":"El cometa viaja por el espacio."},
+  {"id":"0d6f1a10-9301-4c1e-8a01-00000000000b","word":"cometa","article":"LA","hint":"juguete","note":"La cometa vuela con el viento."},
+  {"id":"0d6f1a10-9301-4c1e-8a01-00000000000c","word":"sofá","article":"EL","hint":"","note":""},
+  {"id":"0d6f1a10-9301-4c1e-8a01-00000000000d","word":"canción","article":"LA","hint":"","note":"Las palabras en -ción son femeninas."},
+  {"id":"0d6f1a10-9301-4c1e-8a01-00000000000e","word":"corazón","article":"EL","hint":"","note":""},
+  {"id":"0d6f1a10-9301-4c1e-8a01-00000000000f","word":"nariz","article":"LA","hint":"","note":""},
+  {"id":"0d6f1a10-9301-4c1e-8a01-000000000010","word":"lápiz","article":"EL","hint":"","note":""},
+  {"id":"0d6f1a10-9301-4c1e-8a01-000000000011","word":"leche","article":"LA","hint":"","note":""},
+  {"id":"0d6f1a10-9301-4c1e-8a01-000000000012","word":"coche","article":"EL","hint":"","note":""},
+  {"id":"0d6f1a10-9301-4c1e-8a01-000000000013","word":"calle","article":"LA","hint":"","note":""},
+  {"id":"0d6f1a10-9301-4c1e-8a01-000000000014","word":"árbol","article":"EL","hint":"","note":""},
+  {"id":"0d6f1a10-9301-4c1e-8a01-000000000015","word":"flor","article":"LA","hint":"","note":""}
+]' AS jsonb), 0
+WHERE NOT EXISTS (SELECT 1 FROM gender_sort_sets);

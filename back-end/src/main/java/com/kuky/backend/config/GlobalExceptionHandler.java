@@ -50,6 +50,8 @@ import com.kuky.backend.games.exception.GuessWordChangedException;
 import com.kuky.backend.games.exception.GuessWordNotFoundException;
 import com.kuky.backend.games.exception.LetterWheelChangedException;
 import com.kuky.backend.games.exception.LetterWheelNotFoundException;
+import com.kuky.backend.games.exception.GenderSortSetChangedException;
+import com.kuky.backend.games.exception.GenderSortSetNotFoundException;
 import com.kuky.backend.units.exception.DuplicateUnitTitleException;
 import com.kuky.backend.units.exception.UnitHasLessonsException;
 import com.kuky.backend.units.exception.UnitNotFoundException;
@@ -367,6 +369,18 @@ public class GlobalExceptionHandler {
     public ResponseEntity<Map<String, String>> handleLetterWheelChanged(LetterWheelChangedException ex) {
         return ResponseEntity.status(HttpStatus.CONFLICT)
                 .body(Map.of("error", "LETTER_WHEEL_CHANGED", "message", ex.getMessage()));
+    }
+
+    @ExceptionHandler(GenderSortSetNotFoundException.class)
+    public ResponseEntity<Map<String, String>> handleGenderSortSetNotFound(GenderSortSetNotFoundException ex) {
+        return ResponseEntity.status(HttpStatus.NOT_FOUND)
+                .body(Map.of("error", "GENDER_SORT_SET_NOT_FOUND", "message", ex.getMessage()));
+    }
+
+    @ExceptionHandler(GenderSortSetChangedException.class)
+    public ResponseEntity<Map<String, String>> handleGenderSortSetChanged(GenderSortSetChangedException ex) {
+        return ResponseEntity.status(HttpStatus.CONFLICT)
+                .body(Map.of("error", "GENDER_SORT_SET_CHANGED", "message", ex.getMessage()));
     }
 
     @ExceptionHandler(UnitNotFoundException.class)
