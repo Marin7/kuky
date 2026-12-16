@@ -1,5 +1,6 @@
 -- Dev-only seed data: sample content for the games "Adivina la palabra" (spec 091),
--- "La rueda de letras" (spec 092), "¿El o la?" (spec 093) and "¿Ser o estar?" (spec 094).
+-- "La rueda de letras" (spec 092), "¿El o la?" (spec 093), "¿Ser o estar?" (spec 094)
+-- and "El intruso" (spec 095).
 -- NOT a Flyway migration — never runs on the live site. Run manually against the local
 -- kuky_dev database, e.g.:
 --   psql -U kuky -d kuky_dev -f back-end/src/main/resources/db/dev/games_seed.sql
@@ -142,3 +143,16 @@ FROM (VALUES
 ]' AS jsonb), 3)
 ) AS v(topic, items, n)
 WHERE NOT EXISTS (SELECT 1 FROM choice_sort_sets WHERE kind = 'SER_ESTAR');
+
+-- Spec 095: one sample set for the game "El intruso" (meaning, gender, verb groups, spelling,
+-- ser/estar). Nothing is inserted when the game already has any set.
+INSERT INTO odd_one_out_sets (topic, groups, display_order)
+SELECT 'Mezcla', CAST('[
+  {"id":"7a9d0000-0000-4000-8000-000001000000","items":[{"id":"7a9d0000-0000-4000-8000-000001000001","text":"perro"},{"id":"7a9d0000-0000-4000-8000-000001000002","text":"gato"},{"id":"7a9d0000-0000-4000-8000-000001000003","text":"mesa"},{"id":"7a9d0000-0000-4000-8000-000001000004","text":"caballo"}],"intruderId":"7a9d0000-0000-4000-8000-000001000003","explanation":"La mesa no es un animal."},
+  {"id":"7a9d0000-0000-4000-8000-000002000000","items":[{"id":"7a9d0000-0000-4000-8000-000002000001","text":"el mapa"},{"id":"7a9d0000-0000-4000-8000-000002000002","text":"el día"},{"id":"7a9d0000-0000-4000-8000-000002000003","text":"la mano"},{"id":"7a9d0000-0000-4000-8000-000002000004","text":"el problema"}],"intruderId":"7a9d0000-0000-4000-8000-000002000003","explanation":"Las demás palabras terminan en -a pero son masculinas."},
+  {"id":"7a9d0000-0000-4000-8000-000003000000","items":[{"id":"7a9d0000-0000-4000-8000-000003000001","text":"hablar"},{"id":"7a9d0000-0000-4000-8000-000003000002","text":"cantar"},{"id":"7a9d0000-0000-4000-8000-000003000003","text":"comer"},{"id":"7a9d0000-0000-4000-8000-000003000004","text":"bailar"}],"intruderId":"7a9d0000-0000-4000-8000-000003000003","explanation":"Comer es un verbo en -er; los demás, en -ar."},
+  {"id":"7a9d0000-0000-4000-8000-000004000000","items":[{"id":"7a9d0000-0000-4000-8000-000004000001","text":"tener"},{"id":"7a9d0000-0000-4000-8000-000004000002","text":"hablar"},{"id":"7a9d0000-0000-4000-8000-000004000003","text":"ir"},{"id":"7a9d0000-0000-4000-8000-000004000004","text":"ser"}],"intruderId":"7a9d0000-0000-4000-8000-000004000002","explanation":"Hablar es regular; los demás son irregulares."},
+  {"id":"7a9d0000-0000-4000-8000-000005000000","items":[{"id":"7a9d0000-0000-4000-8000-000005000001","text":"aver"},{"id":"7a9d0000-0000-4000-8000-000005000002","text":"haber"},{"id":"7a9d0000-0000-4000-8000-000005000003","text":"hacer"},{"id":"7a9d0000-0000-4000-8000-000005000004","text":"hablar"}],"intruderId":"7a9d0000-0000-4000-8000-000005000001","explanation":"«Aver» no existe: se escribe «haber» o «a ver»."},
+  {"id":"7a9d0000-0000-4000-8000-000006000000","items":[{"id":"7a9d0000-0000-4000-8000-000006000001","text":"ser alto"},{"id":"7a9d0000-0000-4000-8000-000006000002","text":"ser médico"},{"id":"7a9d0000-0000-4000-8000-000006000003","text":"estar cansado"},{"id":"7a9d0000-0000-4000-8000-000006000004","text":"ser de Madrid"}],"intruderId":"7a9d0000-0000-4000-8000-000006000003","explanation":""}
+]' AS jsonb), 0
+WHERE NOT EXISTS (SELECT 1 FROM odd_one_out_sets);

@@ -6,7 +6,8 @@ import { cn } from "@/lib/utils";
 
 type AnnounceKey =
   | "games.letterWheel.sr.timeLeft"
-  | "games.choiceSort.sr.timeLeft";
+  | "games.choiceSort.sr.timeLeft"
+  | "games.oddOneOut.sr.timeLeft";
 
 /**
  * The time left as m:ss. It warns from `warnAt` seconds, pulses from `urgentAt`, and is read out

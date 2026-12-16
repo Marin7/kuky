@@ -52,6 +52,8 @@ import com.kuky.backend.games.exception.LetterWheelChangedException;
 import com.kuky.backend.games.exception.LetterWheelNotFoundException;
 import com.kuky.backend.games.exception.ChoiceSortSetChangedException;
 import com.kuky.backend.games.exception.ChoiceSortSetNotFoundException;
+import com.kuky.backend.games.exception.OddOneOutSetChangedException;
+import com.kuky.backend.games.exception.OddOneOutSetNotFoundException;
 import com.kuky.backend.units.exception.DuplicateUnitTitleException;
 import com.kuky.backend.units.exception.UnitHasLessonsException;
 import com.kuky.backend.units.exception.UnitNotFoundException;
@@ -381,6 +383,18 @@ public class GlobalExceptionHandler {
     public ResponseEntity<Map<String, String>> handleChoiceSortSetChanged(ChoiceSortSetChangedException ex) {
         return ResponseEntity.status(HttpStatus.CONFLICT)
                 .body(Map.of("error", "CHOICE_SORT_SET_CHANGED", "message", ex.getMessage()));
+    }
+
+    @ExceptionHandler(OddOneOutSetNotFoundException.class)
+    public ResponseEntity<Map<String, String>> handleOddOneOutSetNotFound(OddOneOutSetNotFoundException ex) {
+        return ResponseEntity.status(HttpStatus.NOT_FOUND)
+                .body(Map.of("error", "ODD_ONE_OUT_SET_NOT_FOUND", "message", ex.getMessage()));
+    }
+
+    @ExceptionHandler(OddOneOutSetChangedException.class)
+    public ResponseEntity<Map<String, String>> handleOddOneOutSetChanged(OddOneOutSetChangedException ex) {
+        return ResponseEntity.status(HttpStatus.CONFLICT)
+                .body(Map.of("error", "ODD_ONE_OUT_SET_CHANGED", "message", ex.getMessage()));
     }
 
     @ExceptionHandler(UnitNotFoundException.class)

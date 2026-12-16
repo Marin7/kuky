@@ -29,6 +29,7 @@ import { Route as LeccionesLessonIdRouteImport } from './routes/lecciones.$lesso
 import { Route as JuegosSerOEstarRouteImport } from './routes/juegos_.ser-o-estar'
 import { Route as JuegosRuedaDeLetrasRouteImport } from './routes/juegos_.rueda-de-letras'
 import { Route as JuegosElOLaRouteImport } from './routes/juegos_.el-o-la'
+import { Route as JuegosElIntrusoRouteImport } from './routes/juegos_.el-intruso'
 import { Route as JuegosAdivinaLaPalabraRouteImport } from './routes/juegos_.adivina-la-palabra'
 import { Route as CursosCourseIdRouteImport } from './routes/cursos_.$courseId'
 import { Route as PanelVistaPreviaPageIdRouteImport } from './routes/panel_.vista-previa.$pageId'
@@ -41,6 +42,7 @@ import { Route as PanelAlumnosStudentIdRouteImport } from './routes/panel_.alumn
 import { Route as JuegosSerOEstarSetIdRouteImport } from './routes/juegos_.ser-o-estar_.$setId'
 import { Route as JuegosRuedaDeLetrasWheelIdRouteImport } from './routes/juegos_.rueda-de-letras_.$wheelId'
 import { Route as JuegosElOLaSetIdRouteImport } from './routes/juegos_.el-o-la_.$setId'
+import { Route as JuegosElIntrusoSetIdRouteImport } from './routes/juegos_.el-intruso_.$setId'
 import { Route as JuegosAdivinaLaPalabraWordIdRouteImport } from './routes/juegos_.adivina-la-palabra_.$wordId'
 import { Route as ExamenesGestionarTokenRouteImport } from './routes/examenes_.gestionar.$token'
 import { Route as AprendizajeTareaHomeworkIdRouteImport } from './routes/aprendizaje_.tarea.$homeworkId'
@@ -149,6 +151,11 @@ const JuegosElOLaRoute = JuegosElOLaRouteImport.update({
   path: '/juegos/el-o-la',
   getParentRoute: () => rootRouteImport,
 } as any)
+const JuegosElIntrusoRoute = JuegosElIntrusoRouteImport.update({
+  id: '/juegos_/el-intruso',
+  path: '/juegos/el-intruso',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const JuegosAdivinaLaPalabraRoute = JuegosAdivinaLaPalabraRouteImport.update({
   id: '/juegos_/adivina-la-palabra',
   path: '/juegos/adivina-la-palabra',
@@ -210,6 +217,11 @@ const JuegosElOLaSetIdRoute = JuegosElOLaSetIdRouteImport.update({
   path: '/juegos/el-o-la/$setId',
   getParentRoute: () => rootRouteImport,
 } as any)
+const JuegosElIntrusoSetIdRoute = JuegosElIntrusoSetIdRouteImport.update({
+  id: '/juegos_/el-intruso_/$setId',
+  path: '/juegos/el-intruso/$setId',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const JuegosAdivinaLaPalabraWordIdRoute =
   JuegosAdivinaLaPalabraWordIdRouteImport.update({
     id: '/juegos_/adivina-la-palabra_/$wordId',
@@ -269,6 +281,7 @@ export interface FileRoutesByFullPath {
   '/sobre-mi': typeof SobreMiRoute
   '/cursos/$courseId': typeof CursosCourseIdRoute
   '/juegos/adivina-la-palabra': typeof JuegosAdivinaLaPalabraRoute
+  '/juegos/el-intruso': typeof JuegosElIntrusoRoute
   '/juegos/el-o-la': typeof JuegosElOLaRoute
   '/juegos/rueda-de-letras': typeof JuegosRuedaDeLetrasRoute
   '/juegos/ser-o-estar': typeof JuegosSerOEstarRoute
@@ -281,6 +294,7 @@ export interface FileRoutesByFullPath {
   '/aprendizaje/tarea/$homeworkId': typeof AprendizajeTareaHomeworkIdRoute
   '/examenes/gestionar/$token': typeof ExamenesGestionarTokenRoute
   '/juegos/adivina-la-palabra/$wordId': typeof JuegosAdivinaLaPalabraWordIdRoute
+  '/juegos/el-intruso/$setId': typeof JuegosElIntrusoSetIdRoute
   '/juegos/el-o-la/$setId': typeof JuegosElOLaSetIdRoute
   '/juegos/rueda-de-letras/$wheelId': typeof JuegosRuedaDeLetrasWheelIdRoute
   '/juegos/ser-o-estar/$setId': typeof JuegosSerOEstarSetIdRoute
@@ -310,6 +324,7 @@ export interface FileRoutesByTo {
   '/sobre-mi': typeof SobreMiRoute
   '/cursos/$courseId': typeof CursosCourseIdRoute
   '/juegos/adivina-la-palabra': typeof JuegosAdivinaLaPalabraRoute
+  '/juegos/el-intruso': typeof JuegosElIntrusoRoute
   '/juegos/el-o-la': typeof JuegosElOLaRoute
   '/juegos/rueda-de-letras': typeof JuegosRuedaDeLetrasRoute
   '/juegos/ser-o-estar': typeof JuegosSerOEstarRoute
@@ -322,6 +337,7 @@ export interface FileRoutesByTo {
   '/aprendizaje/tarea/$homeworkId': typeof AprendizajeTareaHomeworkIdRoute
   '/examenes/gestionar/$token': typeof ExamenesGestionarTokenRoute
   '/juegos/adivina-la-palabra/$wordId': typeof JuegosAdivinaLaPalabraWordIdRoute
+  '/juegos/el-intruso/$setId': typeof JuegosElIntrusoSetIdRoute
   '/juegos/el-o-la/$setId': typeof JuegosElOLaSetIdRoute
   '/juegos/rueda-de-letras/$wheelId': typeof JuegosRuedaDeLetrasWheelIdRoute
   '/juegos/ser-o-estar/$setId': typeof JuegosSerOEstarSetIdRoute
@@ -352,6 +368,7 @@ export interface FileRoutesById {
   '/sobre-mi': typeof SobreMiRoute
   '/cursos_/$courseId': typeof CursosCourseIdRoute
   '/juegos_/adivina-la-palabra': typeof JuegosAdivinaLaPalabraRoute
+  '/juegos_/el-intruso': typeof JuegosElIntrusoRoute
   '/juegos_/el-o-la': typeof JuegosElOLaRoute
   '/juegos_/rueda-de-letras': typeof JuegosRuedaDeLetrasRoute
   '/juegos_/ser-o-estar': typeof JuegosSerOEstarRoute
@@ -364,6 +381,7 @@ export interface FileRoutesById {
   '/aprendizaje_/tarea/$homeworkId': typeof AprendizajeTareaHomeworkIdRoute
   '/examenes_/gestionar/$token': typeof ExamenesGestionarTokenRoute
   '/juegos_/adivina-la-palabra_/$wordId': typeof JuegosAdivinaLaPalabraWordIdRoute
+  '/juegos_/el-intruso_/$setId': typeof JuegosElIntrusoSetIdRoute
   '/juegos_/el-o-la_/$setId': typeof JuegosElOLaSetIdRoute
   '/juegos_/rueda-de-letras_/$wheelId': typeof JuegosRuedaDeLetrasWheelIdRoute
   '/juegos_/ser-o-estar_/$setId': typeof JuegosSerOEstarSetIdRoute
@@ -395,6 +413,7 @@ export interface FileRouteTypes {
     | '/sobre-mi'
     | '/cursos/$courseId'
     | '/juegos/adivina-la-palabra'
+    | '/juegos/el-intruso'
     | '/juegos/el-o-la'
     | '/juegos/rueda-de-letras'
     | '/juegos/ser-o-estar'
@@ -407,6 +426,7 @@ export interface FileRouteTypes {
     | '/aprendizaje/tarea/$homeworkId'
     | '/examenes/gestionar/$token'
     | '/juegos/adivina-la-palabra/$wordId'
+    | '/juegos/el-intruso/$setId'
     | '/juegos/el-o-la/$setId'
     | '/juegos/rueda-de-letras/$wheelId'
     | '/juegos/ser-o-estar/$setId'
@@ -436,6 +456,7 @@ export interface FileRouteTypes {
     | '/sobre-mi'
     | '/cursos/$courseId'
     | '/juegos/adivina-la-palabra'
+    | '/juegos/el-intruso'
     | '/juegos/el-o-la'
     | '/juegos/rueda-de-letras'
     | '/juegos/ser-o-estar'
@@ -448,6 +469,7 @@ export interface FileRouteTypes {
     | '/aprendizaje/tarea/$homeworkId'
     | '/examenes/gestionar/$token'
     | '/juegos/adivina-la-palabra/$wordId'
+    | '/juegos/el-intruso/$setId'
     | '/juegos/el-o-la/$setId'
     | '/juegos/rueda-de-letras/$wheelId'
     | '/juegos/ser-o-estar/$setId'
@@ -477,6 +499,7 @@ export interface FileRouteTypes {
     | '/sobre-mi'
     | '/cursos_/$courseId'
     | '/juegos_/adivina-la-palabra'
+    | '/juegos_/el-intruso'
     | '/juegos_/el-o-la'
     | '/juegos_/rueda-de-letras'
     | '/juegos_/ser-o-estar'
@@ -489,6 +512,7 @@ export interface FileRouteTypes {
     | '/aprendizaje_/tarea/$homeworkId'
     | '/examenes_/gestionar/$token'
     | '/juegos_/adivina-la-palabra_/$wordId'
+    | '/juegos_/el-intruso_/$setId'
     | '/juegos_/el-o-la_/$setId'
     | '/juegos_/rueda-de-letras_/$wheelId'
     | '/juegos_/ser-o-estar_/$setId'
@@ -519,6 +543,7 @@ export interface RootRouteChildren {
   SobreMiRoute: typeof SobreMiRoute
   CursosCourseIdRoute: typeof CursosCourseIdRoute
   JuegosAdivinaLaPalabraRoute: typeof JuegosAdivinaLaPalabraRoute
+  JuegosElIntrusoRoute: typeof JuegosElIntrusoRoute
   JuegosElOLaRoute: typeof JuegosElOLaRoute
   JuegosRuedaDeLetrasRoute: typeof JuegosRuedaDeLetrasRoute
   JuegosSerOEstarRoute: typeof JuegosSerOEstarRoute
@@ -531,6 +556,7 @@ export interface RootRouteChildren {
   AprendizajeTareaHomeworkIdRoute: typeof AprendizajeTareaHomeworkIdRoute
   ExamenesGestionarTokenRoute: typeof ExamenesGestionarTokenRoute
   JuegosAdivinaLaPalabraWordIdRoute: typeof JuegosAdivinaLaPalabraWordIdRoute
+  JuegosElIntrusoSetIdRoute: typeof JuegosElIntrusoSetIdRoute
   JuegosElOLaSetIdRoute: typeof JuegosElOLaSetIdRoute
   JuegosRuedaDeLetrasWheelIdRoute: typeof JuegosRuedaDeLetrasWheelIdRoute
   JuegosSerOEstarSetIdRoute: typeof JuegosSerOEstarSetIdRoute
@@ -686,6 +712,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof JuegosElOLaRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/juegos_/el-intruso': {
+      id: '/juegos_/el-intruso'
+      path: '/juegos/el-intruso'
+      fullPath: '/juegos/el-intruso'
+      preLoaderRoute: typeof JuegosElIntrusoRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/juegos_/adivina-la-palabra': {
       id: '/juegos_/adivina-la-palabra'
       path: '/juegos/adivina-la-palabra'
@@ -770,6 +803,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof JuegosElOLaSetIdRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/juegos_/el-intruso_/$setId': {
+      id: '/juegos_/el-intruso_/$setId'
+      path: '/juegos/el-intruso/$setId'
+      fullPath: '/juegos/el-intruso/$setId'
+      preLoaderRoute: typeof JuegosElIntrusoSetIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/juegos_/adivina-la-palabra_/$wordId': {
       id: '/juegos_/adivina-la-palabra_/$wordId'
       path: '/juegos/adivina-la-palabra/$wordId'
@@ -839,6 +879,7 @@ const rootRouteChildren: RootRouteChildren = {
   SobreMiRoute: SobreMiRoute,
   CursosCourseIdRoute: CursosCourseIdRoute,
   JuegosAdivinaLaPalabraRoute: JuegosAdivinaLaPalabraRoute,
+  JuegosElIntrusoRoute: JuegosElIntrusoRoute,
   JuegosElOLaRoute: JuegosElOLaRoute,
   JuegosRuedaDeLetrasRoute: JuegosRuedaDeLetrasRoute,
   JuegosSerOEstarRoute: JuegosSerOEstarRoute,
@@ -851,6 +892,7 @@ const rootRouteChildren: RootRouteChildren = {
   AprendizajeTareaHomeworkIdRoute: AprendizajeTareaHomeworkIdRoute,
   ExamenesGestionarTokenRoute: ExamenesGestionarTokenRoute,
   JuegosAdivinaLaPalabraWordIdRoute: JuegosAdivinaLaPalabraWordIdRoute,
+  JuegosElIntrusoSetIdRoute: JuegosElIntrusoSetIdRoute,
   JuegosElOLaSetIdRoute: JuegosElOLaSetIdRoute,
   JuegosRuedaDeLetrasWheelIdRoute: JuegosRuedaDeLetrasWheelIdRoute,
   JuegosSerOEstarSetIdRoute: JuegosSerOEstarSetIdRoute,

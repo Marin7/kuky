@@ -1,6 +1,7 @@
 import { ChoiceSortAdmin } from "./ChoiceSortAdmin";
 import { GuessWordAdmin } from "./GuessWordAdmin";
 import { LetterWheelAdmin } from "./LetterWheelAdmin";
+import { OddOneOutAdmin } from "./OddOneOutAdmin";
 
 /** Panel tab "Juegos": one section per game. */
 export function GamesTab() {
@@ -10,6 +11,7 @@ export function GamesTab() {
       <LetterWheelAdmin />
       <ChoiceSortAdmin kind="GENDER" />
       <ChoiceSortAdmin kind="SER_ESTAR" />
+      <OddOneOutAdmin />
     </div>
   );
 }

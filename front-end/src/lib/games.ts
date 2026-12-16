@@ -1,8 +1,9 @@
-// The games of the site (specs 091–094). A game's rules are code (on the server); only its
+// The games of the site (specs 091–095). A game's rules are code (on the server); only its
 // instances are data. This static catalog is where a future games API would plug in.
 import gamesIcon from "@/assets/games/games.svg";
 import genderSortIcon from "@/assets/games/gender-sort.svg";
 import serEstarIcon from "@/assets/games/ser-estar.svg";
+import oddOneOutIcon from "@/assets/games/odd-one-out.svg";
 import guessWordIcon from "@/assets/games/guess-word.svg";
 import letterWheelIcon from "@/assets/games/letter-wheel.svg";
 
@@ -10,11 +11,21 @@ import type { SortKind } from "@/lib/choiceSort";
 
 export { gamesIcon };
 
-type GameKey = "guessWord" | "letterWheel" | "genderSort" | "serEstar";
+type GameKey =
+  | "guessWord"
+  | "letterWheel"
+  | "genderSort"
+  | "serEstar"
+  | "oddOneOut";
 
 export interface GameInfo {
-  slug: "adivina-la-palabra" | "rueda-de-letras" | "el-o-la" | "ser-o-estar";
-  kind: "GUESS_WORD" | "LETTER_WHEEL" | SortKind;
+  slug:
+    | "adivina-la-palabra"
+    | "rueda-de-letras"
+    | "el-o-la"
+    | "ser-o-estar"
+    | "el-intruso";
+  kind: "GUESS_WORD" | "LETTER_WHEEL" | SortKind | "ODD_ONE_OUT";
   icon: string;
   nameKey: `games.${GameKey}.name`;
   descriptionKey: `games.${GameKey}.description`;
@@ -53,6 +64,14 @@ export const GAMES: readonly GameInfo[] = [
     nameKey: "games.serEstar.name",
     descriptionKey: "games.serEstar.description",
     howToKey: "games.serEstar.howTo",
+  },
+  {
+    slug: "el-intruso",
+    kind: "ODD_ONE_OUT",
+    icon: oddOneOutIcon,
+    nameKey: "games.oddOneOut.name",
+    descriptionKey: "games.oddOneOut.description",
+    howToKey: "games.oddOneOut.howTo",
   },
 ];
 
