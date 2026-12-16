@@ -166,7 +166,7 @@ class TextInputBlockIntegrationTest extends AbstractIntegrationTest {
     @Test
     void textInputsCountTowardTheBlockLimit() throws Exception {
         String page = firstPage()[1];
-        for (int i = 0; i < 29; i++) {
+        for (int i = 0; i < 99; i++) {
             create(blocksUrl(page), textBody("t" + i));
         }
         create(blocksUrl(page), inputBody("Último"));
@@ -174,7 +174,7 @@ class TextInputBlockIntegrationTest extends AbstractIntegrationTest {
                         .content(inputBody("Extra")))
                 .andExpect(status().isConflict())
                 .andExpect(jsonPath("$.error").value("LESSON_PAGE_BLOCK_LIMIT_REACHED"));
-        assertEquals(30, blockRows(page));
+        assertEquals(100, blockRows(page));
     }
 
     @Test

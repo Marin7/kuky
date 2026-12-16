@@ -163,16 +163,16 @@ class PageBlockIntegrationTest extends AbstractIntegrationTest {
     }
 
     @Test
-    void create_refusesThe31stBlock() throws Exception {
+    void create_refusesThe101stBlock() throws Exception {
         String page = firstPage();
-        for (int i = 0; i < 30; i++) {
+        for (int i = 0; i < 100; i++) {
             createBlock(page, "b" + i);
         }
         mvc.perform(post("/api/v1/admin/lesson-pages/" + page + "/blocks").with(admin)
                         .contentType(MediaType.APPLICATION_JSON).content(blockBody(textDoc("extra"))))
                 .andExpect(status().isConflict())
                 .andExpect(jsonPath("$.error").value("LESSON_PAGE_BLOCK_LIMIT_REACHED"));
-        assertEquals(30, blockRows(page));
+        assertEquals(100, blockRows(page));
     }
 
     @Test

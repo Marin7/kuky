@@ -21,7 +21,7 @@ npm run lint && npm run format
 ```bash
 ./gradlew bootRun --args='--spring.profiles.active=local'   # → http://localhost:8081
 ./gradlew build
-./gradlew test  # integration tests run in CI against a throwaway Postgres service; skipped locally
+./gradlew test  # integration tests need the kuky_test DB (see Local dev setup); skipped when it is unreachable
 ```
 
 ## Local dev setup
@@ -34,8 +34,9 @@ npm run lint && npm run format
    GRANT CREATE ON SCHEMA public TO kuky;
    ALTER USER kuky WITH SUPERUSER;
    ```
-2. **Mailpit** — SMTP capture on port 1025; web UI at http://localhost:8025.
-3. Run back-end with `local` profile, then `npm run dev` in `front-end/`.
+2. **Test database** (for `./gradlew test`) — a separate `kuky_test` database owned by `kuky` (create it as a superuser: `CREATE DATABASE kuky_test OWNER kuky;`). `AbstractIntegrationTest` wipes it with Flyway `clean` once per test run and the app's `FlywayConfig` re-applies every migration, so each run starts empty like CI. If it is unreachable (and `GITHUB_ACTIONS` is unset), the integration tests are skipped. Never point it at `kuky_dev`.
+3. **Mailpit** — SMTP capture on port 1025; web UI at http://localhost:8025.
+4. Run back-end with `local` profile, then `npm run dev` in `front-end/`.
 
 ## Key implementation notes
 

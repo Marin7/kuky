@@ -72,8 +72,10 @@ class ClassifyBlockIntegrationTest extends AbstractIntegrationTest {
                 .andExpect(status().isCreated()).andReturn().getResponse().getContentAsString();
     }
 
+    private int unitCount; // unit titles are unique per course
+
     private String[] firstPage() throws Exception {
-        String unit = id(create("/api/v1/admin/courses/b1/units", body("Unidad", "Descripción")));
+        String unit = id(create("/api/v1/admin/courses/b1/units", body("Unidad " + (++unitCount), "Descripción")));
         String lesson = id(create("/api/v1/admin/units/" + unit + "/lessons", body("Lección", "Descripción")));
         String page = id(create("/api/v1/admin/lessons/" + lesson + "/pages", body("Página", "")));
         return new String[] {lesson, page};

@@ -646,7 +646,9 @@ class ActivityBlockIntegrationTest extends AbstractIntegrationTest {
         mvc.perform(delete("/api/v1/admin/lesson-page-blocks/" + q[6]).with(admin)).andExpect(status().isNoContent());
         mvc.perform(get(blocksUrl(q[5])).with(admin))
                 .andExpect(jsonPath("$[?(@.id=='" + q[0] + "')].content.answerIds.length()").value(1))
-                .andExpect(jsonPath("$[?(@.id=='" + q[0] + "')].content.correctButtonId").doesNotExist());
+                // a filter path yields a list, so a cleared (null) value reads as [null]
+                .andExpect(jsonPath("$[?(@.id=='" + q[0] + "')].content.correctButtonId",
+                        org.hamcrest.Matchers.contains(org.hamcrest.Matchers.nullValue())));
         publishAll();
         mvc.perform(get("/api/v1/lessons/" + q[4]))
                 .andExpect(jsonPath("$.pages[0].blocks.length()").value(1))

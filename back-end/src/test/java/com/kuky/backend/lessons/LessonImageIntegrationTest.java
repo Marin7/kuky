@@ -220,7 +220,7 @@ class LessonImageIntegrationTest extends AbstractIntegrationTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.position").value(1))
                 .andExpect(jsonPath("$.content.imageId").value(b));
-        for (int i = 2; i < 30; i++) imageBlock(page, a, "", "");
+        for (int i = 2; i < 100; i++) imageBlock(page, a, "", "");
         mvc.perform(post("/api/v1/admin/lesson-pages/" + page + "/blocks").with(admin)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"type\":\"IMAGE\",\"imageId\":\"" + a + "\",\"content\":{}}"))

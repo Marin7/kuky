@@ -171,7 +171,7 @@ class ButtonBlockIntegrationTest extends AbstractIntegrationTest {
     @Test
     void buttonsCountTowardTheBlockLimit() throws Exception {
         String page = firstPage()[1];
-        for (int i = 0; i < 29; i++) {
+        for (int i = 0; i < 99; i++) {
             create(blocksUrl(page), textBody("t" + i));
         }
         create(blocksUrl(page), buttonBody("Último", "slate", "SMALL"));
@@ -179,7 +179,7 @@ class ButtonBlockIntegrationTest extends AbstractIntegrationTest {
                         .content(buttonBody("Extra", "slate", "SMALL")))
                 .andExpect(status().isConflict())
                 .andExpect(jsonPath("$.error").value("LESSON_PAGE_BLOCK_LIMIT_REACHED"));
-        assertEquals(30, blockRows(page));
+        assertEquals(100, blockRows(page));
     }
 
     @Test
@@ -187,8 +187,8 @@ class ButtonBlockIntegrationTest extends AbstractIntegrationTest {
         String page = firstPage()[1];
         String a = id(create(blocksUrl(page), textBody("uno")));
         String b = id(create(blocksUrl(page), buttonBody("Ir", "blue", "LARGE")));
-        mvc.perform(put(blocksUrl(page) + "/order").with(admin).contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"ids\":[\"" + b + "\",\"" + a + "\"]}"))
+        mvc.perform(put(blocksUrl(page) + "/layout").with(admin).contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"rows\":[[\"" + b + "\"],[\"" + a + "\"]]}"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$[0].type").value("BUTTON"))
                 .andExpect(jsonPath("$[0].content.label").value("Ir"))
