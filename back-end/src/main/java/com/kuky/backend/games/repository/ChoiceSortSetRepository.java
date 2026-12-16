@@ -24,7 +24,7 @@ import java.util.UUID;
 public class ChoiceSortSetRepository {
 
     /** The stored JSON shape of one item. */
-    record ItemJson(String id, String text, String choice, String hint, String note, String form) {
+    record ItemJson(String id, String text, String choice, String hint, String note, String serForm, String estarForm) {
     }
 
     private static final TypeReference<List<ItemJson>> ITEMS = new TypeReference<>() {
@@ -52,7 +52,8 @@ public class ChoiceSortSetRepository {
             return json.readValue(raw, ITEMS).stream()
                     .map(i -> new ChoiceSortItem(UUID.fromString(i.id()), i.text(), i.choice(),
                             i.hint() == null ? "" : i.hint(), i.note() == null ? "" : i.note(),
-                            i.form() == null ? "" : i.form()))
+                            i.serForm() == null ? "" : i.serForm(),
+                            i.estarForm() == null ? "" : i.estarForm()))
                     .toList();
         } catch (JsonProcessingException e) {
             throw new IllegalStateException("Stored choice-sort items are not valid JSON", e);
@@ -62,7 +63,8 @@ public class ChoiceSortSetRepository {
     private String writeItems(List<ChoiceSortItem> items) {
         try {
             return json.writeValueAsString(items.stream()
-                    .map(i -> new ItemJson(i.id().toString(), i.text(), i.choice(), i.hint(), i.note(), i.form()))
+                    .map(i -> new ItemJson(i.id().toString(), i.text(), i.choice(), i.hint(), i.note(), i.serForm(),
+                            i.estarForm()))
                     .toList());
         } catch (JsonProcessingException e) {
             throw new IllegalStateException("Could not write choice-sort items", e);

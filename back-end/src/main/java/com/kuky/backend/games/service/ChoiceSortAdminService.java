@@ -97,7 +97,8 @@ public class ChoiceSortAdminService {
         List<ChoiceSortRules.ItemInput> in = new ArrayList<>(rows.size());
         for (ChoiceSortItemDto r : rows) {
             in.add(r == null ? null
-                    : new ChoiceSortRules.ItemInput(r.id(), r.text(), r.choice(), r.hint(), r.note(), r.form()));
+                    : new ChoiceSortRules.ItemInput(r.id(), r.text(), r.choice(), r.hint(), r.note(), r.serForm(),
+                    r.estarForm()));
         }
         return ChoiceSortRules.normalizeItems(kind, in);
     }

@@ -1,4 +1,4 @@
-> Each item also has `form` (the conjugated verb, `""` for gender): required in teacher requests for ser/estar, returned by the teacher endpoints, `sort` and `reveal`, and never by list/start.
+> Each ser/estar item has `serForm` and `estarForm` (`""` for gender): required in teacher requests, returned by the teacher endpoints and by start (`items[]`). `sort` and `reveal` also return `form`, the right one.
 
 # API Contract: Games — two-box sorting ("choice sort"), kinds `gender` and `ser-estar`
 

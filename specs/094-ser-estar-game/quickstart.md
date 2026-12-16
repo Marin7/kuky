@@ -70,7 +70,7 @@ cd front-end && npm run lint && npm run build
 ### US4: teacher (`/panel` → Juegos)
 
 1. The "¿Ser o estar?" section appears next to "¿El o la?", each with its own list.
-2. **Nueva lista** in the ser/estar section. Paste: (write the conjugated verb in brackets where the gap goes, e.g. `ser: Madrid [es] grande.`; a `___` line leaves the verb to fill in)
+2. **Nueva lista** in the ser/estar section. Paste: (write both verbs in brackets where the gap goes, ser first, e.g. `ser: Madrid [es|está] grande.`; a `___` line leaves them to fill in)
    ```text
    ser: Madrid ___ grande.
    ESTAR:La sopa ___ fría. (temperatura)

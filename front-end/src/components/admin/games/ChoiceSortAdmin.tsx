@@ -23,6 +23,7 @@ import {
   adminMoveChoiceSortSet,
   adminUpdateChoiceSortSet,
   SORT_KINDS,
+  boxText,
   completedText,
   type AdminChoiceSortSet,
   type ApiError,
@@ -305,7 +306,14 @@ function SetRow({
             {": "}
             {set.items
               .slice(0, SORT_KINDS[kind].format === "WORD" ? 8 : 3)
-              .map((w) => completedText(kind, w.text, w.choice, w.form))
+              .map((w) =>
+                completedText(
+                  kind,
+                  w.text,
+                  w.choice,
+                  boxText(kind, w.choice, w),
+                ),
+              )
               .join(SORT_KINDS[kind].format === "WORD" ? ", " : " · ")}
             {set.items.length > (SORT_KINDS[kind].format === "WORD" ? 8 : 3) &&
               ", …"}

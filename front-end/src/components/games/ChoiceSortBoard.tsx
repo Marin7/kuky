@@ -140,6 +140,7 @@ export function ChoiceSortBoard({
               key={choice}
               kind={kind}
               choice={choice}
+              card={mistake?.card ?? current}
               disabled={!canSort}
               flash={flash}
               onSort={onSort}

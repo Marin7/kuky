@@ -71,7 +71,7 @@ export function ChoiceSortItemRow({
       className={cn(
         "grid grid-cols-[2rem_1fr_auto] items-start gap-x-2 gap-y-2 rounded-lg border bg-card p-2",
         sentences
-          ? "sm:grid-cols-[2rem_8rem_minmax(7rem,0.8fr)_minmax(7rem,1fr)_minmax(9rem,1.4fr)_auto]"
+          ? "sm:grid-cols-[2rem_8rem_minmax(10rem,1fr)_minmax(6rem,0.8fr)_minmax(8rem,1.2fr)_auto]"
           : "sm:grid-cols-[2rem_6.5rem_minmax(8rem,1fr)_minmax(7rem,0.8fr)_minmax(9rem,1.2fr)_auto]",
         invalid && "border-destructive ring-1 ring-destructive",
       )}
@@ -154,16 +154,21 @@ export function ChoiceSortItemRow({
         />
       )}
       {sentences && (
-        <Input
-          value={row.form}
-          maxLength={CHOICE_SORT_FORM_MAX + 10}
-          placeholder={t("admin.games.serEstar.form")}
-          aria-label={t("admin.games.serEstar.formLabel", { n })}
-          aria-invalid={shown.some((p) => p.startsWith("form"))}
-          aria-describedby={invalid ? errorId : undefined}
-          onChange={(e) => onChange({ ...row, form: e.target.value })}
-          className="col-span-3 sm:col-span-1 sm:col-start-3 sm:row-start-2"
-        />
+        <div className="col-span-3 flex gap-1 sm:col-span-1 sm:col-start-3 sm:row-start-2">
+          {(["serForm", "estarForm"] as const).map((field) => (
+            <Input
+              key={field}
+              value={row[field]}
+              maxLength={CHOICE_SORT_FORM_MAX + 10}
+              placeholder={t(`admin.games.serEstar.${field}`)}
+              aria-label={t(`admin.games.serEstar.${field}Label`, { n })}
+              aria-invalid={shown.some((p) => p.startsWith("form"))}
+              aria-describedby={invalid ? errorId : undefined}
+              onChange={(e) => onChange({ ...row, [field]: e.target.value })}
+              className="min-w-0 flex-1"
+            />
+          ))}
+        </div>
       )}
       <Input
         value={row.hint}

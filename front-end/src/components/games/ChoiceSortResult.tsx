@@ -5,7 +5,7 @@ import type { NextAction } from "@/components/games/RoundResult";
 import { Button } from "@/components/ui/button";
 import {
   SORT_KINDS,
-  choiceLabel,
+  boxText,
   type Choice,
   type ChoiceSortCard,
   type RevealedItem,
@@ -157,7 +157,7 @@ export function ChoiceSortResult({
                   {kind === "WRONG" && (
                     <span className="ml-2 text-sm text-rose-700 dark:text-rose-300">
                       {t("games.choiceSort.result.yourAnswer", {
-                        article: choiceLabel(sortKind, other(answer!.choice)),
+                        article: boxText(sortKind, other(answer!.choice), card),
                       })}
                     </span>
                   )}

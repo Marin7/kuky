@@ -93,6 +93,18 @@ export const SORT_KINDS: Record<SortKind, KindConfig> = {
 export const choiceLabel = (kind: SortKind, choice: Choice) =>
   SORT_KINDS[kind].labels[choice] ?? "";
 
+/** What a box says for this item: its conjugated verb, else the article or infinitive. */
+export const boxText = (
+  kind: SortKind,
+  choice: Choice,
+  card?: Pick<ChoiceSortCard, "serForm" | "estarForm">,
+) =>
+  (choice === "SER"
+    ? card?.serForm
+    : choice === "ESTAR"
+      ? card?.estarForm
+      : "") || choiceLabel(kind, choice);
+
 /**
  * The item with its answer, split around the answer so it can be highlighted. A sentence is filled
  * with its conjugated `form` ("está"), a noun gets its article.
@@ -139,6 +151,9 @@ export interface ChoiceSortCard {
   id: string;
   text: string;
   hint: string;
+  /** The two verbs a sentence offers ("es", "está"); "" for a noun. */
+  serForm: string;
+  estarForm: string;
 }
 
 export interface ChoiceSortStart {
@@ -172,8 +187,9 @@ export interface ChoiceSortItemInput {
   choice: Choice;
   hint: string;
   note: string;
-  /** The conjugated verb of a sentence; "" for a noun. */
-  form: string;
+  /** The two verbs a sentence offers; "" for a noun. */
+  serForm: string;
+  estarForm: string;
 }
 
 export interface ChoiceSortInput {
@@ -353,7 +369,8 @@ export interface ChoiceSortDraft {
   choice: Choice | null;
   hint: string;
   note: string;
-  form: string;
+  serForm: string;
+  estarForm: string;
 }
 
 export type RowProblem =
@@ -417,10 +434,12 @@ export function validateRows(
     if (collapse(r.note).length > CHOICE_SORT_NOTE_MAX)
       problems.push("noteLength");
     if (SORT_KINDS[kind].format === "GAP_SENTENCE") {
-      const form = collapse(r.form);
-      if (form === "") problems.push("formEmpty");
-      else if (!/^\p{L}+( \p{L}+)*$/u.test(form)) problems.push("formChars");
-      else if (form.length > CHOICE_SORT_FORM_MAX) problems.push("formLength");
+      const forms = [collapse(r.serForm), collapse(r.estarForm)];
+      if (forms.includes("")) problems.push("formEmpty");
+      else if (forms.some((f) => !/^\p{L}+( \p{L}+)*$/u.test(f)))
+        problems.push("formChars");
+      else if (forms.some((f) => f.length > CHOICE_SORT_FORM_MAX))
+        problems.push("formLength");
     }
     out.rows[r.key] = problems;
     if (!t) {
@@ -445,16 +464,22 @@ export function validateRows(
 }
 
 export interface PastedItems {
-  rows: { text: string; choice: Choice; hint: string; form: string }[];
+  rows: {
+    text: string;
+    choice: Choice;
+    hint: string;
+    serForm: string;
+    estarForm: string;
+  }[];
   unrecognized: { line: number; text: string; reason: "prefix" | "gap" }[];
 }
 
 /**
  * Reads pasted lines, one item per non-empty line, the answer first (case ignored), an optional
  * trailing "(…)" as the hint:
- * gender "el mapa" / "la cometa (juguete)"; ser/estar "estar: Madrid [está] en España.", the
- * conjugated verb in brackets where the gap goes. A sentence written with ___ is taken too, its
- * verb left for the teacher to fill in.
+ * gender "el mapa" / "la cometa (juguete)"; ser/estar "estar: Madrid [es|está] en España.", the two
+ * verbs in brackets where the gap goes, the ser one first. One verb alone is taken as the form of
+ * the line's own verb, and a ___ line as neither: the teacher fills in the rest.
  */
 export function parsePasted(kind: SortKind, text: string): PastedItems {
   const sentences = SORT_KINDS[kind].format === "GAP_SENTENCE";
@@ -481,20 +506,28 @@ export function parsePasted(kind: SortKind, text: string): PastedItems {
     const choice = m[1].toUpperCase() as Choice;
     if (sentences) {
       const bracket = /\[([^[\]]*)\]/.exec(rest);
-      const form = bracket && !rest.includes(GAP) ? collapse(bracket[1]) : "";
+      let serForm = "";
+      let estarForm = "";
+      if (bracket && !rest.includes(GAP)) {
+        const [a, b] = bracket[1].split("|").map(collapse);
+        if (b !== undefined) [serForm, estarForm] = [a, b];
+        else if (choice === "SER") serForm = a;
+        else estarForm = a;
+      }
       if (bracket && !rest.includes(GAP)) rest = rest.replace(bracket[0], GAP);
       const g = normalizeGapSentence(rest);
       if (!g.ok) {
         fail("gap");
         return;
       }
-      out.rows.push({ text: g.text, choice, hint, form });
+      out.rows.push({ text: g.text, choice, hint, serForm, estarForm });
     } else {
       out.rows.push({
         text: collapse(rest).toLowerCase(),
         choice,
         hint,
-        form: "",
+        serForm: "",
+        estarForm: "",
       });
     }
   });

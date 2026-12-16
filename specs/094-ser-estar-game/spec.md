@@ -32,6 +32,7 @@ The design is meant to grow: a later contrast (por/para, pretérito/imperfecto�
 
 - Q: Which verb fills the gap in the mistake reveal and result list? → A: The infinitive only ("La sopa **estar** fría."), highlighted; no conjugated-form field — the teacher may put the conjugated form in the note. **Superseded** by the next answer.
 - Q (changed after implementation): Which verb fills the gap? → A: The conjugated form that fits the sentence ("La sopa **está** fría."), stored per item by the teacher. The player still only chooses ser or estar.
+- Q (changed again): What do the two boxes say? → A: The two conjugated forms that fit the sentence ("es" / "está"), the ser one in the left box and the estar one in the right, not "ser" / "estar". The teacher stores both per item. This supersedes the statements below that the box labels are ser/estar.
 - Q: How long does the mistake reveal stay on screen for (longer) ser/estar sentences? → A: Same as "¿El o la?": about 2 seconds or until Continuar/Enter, timer running; the pause length is shared by all kinds, not set per kind.
 
 ## User Scenarios & Testing *(mandatory)*
@@ -197,7 +198,7 @@ In the panel's **Juegos** tab, next to the "¿El o la?" sets, the teacher manage
 ## Assumptions
 
 - **Name and address**: "¿Ser o estar?" at `/juegos/ser-o-estar`, as requested.
-- **Conjugated form**: the player picks ser or estar; the completed sentence in the reveal and result list shows the item's conjugated form in the gap, highlighted (e.g. "La sopa **está** fría."). Each ser/estar item requires it (letters and spaces, ≤ 30); it is never sent before the item is answered. The paste line gives it in brackets where the gap goes.
+- **Conjugated forms**: each ser/estar item stores both forms (`serForm`, `estarForm`; letters and spaces, ≤ 30, both required). They label the two boxes and are sent with the item; which one is right is not. The completed sentence shows the right one. The paste line gives both in brackets where the gap goes, ser first: `[es|está]`.
 - **Gap notation**: three or more underscores in a row count as the gap and are normalized to "___"; exactly one gap per sentence.
 - **120-character limit** for sentences (the "~120" of the request), counted after trimming and collapsing spaces.
 - **Sentence comparison for duplicates** ignores case, accents and extra spaces (not punctuation), together with the hint — the same rule spirit as spec 093.

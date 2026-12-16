@@ -44,7 +44,7 @@ public class ChoiceSortService {
     public ChoiceSortStartResponse start(String kindSlug, String id) {
         ChoiceSortSet s = load(kindSlug, id);
         List<ChoiceSortCardDto> cards = s.items().stream()
-                .map(i -> new ChoiceSortCardDto(i.id(), i.text(), i.hint()))
+                .map(i -> new ChoiceSortCardDto(i.id(), i.text(), i.hint(), i.serForm(), i.estarForm()))
                 .toList();
         return new ChoiceSortStartResponse(s.id(), s.kind(), s.displayOrder() + 1, repository.count(s.kind()),
                 s.topic(), cards, s.version());

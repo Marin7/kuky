@@ -2186,16 +2186,13 @@ export const roDict = {
       description:
         "Propozițiile vin în zbor: alege «ser» sau «estar» înainte să se termine timpul.",
       howTo:
-        "Alege 1, 2 sau 3 minute. Fiecărei propoziții îi lipsește un verb: trage-o la «ser» sau la «estar», apasă pe cutie sau folosește tastatura (← sau S pentru «ser», → sau E pentru «estar»). Alegi doar verbul; în răspuns vei vedea forma corectă în propoziție. La final, repetă greșelile.",
+        "Alege 1, 2 sau 3 minute. Fiecărei propoziții îi lipsește un verb: trage-o la forma corectă (una e de la «ser», cealaltă de la «estar»), apasă pe cutie sau folosește tastatura (← sau S pentru cea de la «ser», → sau E pentru cea de la «estar»). La final, repetă greșelile.",
       itemCount_one: "{{count}} propoziție",
       itemCount_few: "{{count}} propoziții",
       itemCount_other: "{{count}} de propoziții",
       emptyList: "Încă nu există liste. Revino curând!",
       reviewTitle: "Toate propozițiile",
-      boxLabel: {
-        SER: "Pune la «ser»",
-        ESTAR: "Pune la «estar»",
-      },
+      boxLabel: "Pune la «{{verb}}»",
       keyHint: {
         SER: "← sau S",
         ESTAR: "→ sau E",

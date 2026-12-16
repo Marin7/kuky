@@ -83,7 +83,8 @@ class ChoiceSortIntegrationTest extends AbstractIntegrationTest {
             if (withIds) sb.append("\"id\":\"").append(UUID.randomUUID()).append("\",");
             sb.append("\"text\":\"").append(r[0]).append("\",\"choice\":\"").append(r[1])
                     .append("\",\"hint\":\"\",\"note\":\"").append(r[2])
-                    .append("\",\"form\":\"").append(r[1].equals("SER") ? "es" : r[1].equals("ESTAR") ? "está" : "")
+                    .append("\",\"serForm\":\"").append(r[1].equals("SER") || r[1].equals("ESTAR") ? "es" : "")
+                    .append("\",\"estarForm\":\"").append(r[1].equals("SER") || r[1].equals("ESTAR") ? "está" : "")
                     .append("\"}");
         }
         return sb.append(']').toString();
@@ -171,7 +172,7 @@ class ChoiceSortIntegrationTest extends AbstractIntegrationTest {
         String serStart = startJson(SER_SETS, serId);
         assertThat(JsonPath.<String>read(serStart, "$.kind")).isEqualTo("SER_ESTAR");
         for (String json : List.of(list, start, serStart)) {
-            assertThat(json).doesNotContain("choice").doesNotContain("note").doesNotContain("form").doesNotContain("ubicación")
+            assertThat(json).doesNotContain("choice").doesNotContain("note").doesNotContain("\"form\"").doesNotContain("ubicación")
                     .doesNotContain("Es femenina").doesNotContain("\"EL\"").doesNotContain("\"ESTAR\"");
         }
     }

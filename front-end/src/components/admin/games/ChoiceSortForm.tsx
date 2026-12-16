@@ -58,7 +58,8 @@ export function ChoiceSortForm({
       choice: w.choice,
       hint: w.hint,
       note: w.note,
-      form: w.form,
+      serForm: w.serForm,
+      estarForm: w.estarForm,
     })),
   );
   const [touched, setTouched] = useState<Set<string>>(() => new Set());
@@ -82,14 +83,23 @@ export function ChoiceSortForm({
   const addEmpty = () =>
     setRows((rs) => [
       ...rs,
-      { key: newKey(), text: "", choice: null, hint: "", note: "", form: "" },
+      {
+        key: newKey(),
+        text: "",
+        choice: null,
+        hint: "",
+        note: "",
+        serForm: "",
+        estarForm: "",
+      },
     ]);
   const addPasted = (
     pasted: {
       text: string;
       choice: ChoiceSortDraft["choice"];
       hint: string;
-      form: string;
+      serForm: string;
+      estarForm: string;
     }[],
   ) => {
     const added = pasted.map((p) => ({ key: newKey(), ...p, note: "" }));
@@ -116,7 +126,8 @@ export function ChoiceSortForm({
         choice: r.choice!,
         hint: r.hint,
         note: r.note,
-        form: r.form,
+        serForm: r.serForm,
+        estarForm: r.estarForm,
       })),
     });
     setSaving(false);

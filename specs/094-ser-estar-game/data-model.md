@@ -34,9 +34,9 @@ V70 steps, in one transaction (Flyway default):
 ## Item JSON (one element of `items`)
 
 ```json
-{ "id": "uuid", "text": "Madrid ___ en España.", "choice": "ESTAR", "hint": "", "note": "estar: ubicación", "form": "está" }
+{ "id": "uuid", "text": "Madrid ___ en España.", "choice": "ESTAR", "hint": "", "note": "estar: ubicación", "serForm": "es", "estarForm": "está" }
 
-// `form`: the conjugated verb that fills the gap. SER_ESTAR: required, letters and spaces, ≤ 30, case kept. GENDER: "". Part of the answer.
+// `serForm` / `estarForm`: the two verbs offered for the sentence. SER_ESTAR: both required, letters and spaces, ≤ 30, case kept. GENDER: "". Sent with the item; the choice says which is right.
 ```
 
 | Key | Rules |
@@ -78,7 +78,7 @@ The front end mirrors the limits, both format checks, `duplicateKey` and the per
 - **Two-box sorting game ("choice sort")**: shared rules in code.
 - **SortKind**: what a set trains; fixed per set.
 - **ChoiceSortSet**: `(id, kind, topic, items, displayOrder, createdAt, updatedAt)`, plus `version()` = `updatedAt.toString()` and `item(id)`.
-- **ChoiceSortItem**: `(id, text, choice, hint, note, form)`.
+- **ChoiceSortItem**: `(id, text, choice, hint, note, serForm, estarForm)`.
 - **Round in progress** (browser only, never stored): as in spec 093. It holds the shuffled order, the current item, the sort lock, the mistake being shown, the counts, the deadline, the right/wrong/unsorted per item, and the review set for Repasar fallos. The only change is that the hook takes `kind` for choices and labels in announcements.
 
 ## State transitions

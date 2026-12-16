@@ -29,6 +29,9 @@ export interface Mistake {
   form: string;
 }
 
+/** How long a box shows ✓ or ✗ after a sort. */
+const FLASH_MS = 600;
+
 /** The last box a word was sorted into, for its right/wrong flash. */
 export interface Flash {
   box: Choice;
@@ -243,6 +246,7 @@ export function useChoiceSortRound(kind: SortKind, setId: string) {
     stopMistakeTimer();
     if (!mistake) return;
     setMistake(null);
+    setFlash(null);
     if (phaseRef.current === "PLAYING") advance(index);
   }, [mistake, advance, index]);
 
@@ -259,6 +263,14 @@ export function useChoiceSortRound(kind: SortKind, setId: string) {
     );
     return stopMistakeTimer;
   }, [mistake]);
+
+  // A box's right/wrong flash is brief, so the next item starts with both boxes plain. After a
+  // mistake it stays as long as the answer is shown.
+  useEffect(() => {
+    if (!flash || mistake) return;
+    const timer = window.setTimeout(() => setFlash(null), FLASH_MS);
+    return () => window.clearTimeout(timer);
+  }, [flash, mistake]);
 
   const current = phase === "PLAYING" ? cards.get(order[index]) : undefined;
   const canSort = phase === "PLAYING" && !pending && !mistake && !!current;

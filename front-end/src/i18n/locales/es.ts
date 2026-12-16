@@ -749,7 +749,8 @@ export const esDict = {
           gapNoLetters: "La frase debe tener al menos una letra.",
           hintLength: "La pista puede tener como máximo 40 caracteres.",
           noteLength: "La nota puede tener como máximo 150 caracteres.",
-          formEmpty: "Escribe el verbo conjugado (por ejemplo: está).",
+          formEmpty:
+            "Escribe las dos formas del verbo (por ejemplo: es y está).",
           formChars: "El verbo solo puede tener letras y espacios.",
           formLength: "El verbo puede tener como máximo 30 caracteres.",
           topicTooLong: "El tema puede tener como máximo 60 caracteres.",
@@ -867,7 +868,7 @@ export const esDict = {
       serEstar: {
         title: "¿Ser o estar?",
         description:
-          "Cada lista tiene entre 10 y 60 frases con un hueco (___), cada una con su verbo: ser o estar. La pista opcional ayuda a decidir (carácter, ahora); la nota opcional explica la respuesta y se ve después de contestar. Las listas aparecen en este orden en la lista de los alumnos.",
+          "Cada lista tiene entre 10 y 60 frases con un hueco (___), cada una con las dos formas que se ofrecen (es / está) y cuál es la correcta. La pista opcional ayuda a decidir (carácter, ahora); la nota opcional explica la respuesta y se ve después de contestar. Las listas aparecen en este orden en la lista de los alumnos.",
         add: "Nueva lista",
         empty: "Todavía no hay listas de «¿Ser o estar?». Crea la primera.",
         setN: "Lista {{n}}",
@@ -877,7 +878,7 @@ export const esDict = {
         editTitle: "Editar lista de «¿Ser o estar?»",
         pasteTitle: "Pegar frases",
         pasteHelp:
-          "Una frase por línea: primero ser o estar, y en la frase el verbo conjugado entre corchetes. Por ejemplo: «ser: Madrid [es] grande.» o «estar: La sopa [está] fría. (temperatura)». Lo que va entre paréntesis al final es la pista.",
+          "Una frase por línea: primero el verbo correcto (ser o estar) y, en la frase, las dos formas entre corchetes, la de ser primero. Por ejemplo: «ser: Madrid [es|está] grande.» o «estar: La sopa [es|está] fría. (temperatura)». Lo que va entre paréntesis al final es la pista.",
         pasteLabel: "Frases para añadir",
         pasteAdded_one: "Se añadió {{count}} frase.",
         pasteAdded_other: "Se añadieron {{count}} frases.",
@@ -885,8 +886,10 @@ export const esDict = {
         itemsTitle: "Frases",
         item: "Madrid ___ en España.",
         itemLabel: "Frase {{n}}",
-        form: "Verbo (está)",
-        formLabel: "Verbo conjugado de la frase {{n}}",
+        serForm: "Ser (es)",
+        serFormLabel: "Forma de ser de la frase {{n}}",
+        estarForm: "Estar (está)",
+        estarFormLabel: "Forma de estar de la frase {{n}}",
         choiceLabel: "Verbo de la frase {{n}}",
         hintLabel: "Pista de la frase {{n}}",
         noteLabel: "Nota de la frase {{n}}",
@@ -2621,15 +2624,12 @@ export const esDict = {
       description:
         "Las frases llegan volando: decide si van con «ser» o con «estar» antes de que se acabe el tiempo.",
       howTo:
-        "Elige 1, 2 o 3 minutos. A cada frase le falta un verbo: arrástrala a «ser» o a «estar», pulsa la caja o usa el teclado (← o S para «ser», → o E para «estar»). Solo eliges el verbo; al responder verás la forma correcta en la frase. Al final, repasa tus fallos.",
+        "Elige 1, 2 o 3 minutos. A cada frase le falta un verbo: arrástrala a la forma correcta (una es de «ser» y otra de «estar»), pulsa la caja o usa el teclado (← o S para la de «ser», → o E para la de «estar»). Al final, repasa tus fallos.",
       itemCount_one: "{{count}} frase",
       itemCount_other: "{{count}} frases",
       emptyList: "Todavía no hay listas. ¡Vuelve pronto!",
       reviewTitle: "Todas las frases",
-      boxLabel: {
-        SER: "Poner en «ser»",
-        ESTAR: "Poner en «estar»",
-      },
+      boxLabel: "Poner en «{{verb}}»",
       keyHint: {
         SER: "← o S",
         ESTAR: "→ o E",

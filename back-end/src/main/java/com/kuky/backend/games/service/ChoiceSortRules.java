@@ -39,7 +39,7 @@ public final class ChoiceSortRules {
 
     /** One item row as sent by the teacher. */
     public record ItemInput(String id, String text, String choice, String hint, String note,
-                            String form) {
+                            String serForm, String estarForm) {
     }
 
     /** The outcome of one sort. The note and the form are returned either way. */
@@ -80,12 +80,14 @@ public final class ChoiceSortRules {
             String text;
             String hint;
             String note;
-            String form;
+            String serForm;
+            String estarForm;
             try {
                 text = normalizeText(kind.format(), r.text());
                 hint = GameText.normalizePlainText(r.hint(), HINT_MAX, false, "La pista");
                 note = GameText.normalizePlainText(r.note(), NOTE_MAX, false, "La nota");
-                form = sentences ? normalizeForm(r.form()) : "";
+                serForm = sentences ? normalizeForm(r.serForm(), "ser") : "";
+                estarForm = sentences ? normalizeForm(r.estarForm(), "estar") : "";
             } catch (IllegalArgumentException e) {
                 throw new IllegalArgumentException(one + " " + n + ": " + e.getMessage());
             }
@@ -103,7 +105,7 @@ public final class ChoiceSortRules {
                 id = UUID.randomUUID();
                 ids.add(id);
             }
-            out.add(new ChoiceSortItem(id, text, choice, hint, note, form));
+            out.add(new ChoiceSortItem(id, text, choice, hint, note, serForm, estarForm));
         }
         return out;
     }
@@ -141,11 +143,11 @@ public final class ChoiceSortRules {
         };
     }
 
-    /** The conjugated verb of a sentence ("está", "Son", "ha sido"): letters and spaces, case kept. */
-    private static String normalizeForm(String raw) {
+    /** A conjugated verb of a sentence ("está", "Son", "ha sido"): letters and spaces, case kept. */
+    private static String normalizeForm(String raw, String verb) {
         String form = GameText.normalizePlainText(raw, FORM_MAX, false, "El verbo");
         if (form.isEmpty()) {
-            throw new IllegalArgumentException("Escribe el verbo conjugado (por ejemplo: está).");
+            throw new IllegalArgumentException("Escribe la forma de «" + verb + "».");
         }
         if (!form.matches("\\p{L}+( \\p{L}+)*")) {
             throw new IllegalArgumentException("El verbo solo puede tener letras y espacios.");

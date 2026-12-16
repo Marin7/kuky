@@ -3,8 +3,9 @@ import { Check, X } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import {
   SORT_KINDS,
-  choiceLabel,
+  boxText,
   type Choice,
+  type ChoiceSortCard,
   type SortKind,
 } from "@/lib/choiceSort";
 import type { Flash } from "@/lib/useChoiceSortRound";
@@ -17,12 +18,15 @@ import { cn } from "@/lib/utils";
 export function ChoiceDropBox({
   kind,
   choice,
+  card,
   disabled,
   flash,
   onSort,
 }: {
   kind: SortKind;
   choice: Choice;
+  /** The item being sorted or just missed: its verbs label the boxes. */
+  card?: ChoiceSortCard;
   disabled: boolean;
   flash: Flash | null;
   onSort: (c: Choice) => void;
@@ -38,9 +42,13 @@ export function ChoiceDropBox({
       type="button"
       disabled={disabled}
       onClick={() => onSort(choice)}
-      aria-label={t(
-        `games.${config.i18nKey}.boxLabel.${choice}` as "games.genderSort.boxLabel.EL",
-      )}
+      aria-label={
+        sentences
+          ? t("games.serEstar.boxLabel", { verb: boxText(kind, choice, card) })
+          : t(
+              `games.genderSort.boxLabel.${choice}` as "games.genderSort.boxLabel.EL",
+            )
+      }
       className={cn(
         "relative flex flex-1 flex-col items-center justify-center gap-1 rounded-2xl border-2 border-dashed p-3 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-default sm:min-h-[9rem]",
         sentences ? "min-h-[5.5rem]" : "min-h-[7.5rem]",
@@ -59,7 +67,7 @@ export function ChoiceDropBox({
           sentences ? "text-3xl sm:text-4xl" : "text-4xl sm:text-5xl",
         )}
       >
-        {choiceLabel(kind, choice)}
+        {boxText(kind, choice, card)}
       </span>
       <span className="text-xs opacity-70">
         {t(
