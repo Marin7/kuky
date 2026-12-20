@@ -5,10 +5,6 @@ import { useTranslation } from "react-i18next";
 import { ChoiceSortBoard } from "@/components/games/ChoiceSortBoard";
 import { ChoiceSortResult } from "@/components/games/ChoiceSortResult";
 import { ChoiceSortStart } from "@/components/games/ChoiceSortStart";
-import {
-  GamesSignInGate,
-  GamesSignInInvitation,
-} from "@/components/games/GamesSignInGate";
 import type { NextAction } from "@/components/games/RoundResult";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
@@ -20,6 +16,7 @@ import {
   type SortKind,
 } from "@/lib/choiceSort";
 import { useChoiceSortRound } from "@/lib/useChoiceSortRound";
+import { useRecordGameCompletion } from "@/lib/useGuestGameProgress";
 
 /** The round page of a two-box sorting game (specs 093, 094). */
 export function ChoiceSortGamePage({
@@ -40,10 +37,8 @@ export function ChoiceSortGamePage({
         <ArrowLeft aria-hidden className="h-4 w-4" />
         {t("games.choiceSort.backToList")}
       </Link>
-      <GamesSignInGate>
-        {/* Keyed by kind and set: another set always starts from its start screen. */}
-        <Game key={`${kind}/${setId}`} kind={kind} setId={setId} />
-      </GamesSignInGate>
+      {/* Keyed by kind and set: another set always starts from its start screen. */}
+      <Game key={`${kind}/${setId}`} kind={kind} setId={setId} />
     </div>
   );
 }
@@ -95,8 +90,14 @@ function Game({ kind, setId }: { kind: SortKind; setId: string }) {
   const { t } = useTranslation();
   const round = useChoiceSortRound(kind, setId);
   const next = useNextAction(kind, setId);
+  // Sorting every item completes the set. A "Repasar fallos" round counts too: it holds everything
+  // the time ran out on, so finishing it means the whole set was sorted.
+  useRecordGameCompletion(
+    setId,
+    round.phase === "FINISHED" &&
+      round.right + round.wrong === round.order.length,
+  );
 
-  if (round.error === "signedOut") return <GamesSignInInvitation />;
   if (round.error === "gone") {
     return (
       <MessageCard>

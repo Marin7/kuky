@@ -64,9 +64,10 @@ public class SecurityConfig {
                         // permitAll() above — mounting these there would expose a signed-in user's
                         // preferences to anonymous callers.
                         .requestMatchers("/api/v1/me/**").authenticated()
-                        // Games are for signed-in accounts of any role (specs/091-guess-word-game);
-                        // the word is only ever sent once a round has ended.
-                        .requestMatchers("/api/v1/games/**").authenticated()
+                        // Games are open to everyone, signed out too: the endpoints are read-only
+                        // referees that store nothing and never send an answer that has not been
+                        // played yet. Managing them stays under /api/v1/admin/** below.
+                        .requestMatchers("/api/v1/games/**").permitAll()
                         .requestMatchers("/api/v1/admin/**").hasRole("ADMIN")
                         .requestMatchers(HttpMethod.POST, "/api/v1/bookings").hasAnyRole("STUDENT", "ADMIN")
                         .requestMatchers("/api/v1/learning/**").hasAnyRole("STUDENT", "ADMIN")

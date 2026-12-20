@@ -19,7 +19,7 @@ import java.util.List;
 import java.util.UUID;
 
 /**
- * What players do with "Adivina la palabra" (any signed-in account). Read-only: rounds are never
+ * What players do with "Adivina la palabra" (open to everyone, signed out too). Read-only: rounds are never
  * stored; {@link #play} replays the round's whole move history with {@link GuessWordRules}.
  */
 @Service

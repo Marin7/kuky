@@ -11,7 +11,7 @@ import {
   type RoundState,
 } from "@/lib/guessWord";
 
-export type RoundError = "signedOut" | "gone" | "changed" | "network" | null;
+export type RoundError = "gone" | "changed" | "network" | null;
 export type SolveResult = "sent" | "invalid" | "repeat";
 
 function initialRound(start: GuessWordStart): RoundState {
@@ -60,13 +60,7 @@ export function useGuessWordRound(wordId: string) {
       })
       .catch((e: ApiError) => {
         if (!alive) return;
-        setError(
-          e?.status === 401
-            ? "signedOut"
-            : e?.status === 404
-              ? "gone"
-              : "network",
-        );
+        setError(e?.status === 404 ? "gone" : "network");
       });
     return () => {
       alive = false;
@@ -121,8 +115,7 @@ export function useGuessWordRound(wordId: string) {
           setError(null);
         } catch (e) {
           const err = e as ApiError;
-          if (err?.status === 401) setError("signedOut");
-          else if (err?.status === 404) setError("gone");
+          if (err?.status === 404) setError("gone");
           else if (err?.status === 409 && err.error === "GUESS_WORD_CHANGED")
             setError("changed");
           else {
@@ -137,8 +130,7 @@ export function useGuessWordRound(wordId: string) {
     [announce],
   );
 
-  const playing =
-    round?.status === "PLAYING" && !error?.match(/signedOut|gone|changed/);
+  const playing = round?.status === "PLAYING" && !error?.match(/gone|changed/);
 
   const guessLetter = useCallback(
     (letter: string) => {

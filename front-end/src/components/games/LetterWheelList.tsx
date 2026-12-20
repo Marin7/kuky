@@ -1,10 +1,17 @@
 import { Link } from "@tanstack/react-router";
 import { useTranslation } from "react-i18next";
+import { GameCompletedMark } from "@/components/games/GameCompletedMark";
+import {
+  GameProgressBar,
+  GuestGamesNote,
+} from "@/components/games/GamesProgress";
 import type { LetterWheelListItem } from "@/lib/letterWheel";
+import { useGuestGameProgress } from "@/lib/useGuestGameProgress";
 
 /** The numbered wheel cards: number, topic and letter count — never a word or a clue. */
 export function LetterWheelList({ wheels }: { wheels: LetterWheelListItem[] }) {
   const { t } = useTranslation();
+  const completedIds = useGuestGameProgress();
 
   if (wheels.length === 0) {
     return (
@@ -19,6 +26,15 @@ export function LetterWheelList({ wheels }: { wheels: LetterWheelListItem[] }) {
       <h2 className="font-display text-lg font-semibold">
         {t("games.letterWheel.listTitle")}
       </h2>
+      {completedIds && (
+        <div className="flex flex-col gap-2">
+          <GameProgressBar
+            ids={wheels.map((w) => w.id)}
+            completedIds={completedIds}
+          />
+          <GuestGamesNote />
+        </div>
+      )}
       <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4">
         {wheels.map((w) => (
           <li key={w.id}>
@@ -38,6 +54,7 @@ export function LetterWheelList({ wheels }: { wheels: LetterWheelListItem[] }) {
               <span className="text-sm text-muted-foreground">
                 {t("games.letterWheel.letters", { count: w.letterCount })}
               </span>
+              {completedIds?.has(w.id) && <GameCompletedMark />}
             </Link>
           </li>
         ))}

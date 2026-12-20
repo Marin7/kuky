@@ -12,7 +12,7 @@ import {
 import { useCountdown } from "@/lib/useCountdown";
 
 export type RoundPhase = "START" | "PLAYING" | "FINISHED";
-export type RoundError = "signedOut" | "gone" | "changed" | "network" | null;
+export type RoundError = "gone" | "changed" | "network" | null;
 
 /** What the server said about one pick. */
 export interface PickedGroup {
@@ -43,7 +43,6 @@ export interface ResultRow {
 
 function mapError(e: unknown): RoundError {
   const err = e as ApiError;
-  if (err?.status === 401) return "signedOut";
   if (err?.status === 404) return "gone";
   if (err?.status === 409 && err.error === "ODD_ONE_OUT_SET_CHANGED")
     return "changed";

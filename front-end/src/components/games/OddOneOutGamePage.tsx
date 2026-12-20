@@ -2,10 +2,6 @@ import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { Link, useNavigate } from "@tanstack/react-router";
 import { ArrowLeft, RotateCcw } from "lucide-react";
 import { useTranslation } from "react-i18next";
-import {
-  GamesSignInGate,
-  GamesSignInInvitation,
-} from "@/components/games/GamesSignInGate";
 import { OddOneOutBoard } from "@/components/games/OddOneOutBoard";
 import { OddOneOutResult } from "@/components/games/OddOneOutResult";
 import { OddOneOutStart } from "@/components/games/OddOneOutStart";
@@ -14,6 +10,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { getOddOneOutSets, type OddOneOutListItem } from "@/lib/oddOneOut";
+import { useRecordGameCompletion } from "@/lib/useGuestGameProgress";
 import { useOddOneOutRound } from "@/lib/useOddOneOutRound";
 
 /** The round page of "El intruso" (spec 095). */
@@ -28,10 +25,8 @@ export function OddOneOutGamePage({ setId }: { setId: string }) {
         <ArrowLeft aria-hidden className="h-4 w-4" />
         {t("games.oddOneOut.backToList")}
       </Link>
-      <GamesSignInGate>
-        {/* Keyed by set: another set always starts from its start screen. */}
-        <Game key={setId} setId={setId} />
-      </GamesSignInGate>
+      {/* Keyed by set: another set always starts from its start screen. */}
+      <Game key={setId} setId={setId} />
     </div>
   );
 }
@@ -81,8 +76,13 @@ function Game({ setId }: { setId: string }) {
   const { t } = useTranslation();
   const round = useOddOneOutRound(setId);
   const next = useNextAction(setId);
+  // Answering every group completes the set. A "Repasar fallos" round counts too: it holds every
+  // group the time ran out on, so finishing it means the whole set was answered.
+  useRecordGameCompletion(
+    setId,
+    round.phase === "FINISHED" && round.right + round.wrong === round.total,
+  );
 
-  if (round.error === "signedOut") return <GamesSignInInvitation />;
   if (round.error === "gone") {
     return (
       <MessageCard>

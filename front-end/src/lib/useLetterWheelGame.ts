@@ -15,7 +15,7 @@ import {
 import { useCountdown } from "@/lib/useCountdown";
 
 export type GamePhase = "START" | "PLAYING" | "FINISHED";
-export type GameError = "signedOut" | "gone" | "changed" | "network" | null;
+export type GameError = "gone" | "changed" | "network" | null;
 export type AnswerResult = "sent" | "empty" | "ignored";
 /**
  * A word shown for a moment: after a wrong answer (`close` absent), or after a right answer that
@@ -45,7 +45,6 @@ function stateMap(st: WheelState | null): Record<string, LetterState> {
 
 function mapError(e: unknown): GameError {
   const err = e as ApiError;
-  if (err?.status === 401) return "signedOut";
   if (err?.status === 404) return "gone";
   if (err?.status === 409 && err.error === "LETTER_WHEEL_CHANGED")
     return "changed";

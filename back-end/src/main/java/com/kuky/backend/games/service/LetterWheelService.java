@@ -18,7 +18,7 @@ import java.util.List;
 import java.util.UUID;
 
 /**
- * What players do with "La rueda de letras" (any signed-in account). Read-only: games are never
+ * What players do with "La rueda de letras" (open to everyone, signed out too). Read-only: games are never
  * stored; {@link #play} judges the game's whole answer history with {@link LetterWheelRules}.
  */
 @Service

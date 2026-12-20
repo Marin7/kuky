@@ -18,7 +18,7 @@ import {
 import { useCountdown } from "@/lib/useCountdown";
 
 export type RoundPhase = "START" | "PLAYING" | "ENDING" | "FINISHED";
-export type RoundError = "signedOut" | "gone" | "changed" | "network" | null;
+export type RoundError = "gone" | "changed" | "network" | null;
 export type SortOutcome = "RIGHT" | "WRONG";
 
 /** The right answer shown for a moment after a wrong sort. */
@@ -42,7 +42,6 @@ export interface Flash {
 
 function mapError(e: unknown): RoundError {
   const err = e as ApiError;
-  if (err?.status === 401) return "signedOut";
   if (err?.status === 404) return "gone";
   if (err?.status === 409 && err.error === "CHOICE_SORT_SET_CHANGED")
     return "changed";

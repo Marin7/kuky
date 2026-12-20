@@ -16,7 +16,7 @@ import java.util.List;
 import java.util.UUID;
 
 /**
- * What players do with the game "El intruso" (spec 095; any signed-in account). Read-only: rounds
+ * What players do with the game "El intruso" (spec 095; open to everyone, signed out too). Read-only: rounds
  * are never stored. Each pick is judged on its own ({@link OddOneOutRules#judge}); an intruder
  * leaves the server only through {@link #pick} — there is no reveal.
  */

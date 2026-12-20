@@ -15,7 +15,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 import java.util.List;
 
-/** "La rueda de letras" for players: any signed-in account (see SecurityConfig). */
+/** "La rueda de letras" for players: open to everyone, signed out too (see SecurityConfig). */
 @RestController
 @RequestMapping("/api/v1/games/letter-wheel")
 public class LetterWheelController {

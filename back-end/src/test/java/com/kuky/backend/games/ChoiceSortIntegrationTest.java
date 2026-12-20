@@ -144,15 +144,18 @@ class ChoiceSortIntegrationTest extends AbstractIntegrationTest {
     // ---- play -------------------------------------------------------------------------------
 
     @Test
-    void player_endpoints_requireSignIn() throws Exception {
+    void player_endpoints_areOpenToSignedOutVisitors() throws Exception {
         String id = insert("Casa", 0);
-        mvc.perform(get(SETS)).andExpect(status().isUnauthorized());
-        mvc.perform(get(SER_SETS)).andExpect(status().isUnauthorized());
-        mvc.perform(get(SETS + "/" + id)).andExpect(status().isUnauthorized());
+        mvc.perform(get(SETS)).andExpect(status().isOk()).andExpect(jsonPath("$.length()").value(1));
+        mvc.perform(get(SER_SETS)).andExpect(status().isOk());
+        String start = mvc.perform(get(SETS + "/" + id)).andExpect(status().isOk())
+                .andReturn().getResponse().getContentAsString();
+        String version = JsonPath.read(start, "$.version");
         mvc.perform(post(SETS + "/" + id + "/sort").contentType(MediaType.APPLICATION_JSON)
-                .content(sortBody("x", "y", "EL"))).andExpect(status().isUnauthorized());
+                .content(sortBody(version, JsonPath.read(start, "$.items[0].id"), "EL")))
+                .andExpect(status().isOk());
         mvc.perform(post(SETS + "/" + id + "/reveal").contentType(MediaType.APPLICATION_JSON)
-                .content("{\"version\":\"x\"}")).andExpect(status().isUnauthorized());
+                .content("{\"version\":\"" + version + "\"}")).andExpect(status().isOk());
     }
 
     @Test

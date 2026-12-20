@@ -113,12 +113,12 @@ class LetterWheelIntegrationTest extends AbstractIntegrationTest {
     // ---- US1: play --------------------------------------------------------------------------
 
     @Test
-    void player_endpoints_requireSignIn() throws Exception {
+    void player_endpoints_areOpenToSignedOutVisitors() throws Exception {
         String id = insert("Casa", 0);
-        mvc.perform(get(WHEELS)).andExpect(status().isUnauthorized());
-        mvc.perform(get(WHEELS + "/" + id)).andExpect(status().isUnauthorized());
+        mvc.perform(get(WHEELS)).andExpect(status().isOk()).andExpect(jsonPath("$.length()").value(1));
+        mvc.perform(get(WHEELS + "/" + id)).andExpect(status().isOk());
         mvc.perform(post(WHEELS + "/" + id + "/play").contentType(MediaType.APPLICATION_JSON)
-                .content(playBody("x", "", false))).andExpect(status().isUnauthorized());
+                .content(playBody(version(id), "", false))).andExpect(status().isOk());
     }
 
     @Test

@@ -14,7 +14,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 import java.util.List;
 
-/** The game "El intruso" for players (spec 095). Any signed-in account (see SecurityConfig). */
+/** The game "El intruso" for players (spec 095). Open to everyone, signed out too (see SecurityConfig). */
 @RestController
 @RequestMapping("/api/v1/games/odd-one-out")
 public class OddOneOutController {

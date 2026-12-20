@@ -2410,10 +2410,11 @@ export const esDict = {
     pageIntro: "Aprende jugando: elige un juego y pon a prueba tu español.",
     play: "Jugar",
     loadError: "No se pudieron cargar los juegos.",
-    signIn: {
-      title: "Los juegos son para usuarios registrados",
-      body: "Inicia sesión o crea una cuenta gratis para jugar a los juegos de español.",
-      cta: "Iniciar sesión o registrarse",
+    progress: {
+      count: "{{completed}} de {{total}} completados",
+      label: "Progreso: {{completed}} de {{total}} completados",
+      cardCompleted: "Completado",
+      guestNote: "Tu progreso en los juegos se guarda solo en este navegador.",
     },
     guessWord: {
       name: "Adivina la palabra",

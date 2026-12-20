@@ -2,10 +2,6 @@ import { useEffect, useMemo, useState } from "react";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { ArrowLeft, RotateCcw } from "lucide-react";
 import { useTranslation } from "react-i18next";
-import {
-  GamesSignInGate,
-  GamesSignInInvitation,
-} from "@/components/games/GamesSignInGate";
 import { LetterWheelBoard } from "@/components/games/LetterWheelBoard";
 import { LetterWheelStart } from "@/components/games/LetterWheelStart";
 import type { NextAction } from "@/components/games/RoundResult";
@@ -15,6 +11,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { getLetterWheels, type LetterWheelListItem } from "@/lib/letterWheel";
 import { seo } from "@/lib/seo";
+import { useRecordGameCompletion } from "@/lib/useGuestGameProgress";
 import { useLetterWheelGame } from "@/lib/useLetterWheelGame";
 
 // The trailing `_` in the file name keeps this page from nesting inside the list page.
@@ -43,10 +40,8 @@ function LetterWheelPlayPage() {
         <ArrowLeft aria-hidden className="h-4 w-4" />
         {t("games.letterWheel.backToList")}
       </Link>
-      <GamesSignInGate>
-        {/* Keyed by wheel: another wheel always starts from its start screen. */}
-        <WheelGame key={wheelId} wheelId={wheelId} />
-      </GamesSignInGate>
+      {/* Keyed by wheel: another wheel always starts from its start screen. */}
+      <WheelGame key={wheelId} wheelId={wheelId} />
     </div>
   );
 }
@@ -86,8 +81,14 @@ function WheelGame({ wheelId }: { wheelId: string }) {
   const { t } = useTranslation();
   const game = useLetterWheelGame(wheelId);
   const next = useNextAction(wheelId);
+  // Answering every letter completes the wheel; ending early (Terminar, time up) does not.
+  useRecordGameCompletion(
+    wheelId,
+    game.phase === "FINISHED" &&
+      !!game.state &&
+      game.state.right + game.state.wrong === game.state.letters.length,
+  );
 
-  if (game.error === "signedOut") return <GamesSignInInvitation />;
   if (game.error === "gone") {
     return (
       <Card>

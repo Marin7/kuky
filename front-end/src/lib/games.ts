@@ -7,7 +7,10 @@ import oddOneOutIcon from "@/assets/games/odd-one-out.svg";
 import guessWordIcon from "@/assets/games/guess-word.svg";
 import letterWheelIcon from "@/assets/games/letter-wheel.svg";
 
-import type { SortKind } from "@/lib/choiceSort";
+import { getChoiceSortSets, type SortKind } from "@/lib/choiceSort";
+import { getGuessWords } from "@/lib/guessWord";
+import { getLetterWheels } from "@/lib/letterWheel";
+import { getOddOneOutSets } from "@/lib/oddOneOut";
 
 export { gamesIcon };
 
@@ -77,3 +80,18 @@ export const GAMES: readonly GameInfo[] = [
 
 export const gameBySlug = (slug: GameInfo["slug"]): GameInfo =>
   GAMES.find((g) => g.slug === slug) as GameInfo;
+
+/** The ids of everything that can be played in a game (its words, wheels or sets). */
+export async function getGameRoundIds(
+  kind: GameInfo["kind"],
+): Promise<string[]> {
+  const items: { id: string }[] =
+    kind === "GUESS_WORD"
+      ? await getGuessWords()
+      : kind === "LETTER_WHEEL"
+        ? await getLetterWheels()
+        : kind === "ODD_ONE_OUT"
+          ? await getOddOneOutSets()
+          : await getChoiceSortSets(kind);
+  return items.map((i) => i.id);
+}

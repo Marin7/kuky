@@ -3,15 +3,10 @@ import { Link } from "@tanstack/react-router";
 import { ArrowLeft } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { ChoiceSortList } from "@/components/games/ChoiceSortList";
-import {
-  GamesSignInGate,
-  GamesSignInInvitation,
-} from "@/components/games/GamesSignInGate";
 import { Skeleton } from "@/components/ui/skeleton";
 import {
   SORT_KINDS,
   getChoiceSortSets,
-  type ApiError,
   type ChoiceSortListItem,
   type SortKind,
 } from "@/lib/choiceSort";
@@ -41,9 +36,7 @@ export function ChoiceSortListPage({ kind }: { kind: SortKind }) {
           </p>
         </div>
       </header>
-      <GamesSignInGate>
-        <SetsSection key={kind} kind={kind} />
-      </GamesSignInGate>
+      <SetsSection key={kind} kind={kind} />
     </div>
   );
 }
@@ -51,17 +44,14 @@ export function ChoiceSortListPage({ kind }: { kind: SortKind }) {
 function SetsSection({ kind }: { kind: SortKind }) {
   const { t } = useTranslation();
   const [sets, setSets] = useState<ChoiceSortListItem[] | null>(null);
-  const [error, setError] = useState<"signedOut" | "load" | null>(null);
+  const [error, setError] = useState<"load" | null>(null);
 
   useEffect(() => {
     getChoiceSortSets(kind)
       .then(setSets)
-      .catch((e: ApiError) =>
-        setError(e?.status === 401 ? "signedOut" : "load"),
-      );
+      .catch(() => setError("load"));
   }, [kind]);
 
-  if (error === "signedOut") return <GamesSignInInvitation />;
   if (error === "load")
     return (
       <p className="text-center text-destructive">

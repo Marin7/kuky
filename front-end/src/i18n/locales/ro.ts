@@ -1970,10 +1970,11 @@ export const roDict = {
       "Învață jucându-te: alege un joc și pune-ți la încercare spaniola.",
     play: "Joacă",
     loadError: "Jocurile nu au putut fi încărcate.",
-    signIn: {
-      title: "Jocurile sunt pentru utilizatorii înregistrați",
-      body: "Autentifică-te sau creează un cont gratuit pentru a juca jocurile de spaniolă.",
-      cta: "Autentificare sau înregistrare",
+    progress: {
+      count: "{{completed}} din {{total}} finalizate",
+      label: "Progres: {{completed}} din {{total}} finalizate",
+      cardCompleted: "Finalizat",
+      guestNote: "Progresul tău la jocuri se păstrează doar în acest browser.",
     },
     guessWord: {
       name: "Adivina la palabra",

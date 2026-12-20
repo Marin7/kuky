@@ -20,7 +20,7 @@ import java.util.List;
 import java.util.UUID;
 
 /**
- * What players do with the two-box sorting game (specs 093, 094; any signed-in account). Read-only:
+ * What players do with the two-box sorting game (specs 093, 094; open to everyone, signed out too). Read-only:
  * rounds are never stored. Each sort is judged on its own ({@link ChoiceSortRules#judge}); an item's
  * choice leaves the server only when that item is sorted, or for every item when the round ends
  * ({@link #reveal}). A set is only reachable under its own kind.

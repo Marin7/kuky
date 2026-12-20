@@ -2,18 +2,10 @@ import { useEffect, useState } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { ArrowLeft } from "lucide-react";
 import { useTranslation } from "react-i18next";
-import {
-  GamesSignInGate,
-  GamesSignInInvitation,
-} from "@/components/games/GamesSignInGate";
 import { GuessWordList } from "@/components/games/GuessWordList";
 import { Skeleton } from "@/components/ui/skeleton";
 import { gameBySlug } from "@/lib/games";
-import {
-  getGuessWords,
-  type ApiError,
-  type GuessWordListItem,
-} from "@/lib/guessWord";
+import { getGuessWords, type GuessWordListItem } from "@/lib/guessWord";
 import { seo } from "@/lib/seo";
 
 export const Route = createFileRoute("/juegos_/adivina-la-palabra")({
@@ -52,9 +44,7 @@ function GuessWordListPage() {
           </p>
         </div>
       </header>
-      <GamesSignInGate>
-        <WordsSection />
-      </GamesSignInGate>
+      <WordsSection />
     </div>
   );
 }
@@ -62,17 +52,14 @@ function GuessWordListPage() {
 function WordsSection() {
   const { t } = useTranslation();
   const [words, setWords] = useState<GuessWordListItem[] | null>(null);
-  const [error, setError] = useState<"signedOut" | "load" | null>(null);
+  const [error, setError] = useState<"load" | null>(null);
 
   useEffect(() => {
     getGuessWords()
       .then(setWords)
-      .catch((e: ApiError) =>
-        setError(e?.status === 401 ? "signedOut" : "load"),
-      );
+      .catch(() => setError("load"));
   }, []);
 
-  if (error === "signedOut") return <GamesSignInInvitation />;
   if (error === "load")
     return (
       <p className="text-center text-destructive">

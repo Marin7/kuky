@@ -5,8 +5,8 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useGuessWordRound } from "@/lib/useGuessWordRound";
+import { useRecordGameCompletion } from "@/lib/useGuestGameProgress";
 import { ClueCard } from "./ClueCard";
-import { GamesSignInInvitation } from "./GamesSignInGate";
 import { LetterKeyboard } from "./LetterKeyboard";
 import { LivesHearts } from "./LivesHearts";
 import { RoundResult, type NextAction } from "./RoundResult";
@@ -31,8 +31,9 @@ export function GuessWordBoard({ wordId, nextAction }: Props) {
     solve,
     restart,
   } = useGuessWordRound(wordId);
+  // Guessing the word completes it; a lost round does not.
+  useRecordGameCompletion(wordId, round?.status === "WON");
 
-  if (error === "signedOut") return <GamesSignInInvitation />;
   if (error === "gone") {
     return (
       <Card>

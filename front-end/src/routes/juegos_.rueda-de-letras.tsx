@@ -2,18 +2,10 @@ import { useEffect, useState } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { ArrowLeft } from "lucide-react";
 import { useTranslation } from "react-i18next";
-import {
-  GamesSignInGate,
-  GamesSignInInvitation,
-} from "@/components/games/GamesSignInGate";
 import { LetterWheelList } from "@/components/games/LetterWheelList";
 import { Skeleton } from "@/components/ui/skeleton";
 import { gameBySlug } from "@/lib/games";
-import {
-  getLetterWheels,
-  type ApiError,
-  type LetterWheelListItem,
-} from "@/lib/letterWheel";
+import { getLetterWheels, type LetterWheelListItem } from "@/lib/letterWheel";
 import { seo } from "@/lib/seo";
 
 export const Route = createFileRoute("/juegos_/rueda-de-letras")({
@@ -52,9 +44,7 @@ function LetterWheelListPage() {
           </p>
         </div>
       </header>
-      <GamesSignInGate>
-        <WheelsSection />
-      </GamesSignInGate>
+      <WheelsSection />
     </div>
   );
 }
@@ -62,17 +52,14 @@ function LetterWheelListPage() {
 function WheelsSection() {
   const { t } = useTranslation();
   const [wheels, setWheels] = useState<LetterWheelListItem[] | null>(null);
-  const [error, setError] = useState<"signedOut" | "load" | null>(null);
+  const [error, setError] = useState<"load" | null>(null);
 
   useEffect(() => {
     getLetterWheels()
       .then(setWheels)
-      .catch((e: ApiError) =>
-        setError(e?.status === 401 ? "signedOut" : "load"),
-      );
+      .catch(() => setError("load"));
   }, []);
 
-  if (error === "signedOut") return <GamesSignInInvitation />;
   if (error === "load")
     return (
       <p className="text-center text-destructive">

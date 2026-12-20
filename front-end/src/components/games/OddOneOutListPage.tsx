@@ -2,18 +2,10 @@ import { useEffect, useState } from "react";
 import { Link } from "@tanstack/react-router";
 import { ArrowLeft } from "lucide-react";
 import { useTranslation } from "react-i18next";
-import {
-  GamesSignInGate,
-  GamesSignInInvitation,
-} from "@/components/games/GamesSignInGate";
 import { OddOneOutList } from "@/components/games/OddOneOutList";
 import { Skeleton } from "@/components/ui/skeleton";
 import { gameBySlug } from "@/lib/games";
-import {
-  getOddOneOutSets,
-  type ApiError,
-  type OddOneOutListItem,
-} from "@/lib/oddOneOut";
+import { getOddOneOutSets, type OddOneOutListItem } from "@/lib/oddOneOut";
 
 /** The list page of "El intruso" (spec 095). */
 export function OddOneOutListPage() {
@@ -39,9 +31,7 @@ export function OddOneOutListPage() {
           </p>
         </div>
       </header>
-      <GamesSignInGate>
-        <SetsSection />
-      </GamesSignInGate>
+      <SetsSection />
     </div>
   );
 }
@@ -49,17 +39,14 @@ export function OddOneOutListPage() {
 function SetsSection() {
   const { t } = useTranslation();
   const [sets, setSets] = useState<OddOneOutListItem[] | null>(null);
-  const [error, setError] = useState<"signedOut" | "load" | null>(null);
+  const [error, setError] = useState<"load" | null>(null);
 
   useEffect(() => {
     getOddOneOutSets()
       .then(setSets)
-      .catch((e: ApiError) =>
-        setError(e?.status === 401 ? "signedOut" : "load"),
-      );
+      .catch(() => setError("load"));
   }, []);
 
-  if (error === "signedOut") return <GamesSignInInvitation />;
   if (error === "load")
     return (
       <p className="text-center text-destructive">

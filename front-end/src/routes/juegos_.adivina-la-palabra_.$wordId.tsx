@@ -2,7 +2,6 @@ import { useEffect, useMemo, useState } from "react";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { ArrowLeft } from "lucide-react";
 import { useTranslation } from "react-i18next";
-import { GamesSignInGate } from "@/components/games/GamesSignInGate";
 import { GuessWordBoard } from "@/components/games/GuessWordBoard";
 import type { NextAction } from "@/components/games/RoundResult";
 import { getGuessWords, type GuessWordListItem } from "@/lib/guessWord";
@@ -34,9 +33,7 @@ function GuessWordPlayPage() {
         <ArrowLeft aria-hidden className="h-4 w-4" />
         {t("games.guessWord.backToList")}
       </Link>
-      <GamesSignInGate>
-        <PlayWithNext wordId={wordId} />
-      </GamesSignInGate>
+      <PlayWithNext wordId={wordId} />
     </div>
   );
 }

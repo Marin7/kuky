@@ -19,7 +19,7 @@ import java.util.List;
 
 /**
  * The two-box sorting game for players (specs 093, 094): {@code kind} is {@code gender}
- * ("¿El o la?") or {@code ser-estar} ("¿Ser o estar?"). Any signed-in account (see SecurityConfig).
+ * ("¿El o la?") or {@code ser-estar} ("¿Ser o estar?"). Open to everyone, signed out too (see SecurityConfig).
  */
 @RestController
 @RequestMapping("/api/v1/games/choice-sort/{kind}")

@@ -104,12 +104,14 @@ class OddOneOutIntegrationTest extends AbstractIntegrationTest {
     }
 
     @Test
-    void player_endpoints_requireSignIn() throws Exception {
+    void player_endpoints_areOpenToSignedOutVisitors() throws Exception {
         String id = create("Casa");
-        mvc.perform(get(SETS)).andExpect(status().isUnauthorized());
-        mvc.perform(get(SETS + "/" + id)).andExpect(status().isUnauthorized());
+        mvc.perform(get(SETS)).andExpect(status().isOk()).andExpect(jsonPath("$.length()").value(1));
+        String start = mvc.perform(get(SETS + "/" + id)).andExpect(status().isOk())
+                .andReturn().getResponse().getContentAsString();
         mvc.perform(post(SETS + "/" + id + "/pick").contentType(MediaType.APPLICATION_JSON)
-                .content(pickBody("x", "y", "z"))).andExpect(status().isUnauthorized());
+                .content(pickBody(JsonPath.read(start, "$.version"), JsonPath.read(start, "$.groups[0].id"),
+                        JsonPath.read(start, "$.groups[0].items[0].id")))).andExpect(status().isOk());
     }
 
     @Test

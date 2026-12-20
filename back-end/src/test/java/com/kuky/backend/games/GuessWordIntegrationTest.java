@@ -97,12 +97,12 @@ class GuessWordIntegrationTest extends AbstractIntegrationTest {
     // ---- US1: play --------------------------------------------------------------------------
 
     @Test
-    void player_endpoints_requireSignIn() throws Exception {
+    void player_endpoints_areOpenToSignedOutVisitors() throws Exception {
         String id = insert("MARIPOSA", "Insecto", 0);
-        mvc.perform(get(WORDS)).andExpect(status().isUnauthorized());
-        mvc.perform(get(WORDS + "/" + id)).andExpect(status().isUnauthorized());
+        mvc.perform(get(WORDS)).andExpect(status().isOk()).andExpect(jsonPath("$.length()").value(1));
+        mvc.perform(get(WORDS + "/" + id)).andExpect(status().isOk());
         mvc.perform(post(WORDS + "/" + id + "/play").contentType(MediaType.APPLICATION_JSON)
-                .content(playBody("x", ""))).andExpect(status().isUnauthorized());
+                .content(playBody(version(id), ""))).andExpect(status().isOk());
     }
 
     @Test

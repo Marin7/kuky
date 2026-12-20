@@ -15,7 +15,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 import java.util.List;
 
-/** "Adivina la palabra" for players: any signed-in account (see SecurityConfig). */
+/** "Adivina la palabra" for players: open to everyone, signed out too (see SecurityConfig). */
 @RestController
 @RequestMapping("/api/v1/games/guess-word")
 public class GuessWordController {
