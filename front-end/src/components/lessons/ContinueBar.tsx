@@ -11,7 +11,7 @@ import { usePageCheck } from "./PageCheckContext";
  * the page with a message (expired session vs. anything else) and can be retried.
  *
  * Inside a PageCheckProvider the same button first reads **Comprobar** while an activity with a
- * check step (fill-in, multi-blank, matching, drag-and-drop) is not completed: greyed out until
+ * check step (fill-in, multi-blank, drag-and-drop) is not completed: greyed out until
  * every answer is given, then it checks them all. Once they are right (or revealed) it turns into
  * Continuar, the results staying visible in the activities above.
  */

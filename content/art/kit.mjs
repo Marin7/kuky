@@ -1,7 +1,10 @@
 // Picture kit for lesson illustrations: 480x360 scenes in one flat style. Pure functions returning SVG strings.
 // paula(cx, hy, s, {arm, sleep}) · martin(cx, hy, s, {arm, sleep})  head centre at (cx, hy); s ≈ 0.9 for two people in a scene,
 //   0.72 small, 0.56 in bed; arm: "wave" | "waveLeft" | "cup" | null
+//   mood (also an option): "happy" | "sad" | "tired" | "angry" | "nervous" | "sick"; without it, the usual smile
 // chica(x, baseY, s)  the grey cat, sitting on baseY; s ≈ 0.35
+// person(cx, hy, s, {hair, style, shirt, skin, glasses, moustache, beard, old})  anyone else (relatives, passers-by), same proportions as Paula;
+//   style: "short" | "bald" | "curly" (men or women) | "bun" | "bob" | "long" | "ponytail"
 // bubble(x, y, w, text, size, "left"|"right", {x, y})  speech bubble; the last argument is the point its tail aims at
 // Props: sunRays, stars, face (with smile/flat/sad), pin, house, student (seen from behind), tiles
 // Backdrops (draw first): kitchen(), classroom()
@@ -36,7 +39,36 @@ const openEyes = (dx, iris = "#3b2418") => `
 const closedEyes = (dx, color) => `
   <path d="M${-dx - 7} -10 Q${-dx} -4 ${-dx + 7} -10 M${dx - 7} -10 Q${dx} -4 ${dx + 7} -10" stroke="${color}" stroke-width="3" fill="none" stroke-linecap="round"/>`;
 
-export function paula(cx, hy, s = 1, { arm: a = null, sleep = false } = {}) {
+// Brows, eyes, mouth and small signs (tear, sweat, thermometer) of a mood; ey/my = height of the eyes and the mouth.
+function moodFace(mood, ey, my, brow) {
+  const line = (d, w = 4, c = brow) => `<path d="${d}" stroke="${c}" stroke-width="${w}" fill="none" stroke-linecap="round" stroke-linejoin="round"/>`;
+  const both = (d) => `${line(d)}<g transform="scale(-1 1)">${line(d)}</g>`; // d is drawn on the right side and mirrored
+  const eyes = `<g transform="translate(0 ${ey + 10})">${openEyes(18)}</g>`;
+  const lip = "#a8323a", by = ey - 16;
+  const drop = (x, y, k = 1) => `<path d="M${x} ${y} q${-7 * k} ${11 * k} 0 ${15 * k} q${7 * k} ${-4 * k} 0 ${-15 * k} Z" fill="#5aaee8" stroke="#3a8cc8" stroke-width="1"/>`;
+  switch (mood) {
+    case "happy": return both(`M9 ${by - 2} Q19 ${by - 9} 28 ${by - 1}`) + both(`M11 ${ey + 2} Q18 ${ey - 8} 25 ${ey + 2}`)
+      + `<path d="M-21 ${my - 9} Q0 ${my - 5} 21 ${my - 9} Q18 ${my + 15} 0 ${my + 16} Q-18 ${my + 15} -21 ${my - 9} Z" fill="#8e2430"/><path d="M-17 ${my - 6} Q0 ${my - 3} 17 ${my - 6} L15 ${my} Q0 ${my + 3} -15 ${my} Z" fill="#fff"/>`;
+    case "sad": return both(`M8 ${by - 5} Q18 ${by - 3} 28 ${by + 5}`) + eyes + line(`M-14 ${my + 8} Q0 ${my - 6} 14 ${my + 8}`, 4.5, lip) + drop(27, ey + 9, 1.2);
+    case "tired": return both(`M9 ${by} Q19 ${by - 2} 28 ${by + 4}`) + eyes
+      + [-18, 18].map((x) => `<path d="M${x - 9} ${ey - 8} h18 v8 h-18 Z" fill="#dba27d"/>`).join("") + both(`M9 ${ey} H27`)
+      + both(`M12 ${ey + 11} Q18 ${ey + 15} 25 ${ey + 10}`).replaceAll(`stroke="${brow}" stroke-width="4"`, 'stroke="#a8745c" stroke-width="2.5"')
+      + `<ellipse cx="0" cy="${my + 3}" rx="9" ry="11" fill="#8e2430"/>`;
+    case "angry": return both(`M7 ${by + 7} L28 ${by - 3}`) .replaceAll('stroke-width="4"', 'stroke-width="6"') + eyes
+      + `<g fill="#e2483a" opacity=".35"><circle cx="-31" cy="${ey + 22}" r="11"/><circle cx="31" cy="${ey + 22}" r="11"/></g>` + line(`M-15 ${my + 7} Q0 ${my - 7} 15 ${my + 7}`, 5, lip);
+    case "nervous": return both(`M8 ${by - 8} Q18 ${by - 8} 28 ${by - 1}`)
+      + [-18, 18].map((x) => `<circle cx="${x}" cy="${ey}" r="9" fill="#fff" stroke="${brow}" stroke-width="1.5"/><circle cx="${x}" cy="${ey}" r="3.6" fill="#3b2418"/>`).join("")
+      + line(`M-18 ${my + 2} q4.5 -7 9 0 t9 0 t9 0 t9 0`, 4, lip) + drop(-35, ey - 26, 1.2) + drop(36, ey - 20, 1.2);
+    case "sick": return both(`M8 ${by - 3} Q18 ${by - 2} 28 ${by + 5}`) + eyes
+      + [-18, 18].map((x) => `<path d="M${x - 9} ${ey - 8} h18 v7 h-18 Z" fill="#dba27d"/>`).join("") + both(`M9 ${ey - 1} H27`)
+      + `<g fill="#e2483a" opacity=".4"><circle cx="-30" cy="${ey + 22}" r="11"/><circle cx="30" cy="${ey + 22}" r="11"/></g><ellipse cx="0" cy="${ey + 20}" rx="8" ry="6" fill="#e2483a" opacity=".7"/>`
+      + line(`M-13 ${my + 5} Q0 ${my - 3} 12 ${my + 5}`, 4.5, lip)
+      + `<g transform="translate(6 ${my + 2}) rotate(-24)"><rect x="0" y="-4" width="48" height="8" rx="4" fill="#fff" stroke="#8a98a6" stroke-width="1.5"/><path d="M8 0 H34" stroke="#d8402b" stroke-width="3"/><circle cx="46" cy="0" r="6" fill="#d8402b"/></g>`;
+    default: throw new Error(`unknown mood ${mood}`);
+  }
+}
+
+export function paula(cx, hy, s = 1, { arm: a = null, sleep = false, mood = null } = {}) {
   return `<g transform="translate(${cx} ${hy}) scale(${s})">
     <path d="M-58 -10 C-66 -62 -36 -86 0 -86 C36 -86 66 -62 58 -10 C64 30 72 70 70 104 C74 120 60 132 48 124 L-48 124 C-60 132 -74 120 -70 104 C-72 70 -64 30 -58 -10 Z" fill="${P_HAIR}"/>
     <path d="M-70 100 C-76 116 -66 128 -54 126 C-60 118 -60 110 -56 102 Z M70 100 C76 116 66 128 54 126 C60 118 60 110 56 102 Z" fill="${P_HAIR2}"/>
@@ -56,11 +88,11 @@ export function paula(cx, hy, s = 1, { arm: a = null, sleep = false } = {}) {
     <path d="M0 -76 C14 -70 26 -58 34 -40 C30 -60 18 -72 0 -76 Z" fill="${P_HAIR}"/>
     <circle cx="-46" cy="18" r="9" fill="#b5523b"/><circle cx="-46" cy="18" r="3" fill="#f3c98b"/>
     <circle cx="46" cy="18" r="9" fill="#b5523b"/><circle cx="46" cy="18" r="3" fill="#f3c98b"/>
-    <path d="M-28 -24 Q-19 -30 -9 -25 M9 -25 Q19 -30 28 -24" stroke="${P_HAIR}" stroke-width="3.5" fill="none" stroke-linecap="round"/>
-    ${sleep ? closedEyes(18, P_HAIR) : openEyes(18)}
+    ${mood ? "" : `<path d="M-28 -24 Q-19 -30 -9 -25 M9 -25 Q19 -30 28 -24" stroke="${P_HAIR}" stroke-width="3.5" fill="none" stroke-linecap="round"/>`}
+    ${mood ? "" : sleep ? closedEyes(18, P_HAIR) : openEyes(18)}
     <path d="M0 -4 Q-3 8 -6 12 Q-1 15 5 12" stroke="#cf8d6a" stroke-width="2.5" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
     <ellipse cx="-30" cy="12" rx="9" ry="6" fill="#e8907a" opacity=".45"/><ellipse cx="30" cy="12" rx="9" ry="6" fill="#e8907a" opacity=".45"/>
-    ${sleep
+    ${mood ? moodFace(mood, -10, 31, P_HAIR) : sleep
       ? `<path d="M-8 28 Q0 33 8 28" stroke="#c62f3a" stroke-width="3.5" fill="none" stroke-linecap="round"/>`
       : `<path d="M-18 22 Q0 20 18 22 Q15 42 0 43 Q-15 42 -18 22 Z" fill="#c62f3a"/>
          <path d="M-13 24.5 Q0 23 13 24.5 Q12 32 0 33 Q-12 32 -13 24.5 Z" fill="#fff"/>`}
@@ -68,7 +100,7 @@ export function paula(cx, hy, s = 1, { arm: a = null, sleep = false } = {}) {
 }
 
 // Martin from his avatar (400-unit circle, head centre ~ (200,170)), rescaled to Paula's head size.
-export function martin(cx, hy, s = 1, { arm: a = null, sleep = false } = {}) {
+export function martin(cx, hy, s = 1, { arm: a = null, sleep = false, mood = null } = {}) {
   const k = 0.733;
   const face = `<g transform="scale(${k}) translate(-200 -170)">
     <path d="M176 236 L224 236 L226 296 L174 296 Z" fill="${M_SKIN_D}"/>
@@ -84,17 +116,53 @@ export function martin(cx, hy, s = 1, { arm: a = null, sleep = false } = {}) {
     <path d="M146 196 C150 236 176 254 200 254 C224 254 250 236 254 196 C246 214 232 226 200 228 C168 226 154 214 146 196 Z" fill="${M_HAIR}" opacity=".28"/>
     <path d="M136 150 C130 100 160 70 202 70 C246 70 272 98 264 150 C258 128 250 116 236 110 C214 122 178 124 156 112 C146 122 140 134 136 150 Z" fill="${M_HAIR}"/>
     <path d="M156 112 C176 96 214 92 236 110 C220 102 186 100 156 112 Z" fill="#4c382b"/>
-    <path d="M160 146 Q174 139 190 144 M210 144 Q226 139 240 146" stroke="${M_HAIR}" stroke-width="5" fill="none" stroke-linecap="round"/>
-    ${sleep
+    ${mood ? "" : `<path d="M160 146 Q174 139 190 144 M210 144 Q226 139 240 146" stroke="${M_HAIR}" stroke-width="5" fill="none" stroke-linecap="round"/>`}
+    ${mood ? "" : sleep
       ? `<path d="M164 168 Q174 176 184 168 M216 168 Q226 176 236 168" stroke="${M_HAIR}" stroke-width="4" fill="none" stroke-linecap="round"/>`
       : `<ellipse cx="174" cy="167" rx="6" ry="6.5" fill="#3b2418"/><ellipse cx="226" cy="167" rx="6" ry="6.5" fill="#3b2418"/>
          <circle cx="176" cy="165" r="2" fill="#fff"/><circle cx="228" cy="165" r="2" fill="#fff"/>`}
     <path d="M200 176 Q196 194 192 198 Q198 202 206 198" stroke="#c98a66" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
-    ${sleep
+    ${mood ? "" : sleep
       ? `<path d="M190 218 Q200 224 210 218" stroke="#9a4a3a" stroke-width="4" fill="none" stroke-linecap="round"/>`
       : `<path d="M176 212 Q200 234 224 212 Q200 224 176 212 Z" fill="#fff" stroke="#9a4a3a" stroke-width="4" stroke-linejoin="round"/>`}
-  </g>`;
+  </g>${mood ? moodFace(mood, -2, 34, M_HAIR) : ""}`;
   return `<g transform="translate(${cx} ${hy}) scale(${s})">${face}${arm(a, HOODIE, M_SKIN)}${head}</g>`;
+}
+
+/** A generic person in Paula's proportions; the options are in the header comment. */
+export function person(cx, hy, s = 1, { hair = "#4a3324", style = "short", shirt = "#c0533b", skin = SKIN, glasses = false, moustache = false, beard = false, old = false } = {}) {
+  const woman = ["bun", "bob", "long", "ponytail"].includes(style);
+  const curls = (pts) => pts.map(([x, y, r]) => `<circle cx="${x}" cy="${y}" r="${r}" fill="${hair}"/>`).join("");
+  const back = {
+    bun: `<circle cx="0" cy="-88" r="24" fill="${hair}"/><path d="M-52 4 C-60 -56 -34 -80 0 -80 C34 -80 60 -56 52 4 Z" fill="${hair}"/>`,
+    bob: `<path d="M-60 46 C-68 -50 -40 -84 0 -84 C40 -84 68 -50 60 46 Q30 58 0 50 Q-30 58 -60 46 Z" fill="${hair}"/>`,
+    long: `<path d="M-60 -10 C-64 -62 -36 -84 0 -84 C36 -84 64 -62 60 -10 L70 112 Q0 130 -70 112 Z" fill="${hair}"/>`,
+    ponytail: `<path d="M34 -62 C92 -70 88 20 72 76 C62 40 62 0 36 -28 Z" fill="${hair}"/><path d="M-50 4 C-60 -56 -34 -80 0 -80 C34 -80 60 -56 50 4 Z" fill="${hair}"/>`,
+  }[style] ?? "";
+  const front = {
+    short: `<path d="M-49 -14 C-56 -62 -30 -84 4 -84 C40 -84 56 -58 49 -14 C44 -32 38 -40 28 -46 C6 -36 -20 -38 -34 -46 C-42 -38 -46 -28 -49 -14 Z" fill="${hair}"/>`,
+    bald: `<path d="M-46 6 C-56 -10 -54 -34 -42 -44 C-40 -28 -42 -10 -46 6 Z M46 6 C56 -10 54 -34 42 -44 C40 -28 42 -10 46 6 Z" fill="${hair}"/>`,
+    curly: curls([[-44, -30, 14], [-38, -52, 17], [-18, -68, 19], [8, -72, 19], [30, -60, 18], [44, -38, 15], [-8, -52, 14], [16, -50, 14]]),
+  }[style] ?? `<path d="M0 -74 C-32 -74 -52 -54 -50 -6 C-42 -26 -24 -44 6 -52 C28 -46 44 -26 50 -6 C52 -54 32 -74 0 -74 Z" fill="${hair}"/>`;
+  return `<g transform="translate(${cx} ${hy}) scale(${s})">
+    ${back}
+    <path d="M-16 40 L16 40 L18 90 L-18 90 Z" fill="${skin}"/><path d="M-16 52 Q0 70 16 52 L17 66 Q0 80 -17 66 Z" fill="#000" opacity=".1"/>
+    <path d="M-100 210 C-98 130 -74 98 -32 88 L-18 82 Q0 108 18 82 L32 88 C74 98 98 130 100 210 Z" fill="${shirt}"/>
+    <path d="M-18 82 Q0 108 18 82" stroke="#000" stroke-opacity=".15" stroke-width="5" fill="none"/>
+    <ellipse cx="-45" cy="-2" rx="8" ry="12" fill="${skin}"/><ellipse cx="45" cy="-2" rx="8" ry="12" fill="${skin}"/>
+    <path d="M-44 -20 C-44 -54 -24 -66 0 -66 C24 -66 44 -54 44 -20 L44 6 C44 40 24 60 0 60 C-24 60 -44 40 -44 6 Z" fill="${skin}"/>
+    ${beard ? `<path d="M-44 4 C-44 40 -24 62 0 62 C24 62 44 40 44 4 C36 18 20 16 0 16 C-20 16 -36 18 -44 4 Z" fill="${hair}"/>` : ""}
+    ${front}
+    <path d="M-28 -25 Q-19 -31 -9 -26 M9 -26 Q19 -31 28 -25" stroke="${old ? "#a9a49e" : hair}" stroke-width="4" fill="none" stroke-linecap="round"/>
+    ${openEyes(18)}
+    ${woman ? `<path d="M-24 -13 l-5 -4 M24 -13 l5 -4" stroke="#3b2418" stroke-width="2.5" stroke-linecap="round"/>` : ""}
+    ${old ? `<path d="M-33 0 q5 5 10 4 M33 0 q-5 5 -10 4 M-14 -46 q14 -5 28 0" stroke="#000" stroke-opacity=".2" stroke-width="2.5" fill="none" stroke-linecap="round"/>` : ""}
+    ${glasses ? `<g fill="#fff" fill-opacity=".25" stroke="#4a4a52" stroke-width="3.5"><circle cx="-18" cy="-9" r="14"/><circle cx="18" cy="-9" r="14"/><path d="M-4 -10 Q0 -13 4 -10 M-32 -11 L-43 -14 M32 -11 L43 -14" fill="none"/></g>` : ""}
+    <path d="M0 -4 Q-3 8 -6 12 Q-1 15 5 12" stroke="#000" stroke-opacity=".25" stroke-width="2.5" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+    <ellipse cx="-30" cy="12" rx="9" ry="6" fill="#e8907a" opacity=".4"/><ellipse cx="30" cy="12" rx="9" ry="6" fill="#e8907a" opacity=".4"/>
+    <path d="M-17 25 Q0 ${woman ? 46 : 44} 17 25 Q0 31 -17 25 Z" fill="#fff" stroke="${woman ? "#c62f3a" : "#9a4a3a"}" stroke-width="${woman ? 4.5 : 3.5}" stroke-linejoin="round"/>
+    ${moustache ? `<path d="M0 17 C-10 10 -24 16 -28 26 C-16 26 -6 26 0 22 C6 26 16 26 28 26 C24 16 10 10 0 17 Z" fill="${hair}"/>` : ""}
+  </g>`;
 }
 
 // Chica sitting; (x, baseY) is the middle of the bottom of her body.

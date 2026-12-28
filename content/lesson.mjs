@@ -1,6 +1,6 @@
 // Lesson content tool for the LOCAL database. `node content/lesson.mjs` prints the commands.
-import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
-import { spawnSync } from "node:child_process";
+import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
+import { spawn } from "node:child_process";
 import path from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 
@@ -14,8 +14,11 @@ const HELP = `node content/lesson.mjs <command>
                         Stops if a page was edited in the panel since the last apply/pull; --force overwrites those edits
   show a1.1.2 [n]       print a lesson's pages (or page n) in the lesson format
   pull a1.1.2 [--force] write them to a file, to edit existing pages (--force replaces an existing file)
-  draw <name…>          draw scenes of content/art/scenes into content/.out/sheet.png to look at; uploads nothing
+  draw <name…>          draw scenes of content/art/scenes into one sheet in content/.out (prints its path) to look at; uploads nothing
   image <name…> [--replace]   draw scenes and put them in the picture library (--replace updates a picture everywhere it is used)
+  export a1.1.1 a1.2… [--force]
+                        write one SQL file with those lessons (a1.2 = every lesson of the unit that has pages), to load into production.
+                        Loading stops if a page was edited in production; --force overwrites those edits
   tracker               refresh content/a1/TRACKER.md and content/IMAGES.md (apply and image do it too)`;
 
 const argv = process.argv.slice(2), flags = new Set(argv.filter((a) => a.startsWith("--")));
@@ -145,20 +148,24 @@ async function draw(names) {
   if (!names.length || missing.length) fail(`${missing.length ? `no scene called ${missing.join(", ")}. ` : ""}Scenes: ${Object.keys(scenes).join(", ")}`);
   mkdirSync(OUT, { recursive: true });
   const chrome = ["C:/Program Files/Google/Chrome/Application/chrome.exe", "/usr/bin/google-chrome"].find(existsSync) ?? fail("Chrome is needed to draw pictures");
-  const shot = (html, out, w, h) => {
-    const page = path.join(OUT, "draw.html");
+  // Own page file per picture and process: several sessions may draw at the same time.
+  const shot = async (html, out, w, h) => {
+    const page = path.join(OUT, `draw-${process.pid}-${path.basename(out, ".png")}.html`);
+    rmSync(out, { force: true });
     writeFileSync(page, `<!DOCTYPE html><meta charset="utf-8"><style>html,body{margin:0;background:transparent;overflow:hidden}svg,img{display:block}</style>${html}`);
-    const r = spawnSync(chrome, ["--headless=new", "--disable-gpu", "--hide-scrollbars", "--default-background-color=00000000", `--window-size=${w},${h}`, `--screenshot=${out}`, pathToFileURL(page).href]);
-    if (r.status !== 0 || !existsSync(out)) fail(`Chrome could not draw ${out}`);
+    const status = await new Promise((done) => spawn(chrome, ["--headless=new", "--disable-gpu", "--hide-scrollbars", "--default-background-color=00000000", `--window-size=${w},${h}`, `--screenshot=${out}`, pathToFileURL(page).href], { stdio: "ignore" }).on("error", () => done(1)).on("close", done));
+    rmSync(page, { force: true });
+    if (status !== 0 || !existsSync(out)) fail(`Chrome could not draw ${out}`);
   };
-  const files = names.map((n) => {
-    const out = path.join(OUT, `${n}.png`);
-    shot(`<svg xmlns="http://www.w3.org/2000/svg" width="480" height="360" viewBox="0 0 480 360"><defs><clipPath id="r"><rect width="480" height="360" rx="28"/></clipPath></defs><g clip-path="url(#r)">${scenes[n]}</g></svg>`, out, 480, 360);
-    return out;
-  });
-  const cols = Math.min(3, names.length), lines = Math.ceil(names.length / cols);
-  shot(`<body style="display:grid;grid-template-columns:repeat(${cols},320px);gap:8px;background:#fff">${names.map((n) => `<img width="320" src="${n}.png">`).join("")}</body>`, path.join(OUT, "sheet.png"), cols * 328, lines * 248);
-  console.log(`look at ${rel(path.join(OUT, "sheet.png"))}`);
+  const files = names.map((n) => path.join(OUT, `${n}.png`)), queue = names.map((n, i) => [n, files[i]]);
+  const worker = async () => { for (let job; (job = queue.shift());) {
+    const [n, out] = job;
+    await shot(`<svg xmlns="http://www.w3.org/2000/svg" width="480" height="360" viewBox="0 0 480 360"><defs><clipPath id="r"><rect width="480" height="360" rx="28"/></clipPath></defs><g clip-path="url(#r)">${scenes[n]}</g></svg>`, out, 480, 360);
+  } };
+  await Promise.all([1, 2, 3, 4].map(worker));
+  const cols = Math.min(3, names.length), lines = Math.ceil(names.length / cols), sheet = path.join(OUT, `sheet-${names[0]}.png`);
+  await shot(`<body style="display:grid;grid-template-columns:repeat(${cols},320px);gap:8px;background:#fff">${names.map((n) => `<img width="320" src="${n}.png">`).join("")}</body>`, sheet, cols * 328, lines * 248);
+  console.log(`look at ${rel(sheet)}`);
   return files;
 }
 
@@ -177,6 +184,31 @@ async function image(names) {
   }), "COMMIT;"].join("\n"));
   console.log(`library: ${names.length - there.length} added, ${there.length} replaced`);
   await tracker();
+}
+
+async function exportLessons(codes) {
+  if (!codes.length) fail("say which lessons, for example: export a1.1.1 a1.1.2 (or a1.1 for the whole unit)");
+  const found = new Map();
+  for (const code of codes) {
+    const unit = code.match(/^(a1|a2|b1|b2)\.(\d+)$/i);
+    const some = (unit ? rows(`${LESSON} WHERE u.course_id = ${q(unit[1].toLowerCase())} AND u.display_order = ${+unit[2] - 1} ORDER BY l.display_order`) : [lessonByCode(code)])
+      .map((x) => ({ ...x, code: `${x.course}.${x.u}.${x.l}`, count: rows(`SELECT count(*) AS n FROM lesson_pages WHERE lesson_id = ${q(x.id)}`)[0].n }));
+    if (!some.some((x) => x.count)) fail(`${code} has no pages to export`);
+    for (const x of some) if (x.count) found.set(x.id, x);
+  }
+  const { exportSql } = await import("./lib/export.mjs");
+  const lessons = [...found.values()], state = readState(), history = (state.exported ??= {});
+  const { text, pages } = exportSql(lessons, history, { force: flags.has("--force") });
+  mkdirSync(OUT, { recursive: true });
+  const file = path.join(OUT, `export-${codes.map((c) => c.toLowerCase()).join("_").slice(0, 80)}.sql`);
+  writeFileSync(file, text);
+  for (const p of pages) history[p.id] = [...new Set([...(history[p.id] ?? []), p.hash])];
+  saveState(state);
+  for (const x of lessons) {
+    const own = pages.filter((p) => p.lesson_id === x.id), drafts = own.filter((p) => !p.published).length, pending = own.filter((p) => p.published && p.pending).length;
+    console.log(`${x.code} ${x.title}: ${own.length} pages${drafts ? `, ${drafts} never published (they arrive as drafts)` : ""}${pending ? `, ${pending} with unpublished changes` : ""}`);
+  }
+  console.log(`\n${rel(file)} (${(Buffer.byteLength(text) / 1048576).toFixed(1)} MB)\nBack up production, copy the file to the server and load it there:\n  docker compose exec -T postgres psql -U kuky -d kuky < ${path.basename(file)}`);
 }
 
 async function tracker() {
@@ -206,5 +238,5 @@ async function tracker() {
   console.log("updated content/a1/TRACKER.md and content/IMAGES.md");
 }
 
-const commands = { new: () => create(args[0]), check: () => compile(args[0]), apply: () => apply(args[0]), show: () => show(args[0], args[1]), pull: () => pull(args[0]), draw: () => draw(args), image: () => image(args), tracker };
+const commands = { new: () => create(args[0]), check: () => compile(args[0]), apply: () => apply(args[0]), show: () => show(args[0], args[1]), pull: () => pull(args[0]), draw: () => draw(args), image: () => image(args), export: () => exportLessons(args), tracker };
 await (commands[cmd] ?? (() => fail(HELP)))();

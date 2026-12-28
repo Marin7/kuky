@@ -1229,6 +1229,7 @@ export const enDict = {
     loadError: "Courses could not be loaded.",
     menuTitle: "Courses",
     stripLabel: "Courses",
+    comingSoon: "Coming soon",
   },
   unit: {
     back: "Back to course",
@@ -1487,7 +1488,8 @@ export const enDict = {
     deleteMatchingBody:
       "The activity will be deleted. The blocks linked to it are kept as normal blocks. This cannot be undone.",
     matchingIncorrect:
-      "{{right}} of {{total}} pairs are right. Change the wrong ones and check again.",
+      "That pair is not right, try again. {{right}} of {{total}} pairs found.",
+    matchingProgress: "{{right}} of {{total}} pairs found.",
     matchingRevealed: "These are the correct pairs.",
     matchingPairedAs: "pair {{n}}",
     matchingMarkRight: "right",

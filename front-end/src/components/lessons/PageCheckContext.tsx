@@ -11,7 +11,7 @@ import {
 
 /**
  * One page-level **Comprobar** that turns into **Continuar** (the lesson page, signed-in learners).
- * Every activity with a check step (fill-in, multi-blank, matching, drag-and-drop) registers here
+ * Every activity with a check step (fill-in, multi-blank, drag-and-drop) registers here
  * how far the learner got; the bottom bar checks all of them at once and then lets the learner
  * continue. Where no provider surrounds the activities (signed-out visitors, the teacher's preview,
  * the builder) `useMergedCheck` answers `false` and each activity keeps its own Comprobar button.

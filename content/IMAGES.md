@@ -3,31 +3,738 @@
 Use the name in `img("name", "alt")`. Written by `node content/lesson.mjs tracker`.
 
 - `20220729_120709` [unused]
+- `acuerdo-no-q` — Martin: «Me gusta el queso». Paula: «…». Paula tiene un corazón con una cruz
+- `acuerdo-no` — Paula: «Me gusta la playa». Martin: «A mí no». Martin tiene un corazón con una cruz
+- `acuerdo-si-q` — Martin: «No me gusta la playa». Paula: «…». Paula tiene un corazón
+- `acuerdo-si` — Paula: «No me gusta el queso». Martin: «A mí sí». Martin tiene un corazón
+- `acuerdo-tambien-q` — Martin: «Me gusta el café». Paula: «…». Dos corazones
+- `acuerdo-tambien` — Paula: «Me gusta el café». Martin: «A mí también». Dos corazones
+- `acuerdo-tampoco-q` — Martin: «No me gusta el helado». Paula: «…». Dos corazones con una cruz
+- `acuerdo-tampoco` — Paula: «No me gusta el helado». Martin: «A mí tampoco». Dos corazones con una cruz
 - `adios-q` — Paula y Martin se despiden con la mano; al lado, una maleta y un avión
+- `adj-bonito` — Una casa con flores y un corazón
+- `adj-feo` — Una casa rota y gris
+- `adj-grande` — Dos maletas; una flecha hacia la primera
+- `adj-nuevo` — Un coche rojo que brilla
+- `adj-pequeno` — Dos maletas; una flecha hacia la segunda
+- `adj-viejo` — Un coche marrón con humo
+- `agenda-paula` — La semana de Paula. L: un museo. M: un café. X: un libro. J: una paella. V: un avión. S: la playa. D: churros
 - `amanecer` [unused]
+- `animal-gata` — Chica, la gata
+- `animal-gato` — Un animal naranja con ojos verdes
+- `animal-perro` — Un animal marrón con un collar rojo
+- `bandera-alemania` — La bandera de Alemania
+- `bandera-argentina` — Una bandera azul claro y blanca con un sol
+- `bandera-chile` — Una bandera blanca, roja y azul con una estrella
+- `bandera-colombia` — Una bandera amarilla, azul y roja
+- `bandera-costa-rica` — Una bandera azul, blanca y roja con cinco líneas
+- `bandera-cuba` — Una bandera azul y blanca con un triángulo rojo y una estrella
+- `bandera-espana` — Una bandera roja y amarilla
+- `bandera-francia` — La bandera de Francia
+- `bandera-italia` — La bandera de Italia
+- `bandera-mexico` — Una bandera verde, blanca y roja
+- `bandera-peru` — Una bandera roja, blanca y roja
+- `bandera-portugal` — Una bandera verde y roja con un escudo
+- `bandera-rumania` — Una bandera azul, amarilla y roja
 - `bien-q` — Paula sonríe y habla; al lado, una cara contenta marcada, una cara normal y una cara triste
 - `bienvenida` [unused]
-- `chica` — Chica, una gata gris con ojos verdes
+- `calendario-los-domingos` — Un mes; cuatro días marcados, en la columna D
+- `calendario-los-lunes` — Un mes; cuatro días marcados, en la columna L
+- `calendario-los-viernes` — Un mes; cuatro días marcados, en la columna V
+- `calendario-un-jueves` — Un mes; un día marcado, en la columna J
+- `calendario-un-lunes` — Un mes; un día marcado, en la columna L
+- `calendario-un-sabado` — Un mes; un día marcado, en la columna S
+- `calle-martin` — Una calle con tres edificios y tres coches blancos
+- `cara-bien` — Una cara amarilla que sonríe
+- `cara-mal` — Una cara roja triste
+- `cara-muy-bien` — Una cara verde muy contenta
+- `cara-regular` — Una cara naranja seria
+- `cartel-habitacion` — La puerta de una habitación de hotel con el número 15
+- `cartel-kilometros` — Un cartel en la carretera: Madrid, 100 km
+- `cartel-maleta` — Una maleta en una báscula: 20 kg
+- `cartel-precio` — Una etiqueta de precio: 50 €
+- `cartel-puerta` — Un cartel del aeropuerto con un avión y el número 11
+- `cartel-taxi` — Un taxi blanco con el número 8
+- `casa-amarillo` — Una casa
+- `casa-bano` — Una ducha y un espejo
+- `casa-blanco` — Una casa
+- `casa-cocina` — Una nevera y un horno
+- `casa-dormitorio` — Una cama y un armario
+- `casa-jardin` — Un árbol y flores
+- `casa-loca` — Una casa con las cosas en habitaciones diferentes: el horno en el dormitorio, el sofá en el baño
+- `casa-plano-numeros` — Una casa con seis espacios y los números del 1 al 6
+- `casa-plano` — Una casa: arriba, el dormitorio, el baño y la terraza; abajo, el salón, la cocina y el jardín
+- `casa-rojo` — Una casa
+- `casa-salon` — Un sofá, una televisión y una lámpara
+- `casa-terraza` — Una mesa y una silla al sol
+- `casa-verde` — Una casa
+- `casas-amarillo` — Tres casas
+- `casas-blanco` — Tres casas
+- `casas-rojo` — Tres casas
+- `casas-verde` [unused]
+- `charla-cafe` — Paula y Martin en una mesa con dos cafés
+- `chica-bano` — Chica, la gata. Una ducha y un espejo
+- `chica-bufanda` — Chica con una cosa roja en el cuello
+- `chica-cocina` — Chica, una nevera y un horno
+- `chica-dormitorio` — Chica, la gata. Una cama y un armario
+- `chica-jardin` — Chica, la gata. Un árbol y flores
+- `chica-salon` — Chica, un sofá, una televisión y una lámpara
+- `chica-terraza` — Chica, la gata. Una mesa y una silla al sol, con vistas a la ciudad
+- `chica` — Una gata gris con ojos verdes
+- `cinta-maletas` — Seis maletas de colores en el aeropuerto, con los números del 1 al 6
+- `ciudad-barcelona` — Una iglesia muy alta con cinco torres
+- `ciudad-bilbao` — Un museo de metal al lado del agua
+- `ciudad-buenos-aires` — Un monumento blanco, muy alto, en el centro de la calle
+- `ciudad-cartagena` — Cuatro casas de colores con flores
+- `ciudad-granada` — Un palacio rojo y montañas con nieve
+- `ciudad-madrid` — Una puerta de piedra muy grande con cinco arcos
+- `ciudad-mexico` — Una columna alta con un ángel de oro
+- `ciudad-sevilla` — Una torre y árboles con naranjas
+- `ciudad-valencia` — Un edificio blanco, como un ojo, en el agua
+- `coche-azul` — Un coche
+- `coche-negro` — Un coche
+- `coche-rojo` — Un coche
+- `coche-verde` — Un coche
+- `coches-azul` — Tres coches
+- `coches-negro` — Tres coches
+- `coches-rojo` — Tres coches
+- `coches-verde` — Tres coches
+- `color-amarillo` — Pintura de color
+- `color-azul` — Pintura de color
+- `color-blanco` — Pintura de color
+- `color-gris` — Pintura de color
+- `color-marron` — Pintura de color
+- `color-morado` — Pintura de color
+- `color-naranja` — Pintura de color
+- `color-negro` — Pintura de color
+- `color-rojo` — Pintura de color
+- `color-rosa` — Pintura de color
+- `color-verde` — Pintura de color
+- `comida-churros` — Churros
+- `comida-helado` — Tres bolas frías de colores
+- `comida-naranjas` — Tres frutas de color naranja
+- `comida-paella` — Arroz amarillo con gambas
+- `comida-sopa` — Un plato caliente con verduras
+- `comida-tapas` — Tres platos pequeños con comida
+- `como-eres-martin-q` — Paula pregunta y Martin responde: «Soy divertido»
+- `como-eres-paula-q` — Martin pregunta y Paula responde: «Soy simpática»
+- `como-eres` — Martin pregunta: «¿Cómo eres?». Paula responde: «Soy simpática»
+- `como-estas-martin-q` — Paula pregunta y Martin responde: «Estoy enfermo»
+- `como-estas-paula-q` — Martin pregunta y Paula responde: «Estoy cansada»
+- `como-estas` — Martin pregunta: «¿Cómo estás?». Paula responde: «Estoy cansada»
+- `comparar-altura` — Martin y Paula de pie; una línea verde sobre Martin y una línea naranja sobre Paula
+- `comparar-camarero` — Martin y un camarero de pie; una línea verde sobre los dos
+- `comparar-casa-hotel` — Una casa y un hotel
+- `comparar-edad-abuelos` — El abuelo, 90 años. La abuela, 80 años
+- `comparar-edad` — Paula, 31 años. Martin, 32 años
+- `comparar-hoteles` — Hotel Luna: cinco estrellas. Hotel Mar: una estrella
+- `comparar-maletas` — Paula con una maleta roja y Martin con una maleta azul
+- `comparar-precio-igual` — Un café: 2 €. Un zumo: 2 €
+- `comparar-precio` — Un café: 2 €. Un helado: 4 €
+- `comparar-velocidad` — Un tren: 300 km/h. Una bici: 20 km/h
+- `compra-bolsa` — Una cosa roja para llevar las compras
+- `compra-carrito` — Una cosa con ruedas; dentro hay ropa
+- `compra-cola` — Cuatro personas esperan para pagar; Martin está cansado
+- `compra-efectivo` — Billetes y monedas
+- `compra-envio` — Una furgoneta amarilla con una caja
+- `compra-movil` — Un teléfono con un vestido en la pantalla
+- `compra-online` — Paula está en casa con el ordenador, por la noche. Chica está en la mesa
+- `compra-paquete` — Una caja marrón cerrada
+- `compra-pedido` — Una pantalla: vestido 40 €, gorra 15 €, furgoneta 5 €
+- `compra-probador` — Un espejo y un vestido entre dos cortinas
+- `compra-tarjeta` — Una cosa azul de plástico para pagar
+- `compra-tienda` — Martin está con mucha ropa y una bolsa roja
+- `cosa-avion` — Un avión
+- `cosa-cancion` — Notas de música
+- `cosa-casa` — Una cosa pequeña con techo rojo
+- `cosa-ciudad` — Muchos edificios, una calle y un coche
+- `cosa-dia` — Sol y cielo azul
+- `cosa-equipaje` — Tres maletas de colores
+- `cosa-estacion` — Un tren y un reloj
+- `cosa-flor` — Una planta rosa y amarilla
+- `cosa-foto` — Una imagen de montañas
+- `cosa-habitacion` — Una cama, una ventana y una lámpara
+- `cosa-hoja` — Una parte del árbol, de color naranja
+- `cosa-hotel` — Un edificio con muchas ventanas
+- `cosa-idioma` — Cuatro saludos: ¡Hola!, Hello!, Ciao! y Bună!
+- `cosa-libro` — Un objeto verde con páginas
+- `cosa-llave` — Un objeto de metal para abrir puertas
+- `cosa-maleta` — Equipaje rojo para viajar
+- `cosa-mano` — Cinco dedos
+- `cosa-mapa` — Un papel con una ruta y una marca roja
+- `cosa-muneco` — Un hombre de nieve con sombrero y bufanda
+- `cosa-museo` — Un edificio con columnas
+- `cosa-playa` — Mar, arena y sol
+- `cosa-problema` — Un coche con una rueda rota
+- `cosa-queso` — Un queso amarillo
+- `cosa-telefono` — Una pantalla con iconos
+- `cosa-universidad` — Un edificio grande con columnas y un birrete
+- `cosa-viaje` — Un avión y el mundo
+- `cosas-avion` — Tres veces el mismo dibujo: un vehículo blanco y rojo en el cielo
+- `cosas-casa` — Tres veces el mismo dibujo: un edificio pequeño con techo rojo
+- `cosas-foto` — Tres veces el mismo dibujo: una imagen de montañas
+- `cosas-hotel` — Tres edificios iguales
+- `cosas-libro` — Tres veces el mismo dibujo: un objeto verde con páginas
+- `cosas-llave` — Tres veces el mismo dibujo: un objeto de metal para abrir puertas
+- `cosas-maleta` — Tres maletas
+- `cosas-mapa` — Tres veces el mismo dibujo: un papel con una ruta y una marca roja
+- `cosas-museo` — Tres veces el mismo dibujo: un edificio con columnas
+- `cuenta-aviones` — Unos aviones en el cielo
+- `cuenta-cafes` — Unas tazas de café
+- `cuenta-gatos` — Unos animales grises
+- `cuenta-hoteles` — Unos hoteles
+- `cuenta-libros` — Unos libros verdes
+- `cuenta-taxis` — Unos taxis blancos
+- `demostrativo-aquel-hotel-q` — Paula habla con Martin; el hotel está lejos de los dos
+- `demostrativo-aquel` — Paula dice: «Aquel libro». El libro está lejos de los dos
+- `demostrativo-aquellas-casas-q` — Martin habla con Paula; las tres casas están lejos de los dos
+- `demostrativo-esa-maleta-q` — Martin habla con Paula; la maleta está al lado de Paula
+- `demostrativo-ese` — Paula dice: «Ese libro». El libro está al lado de Martin
+- `demostrativo-esos-libros-q` — Paula habla con Martin; los tres libros están al lado de Martin
+- `demostrativo-estas-llaves-q` — Martin habla con Paula; las tres llaves están al lado de Martin
+- `demostrativo-este-telefono-q` — Paula habla con Martin; el teléfono está al lado de Paula
+- `demostrativo-este` — Paula dice: «Este libro». El libro está al lado de Paula
+- `demostrativo-lugares` — Paula habla con Martin. Aquí: un libro al lado de Paula. Ahí: un libro al lado de Martin. Allí: un libro lejos de los dos
+- `demostrativo-quien` — Paula y Martin. Al lado de Paula, un mapa. Al lado de Martin, tres libros. Lejos, un hotel
+- `dia-domingo` — Una semana; el día marcado tiene la letra D
+- `dia-espana` — Bandera roja y amarilla. Café: 8:00. Sopa: 14:30. Plato: 21:30. Cama: 24:00
+- `dia-jueves` — Una semana; el día marcado tiene la letra J
+- `dia-lunes` — Una semana; el día marcado tiene la letra L
+- `dia-martes` — Una semana; el día marcado tiene la letra M
+- `dia-miercoles` — Una semana; el día marcado tiene la letra X
+- `dia-rumania` — Bandera azul, amarilla y roja. Café: 7:30. Sopa: 13:00. Plato: 19:00. Cama: 23:00
+- `dia-sabado` — Una semana; el día marcado tiene la letra S
+- `dia-viernes` — Una semana; el día marcado tiene la letra V
+- `dialogo-ayuda` — La dependienta habla con Paula: ¿Qué desea?
+- `dialogo-bonita-q` — Paula mira la chaqueta, contenta, y habla
+- `dialogo-bonita` [unused]
+- `dialogo-busco` — Paula habla: Busco una chaqueta.
+- `dialogo-llevo` — Paula paga con tarjeta: Me la llevo.
+- `dialogo-lo-siento` — La dependienta habla: Lo siento, no hay.
+- `dialogo-mirando` — Martin habla: Solo estoy mirando.
+- `dialogo-perdon-q` — Martin, nervioso, choca con una mujer y habla
+- `dialogo-perdon` — Martin, nervioso, choca con una mujer: ¡Perdón!
+- `dialogo-tallas` — Tres camisetas: S, M y L
+- `digital-10-40` — Un reloj digital: 10:40
+- `digital-12-55` — Un reloj digital: 12:55
+- `digital-2-30` — Un reloj digital: 2:30
+- `digital-4-20` — Un reloj digital: 4:20
+- `digital-7-15` — Un reloj digital: 7:15
+- `digital-8-05` — Un reloj digital: 8:05
+- `estacion-invierno` — Un árbol sin hojas, nieve y un muñeco de nieve
+- `estacion-otono` — Un árbol naranja y hojas en el aire
+- `estacion-primavera` — Un árbol rosa, flores y sol
+- `estacion-verano` — Un árbol verde con fruta y mucho sol
+- `estaciones-ano` — Las cuatro estaciones con sus meses
+- `estar-cansada` — Paula abre la boca y cierra los ojos; al lado, la luna
+- `estar-cansado` — Martin abre la boca y cierra los ojos; al lado, la luna
+- `estar-contenta` — Paula se ríe; al lado, el sol y dos corazones
+- `estar-contento` — Martin se ríe; al lado, el sol y dos corazones
+- `estar-en-barcelona` — Martin con una maleta en la playa, al lado de un cartel: Barcelona
+- `estar-en-madrid` — Paula con una maleta al lado de un cartel: Madrid
+- `estar-enfadada` — Paula está roja; al lado, dos rayos
+- `estar-enfadado` — Martin está rojo; al lado, dos rayos
+- `estar-enferma` — Paula tiene un termómetro en la boca; al lado, un jarabe
+- `estar-enfermo` — Martin tiene un termómetro en la boca
+- `estar-nerviosa` — Paula abre mucho los ojos y suda
+- `estar-nervioso` — Martin abre mucho los ojos y suda
+- `estar-triste-martin` — Martin llora; al lado, la lluvia
+- `estar-triste-paula` — Paula llora; al lado, la lluvia
+- `familia-abuela-q` — Árbol de la familia de Paula. Persona marcada: arriba, la mujer mayor
+- `familia-abuela` — Una mujer mayor con el pelo gris
+- `familia-abuelo-q` — Árbol de la familia de Paula. Persona marcada: arriba, el hombre mayor
+- `familia-abuelo` — Un hombre mayor con gafas y bigote gris
+- `familia-arbol` — El árbol de la familia de Paula: abuelo y abuela; padre, madre, tío y tía; hermano, Paula, hermana, primo y prima
+- `familia-hermana-q` — Árbol de la familia de Paula. Persona marcada: abajo, la chica al lado de Paula
+- `familia-hermana` — Una chica con coleta y camiseta amarilla
+- `familia-hermano-q` — Árbol de la familia de Paula. Persona marcada: abajo, el chico al lado de Paula
+- `familia-hermano` — Un chico con el pelo negro y camiseta verde
+- `familia-madre-q` — Árbol de la familia de Paula. Persona marcada: en el centro, la mujer unida a Paula
+- `familia-madre` — Una persona con el pelo castaño y camiseta roja
+- `familia-padre-q` — Árbol de la familia de Paula. Persona marcada: en el centro, el hombre unido a Paula
+- `familia-padre` — Un hombre con bigote y camiseta azul
+- `familia-prima-q` — Árbol de la familia de Paula. Persona marcada: abajo a la derecha, la chica
+- `familia-prima` — Una chica rubia con el pelo largo
+- `familia-primo-q` — Árbol de la familia de Paula. Persona marcada: abajo a la derecha, el chico
+- `familia-primo` — Un chico rubio con el pelo rizado
+- `familia-tia-q` — Árbol de la familia de Paula. Persona marcada: en el centro a la derecha, la mujer
+- `familia-tia` — Una mujer rubia con gafas
+- `familia-tio-q` — Árbol de la familia de Paula. Persona marcada: en el centro a la derecha, el hombre
+- `familia-tio` — Un hombre con barba y camiseta naranja
+- `fecha-arbol` — Calendario: DIC, 25, un árbol de Navidad
+- `fecha-bandera` — Calendario: OCT, 12, la bandera de España
+- `fecha-corazon` — Calendario: FEB, 14, un corazón
+- `fecha-flores` — Calendario: MAY, 1, tres flores
+- `fecha-hoy` — Un calendario: lunes, 12 de octubre
+- `fecha-playa` — Calendario: JUL, 20, la playa
+- `fecha-reyes` — Calendario: ENE, 6, una corona
+- `fecha-tarta` — Calendario: JUL, 12, una tarta de cumpleaños
 - `fernando` [unused]
+- `ficha-chica` — Ficha de Chica: 6 años, gata, Bucarest
+- `ficha-martin` — Ficha de Martin: 32 años, informático, Rumanía, Bucarest
+- `ficha-paula` — Ficha de Paula: 31 años, profesora, Rumanía, Bucarest
+- `frecuencia-a-menudo` — Diez círculos: seis verdes
+- `frecuencia-a-veces` — Diez círculos: cuatro verdes
+- `frecuencia-casi-nunca` — Diez círculos: uno verde
+- `frecuencia-normalmente` — Diez círculos: ocho verdes
+- `frecuencia-nunca` — Diez círculos: cero verdes
+- `frecuencia-siempre` — Diez círculos: diez verdes
+- `gente-camarera` — Una mujer con un café y un zumo
+- `gente-camarero` — Un hombre con un café y un zumo
+- `gente-espanoles` — Tres personas y una bandera roja y amarilla
+- `gente-hombre` — Una persona con el pelo corto y camiseta azul
+- `gente-mujer` — Una mujer
+- `gente-profesor` — Un hombre delante de una pizarra
+- `gente-profesora` — Paula delante de una pizarra
+- `gente-rumanos` — Tres personas y una bandera azul, amarilla y roja
+- `gente-turista-el` — Un turista
+- `gente-turista-la` — Una turista
+- `gerundio-ahora` — Paula y Martin hablan por teléfono. Paula: «¿Qué estás haciendo?». Martin tiene un libro: «Estoy leyendo»
+- `gerundio-hotel` — Seis ventanas. 1: un chico en la cama. 2: una mujer con un libro. 3: un hombre con un plato. 4: un hombre con una guitarra. 5: una mujer con música. 6: una mujer con una postal
+- `giro-cruzar` — Una flecha roja de un lado de la calle al otro
+- `giro-derecha` — Calles y una flecha roja: arriba y al lado del 3 en un reloj
+- `giro-izquierda` — Calles y una flecha roja: arriba y al lado del 9 en un reloj
+- `giro-primera` — Dos calles; la flecha roja va por la calle de abajo
+- `giro-recto` — Calles y una flecha roja: arriba
+- `giro-segunda` — Dos calles; la flecha roja va por la calle de arriba
+- `gustar-le-gatos-q` — Martin habla con Chica; lejos, Paula con dos gatos y un corazón
+- `gustar-le-queso-q` — Paula habla con Chica; lejos, Martin con queso y un corazón
+- `gustar-le` — Paula habla con Chica; lejos, Martin tiene un café. Paula dice: «A Martin le gusta el café»
+- `gustar-me-churros-q` — Paula habla; a su lado, churros y un corazón
+- `gustar-me-museos-q` — Martin habla; a su lado, un museo y un corazón
+- `gustar-me` — Paula, al lado de un café, dice: «Me gusta el café»
+- `gustar-te-naranjas-q` — Paula pregunta a Martin; en el centro, naranjas
+- `gustar-te-paella-q` — Martin pregunta a Paula; en el centro, una paella
+- `gustar-te` — Paula pregunta a Martin: «¿Te gusta el café?»
+- `gusto-mucho` — Martin, muy contento, piensa en un queso; tres corazones
+- `gusto-no` — Una cara que no está contenta
+- `gusto-si` — Una cara contenta
+- `gustos-paula-martin` — Paula: playa sí, churros sí, queso no. Martin: queso sí, museos sí, playa no
 - `hasta-luego-q` — Paula sale por la puerta y se despide de Chica; en la pared, un reloj
+- `hispanidad-aviones` [unused]
+- `hispanidad-barco` — Una cosa grande de madera en el agua
+- `hispanidad-barcos` — Tres cosas grandes de madera en el agua
+- `hispanidad-calendario` — Un calendario: 12 de octubre
+- `hispanidad-colon` — Un hombre con sombrero y un mapa
+- `hispanidad-descanso` — Paula y Chica en el parque
+- `hispanidad-desfile` — Soldados en la calle y aviones en el cielo
+- `hispanidad-flores` — Una montaña blanca y rosa delante de una iglesia grande
+- `hispanidad-ruta` — Un mapa: de España a América
+- `hispano-argentina` — Un hombre y una mujer bailan
+- `hispano-chile` — Tres estatuas grandes de piedra
+- `hispano-colombia` — Una taza de café
+- `hispano-costa-rica` — Un volcán y un tucán
+- `hispano-cuba` — Un coche antiguo de color rosa y una palmera
+- `hispano-espana` — Una guitarra
+- `hispano-mapa-numeros` — Mapa de América con los números del 1 al 6
+- `hispano-mapa` — Mapa de España y América: España, México, Cuba, Costa Rica, Colombia, Perú, Chile y Argentina
+- `hispano-mexico` — Una pirámide y un cactus
+- `hispano-peru` — Montañas, casas antiguas y una llama
 - `hola-q` — Paula y Martin se saludan con la mano
+- `hora-1-00` — Un reloj. Aguja corta: en el 1. Aguja larga: en el 12
+- `hora-1-15` — Un reloj. Aguja corta: entre el 1 y el 2. Aguja larga: en el 3
+- `hora-1-20` — Un reloj. Aguja corta: entre el 1 y el 2. Aguja larga: en el 4
+- `hora-1-30` — Un reloj. Aguja corta: entre el 1 y el 2. Aguja larga: en el 6
+- `hora-1-50` — Un reloj. Aguja corta: entre el 1 y el 2. Aguja larga: en el 10
+- `hora-10-00` — Un reloj. Aguja corta: en el 10. Aguja larga: en el 12
+- `hora-10-30` — Un reloj. Aguja corta: entre el 10 y el 11. Aguja larga: en el 6
+- `hora-10-50` — Un reloj. Aguja corta: entre el 10 y el 11. Aguja larga: en el 10
+- `hora-11-10` — Un reloj. Aguja corta: entre el 11 y el 12. Aguja larga: en el 2
+- `hora-12-00` — Un reloj. Aguja corta: en el 12. Aguja larga: en el 12
+- `hora-12-30` — Un reloj. Aguja corta: entre el 12 y el 1. Aguja larga: en el 6
+- `hora-12-45` — Un reloj. Aguja corta: entre el 12 y el 1. Aguja larga: en el 9
+- `hora-2-00` — Un reloj. Aguja corta: en el 2. Aguja larga: en el 12
+- `hora-2-15` — Un reloj. Aguja corta: entre el 2 y el 3. Aguja larga: en el 3
+- `hora-3-00` — Un reloj: las tres
+- `hora-3-15` — Un reloj. Aguja corta: entre el 3 y el 4. Aguja larga: en el 3
+- `hora-3-30` — Un reloj. Aguja corta: entre el 3 y el 4. Aguja larga: en el 6
+- `hora-3-45` — Un reloj. Aguja corta: entre el 3 y el 4. Aguja larga: en el 9
+- `hora-4-00` — Un reloj. Aguja corta: en el 4. Aguja larga: en el 12
+- `hora-4-55` — Un reloj. Aguja corta: entre el 4 y el 5. Aguja larga: en el 11
+- `hora-5-00` — Un reloj. Aguja corta: en el 5. Aguja larga: en el 12
+- `hora-5-15` — Un reloj. Aguja corta: entre el 5 y el 6. Aguja larga: en el 3
+- `hora-6-00` — Un reloj. Aguja corta: en el 6. Aguja larga: en el 12
+- `hora-6-30` — Un reloj. Aguja corta: entre el 6 y el 7. Aguja larga: en el 6
+- `hora-7-45` — Un reloj. Aguja corta: entre el 7 y el 8. Aguja larga: en el 9
+- `hora-8-50` — Un reloj. Aguja corta: entre el 8 y el 9. Aguja larga: en el 10
+- `hora-9-15` — Un reloj. Aguja corta: entre el 9 y el 10. Aguja larga: en el 3
+- `hora-9-30` — Un reloj. Aguja corta: entre el 9 y el 10. Aguja larga: en el 6
+- `hora-dos-paises` — Dos relojes. Bandera roja y amarilla: 14:00. Bandera azul, amarilla y roja: 15:00
+- `horario-banco` — Un cartel con el símbolo del euro: 8:30–14:00
+- `horario-comidas` — Cuatro dibujos de Paula: 8:00, café y pan; 14:30, paella; 18:00, churros; 21:30, ensalada
+- `horario-farmacia` — Un cartel con una cruz verde: 24 horas
+- `horario-merienda` — Paula con una taza y churros; son las seis
+- `horario-museo` — Un cartel con un edificio antiguo: 10:00–19:00
+- `horario-restaurante` — Un cartel con un tenedor y un cuchillo: 13:00–16:00 y 20:00–24:00
+- `horario-tienda` — Un cartel con una camiseta: 10:00–14:00 y 17:00–20:30
+- `hotel-recepcion` — Paula y Martin, con dos maletas, hablan con una mujer en un hotel
+- `hoy-cambia` — Martin por la mañana, contento; por la tarde, nervioso; por la noche, cansado
+- `invierno-bucarest` — Paula y Martin en la calle con abrigo y nieve; −3°
+- `invierno-canarias` — Paula y Martin en la playa con sol; 21°
+- `invierno-castanas` — Frutos marrones en un papel
+- `invierno-chocolate` — Una taza con una bebida marrón y dos churros
+- `invierno-esqui` — Martin en la montaña, con nieve y sol
+- `invierno-madrid` — Paula y Martin en la calle con sol; 9°
+- `invierno-mapa` — Mapa de España en enero. Bilbao: 12°. Madrid: 9°. Sevilla: 16°. Sierra Nevada: −2°. Canarias: 21°
+- `invierno-norte` — Paula con un paraguas y montañas verdes; 12°
+- `invierno-sarmale` — Un plato de comida rumana
+- `invierno-tarde` — El sol se va. Bucarest: 16:40. Madrid: 17:50
+- `irregular-conocer` — Paula piensa en una ciudad de España con una iglesia muy alta
+- `irregular-dar` — Paula con agua; una flecha hacia Chica
+- `irregular-hacer-martin` — Martin con una maleta abierta y ropa
+- `irregular-hacer` — Paula con una maleta abierta y ropa
+- `irregular-poner` — Paula con un libro; una flecha hacia la mesa
+- `irregular-saber` — Paula delante de una pizarra: 2 + 2 = ?; una bombilla con luz
+- `irregular-salir-martin` — Martin con una maleta delante de su casa; una flecha hacia la calle
+- `irregular-salir` — Paula con una maleta delante de su casa; una flecha hacia la calle
+- `irregular-traer-martin` — Martin con churros; una flecha hacia Paula
+- `irregular-traer` — Paula con churros; una flecha hacia Martin
+- `irregular-ver-martin` — Martin con unos prismáticos en la playa
+- `irregular-ver` — Paula con unos prismáticos en la playa
+- `isimo-alto` — Un edificio entre las nubes y dos casas
+- `isimo-caro` — Un café: 90 €
+- `isimo-grande` — Martin al lado de una maleta roja
+- `isimo-pequena` — Martin con una maleta roja en la mano
+- `juntos-dientes` — Paula y Martin delante del espejo, con un cepillo en la boca
+- `juntos-peinarse` — Paula y una amiga delante del espejo, con dos peines
+- `juntos-sentarse` — Paula y Martin en un banco del jardín
+- `lleva-abrigo-bufanda` — Martin con ropa de invierno
+- `lleva-camisa-falda` — Paula con ropa azul y rosa
+- `lleva-camiseta-gorra` — Martin con ropa de verano
+- `lleva-chaqueta-pantalones` — Paula con ropa roja y azul
+- `lleva-jersey-pantalones` — Martin con ropa verde y azul
+- `lleva-vestido` — Paula con un vestido rojo
+- `lugar-banco` — Un edificio con columnas y el símbolo del euro
+- `lugar-biblioteca` — Una sala con muchos libros y una mesa
+- `lugar-calle` — Casas a los dos lados y coches en el centro
+- `lugar-escuela` — Un edificio con un reloj y dos niños
+- `lugar-farmacia` — Una tienda con una cruz verde
+- `lugar-hospital` — Un edificio blanco con una cruz roja y una ambulancia
+- `lugar-iglesia` — Un edificio con una torre y una campana
+- `lugar-mercado` — Dos mesas con fruta en la calle
+- `lugar-panaderia` — Una tienda con pan en la ventana
+- `lugar-parque` — Árboles, flores y un banco para sentarse
+- `lugar-plaza` — Un espacio abierto con casas y agua en el centro
+- `lugar-restaurante` — Un edificio con una paella en la ventana
+- `lugar-supermercado` — Una tienda muy grande con un carro de comida
+- `maleta-amarillo` — Una maleta
+- `maleta-marron` — Una maleta
+- `maleta-morado` — Una maleta
+- `maleta-negro` — Una maleta
+- `maleta-ropa` — Una maleta abierta con la ropa de Paula
+- `maletas-gris` — Tres maletas
+- `maletas-marron` [unused]
+- `maletas-morado` — Tres maletas
+- `maletas-negro` — Tres maletas
 - `manana-q` — Paula y Martin toman café por la mañana; por la ventana sale el sol
-- `9deb65bc-0750-4893-84f0-e04df32c5fe8` (manana.png) [unused]
 - `f4646bda-2237-4661-af50-7a68e8b9c9d2` (manana.png) [unused]
-- `martin` — Martin, un chico con barba que sonríe
-- `noche-q` — Paula y Martin duermen; Chica, la gata, habla; por la ventana, la luna
-- `5addac93-c069-4985-bbc1-74eb13f90497` (noche.png) [unused]
+- `9deb65bc-0750-4893-84f0-e04df32c5fe8` (manana.png) [unused]
+- `mano-bici-nueva` — Una bici roja y perfecta: 200 €
+- `mano-bici-usada` — Una bici con años y con marcas: 50 €
+- `mano-mercadillo` — Paula y Martin en la calle con cosas usadas: chaqueta 12 €, vestido 8 €, bici 45 €, bolso 10 €, zapatos 15 €
+- `mano-planeta` — La Tierra, contenta
+- `mano-reciclar` — Tres flechas verdes en círculo
+- `mano-regalar` — Una caja con un corazón; dentro hay un jersey
+- `mano-reparar` — Una camiseta con un trozo de tela azul, una aguja y un hilo
+- `mano-rota` — Una camiseta amarilla con un agujero
+- `mano-tirar` — Una camiseta va a la basura
+- `mano-vender` — Una bici con el precio, 50 €, y una mano con 50 €
+- `marca-almacenes` — Un edificio grande con ropa, zapatos, bolsos y caramelos
+- `marca-bolso` — Un bolso marrón
+- `marca-caramelo` — Dos caramelos con palo, rojo y verde
+- `marca-coche` — Un coche rojo
+- `marca-mapa-numeros` — Mapa de España con los números del 1 al 5
+- `marca-mapa` — Mapa de España con A Coruña, Madrid, Barcelona, Valencia y Mallorca
+- `marca-supermercado` — Fruta, leche, pan y un carrito
+- `marca-tienda` — Una tienda con un abrigo y un vestido
+- `martin` — Martin sonríe
+- `mes-abril` — Un calendario con el número 4 y lluvia y un paraguas
+- `mes-agosto` — Un calendario con el número 8 y un helado
+- `mes-diciembre` — Un calendario con el número 12 y un árbol de Navidad
+- `mes-enero` — Un calendario con el número 1 y nieve
+- `mes-febrero` — Un calendario con el número 2 y un corazón
+- `mes-julio` — Un calendario con el número 7 y la playa
+- `mes-junio` — Un calendario con el número 6 y el sol
+- `mes-marzo` — Un calendario con el número 3 y flores y un mărțișor
+- `mes-mayo` — Un calendario con el número 5 y tres flores
+- `mes-noviembre` — Un calendario con el número 11 y una nube y lluvia
+- `mes-octubre` — Un calendario con el número 10 y tres hojas
+- `mes-septiembre` — Un calendario con el número 9 y un libro y un lápiz
+- `mezcla-gris` — Blanco y negro
+- `mezcla-morado` — Azul y rojo
+- `mezcla-naranja` — Rojo y amarillo
+- `mezcla-rosa` — Rojo y blanco
+- `mezcla-verde` — Azul y amarillo
+- `minutos-menos-cinco` — Un reloj. Aguja larga: en el 11
+- `minutos-menos-cuarto` — Un reloj. Aguja larga: en el 9
+- `minutos-menos-diez` — Un reloj. Aguja larga: en el 10
+- `minutos-menos-veinte` — Un reloj. Aguja larga: en el 8
+- `minutos-y-cinco` — Un reloj. Aguja larga: en el 1
+- `minutos-y-cuarto` — Un reloj. Aguja larga: en el 3
+- `minutos-y-diez` — Un reloj. Aguja larga: en el 2
+- `minutos-y-veinte` — Un reloj. Aguja larga: en el 4
+- `mucha-musica` — Nueve notas
+- `mucha-paella` — Nueve platos de arroz con gambas
+- `muchas-maletas` — Nueve cosas de colores para viajar
+- `muchas-naranjas` — Muchas frutas de color naranja
+- `mucho-cafe` — Nueve tazas
+- `mucho-helado` — Nueve conos con bolas de colores
+- `mucho-queso` — Nueve trozos amarillos con agujeros
+- `muchos-gatos` — Muchos animales grises y naranjas
+- `muchos-libros` — Nueve objetos verdes con páginas
+- `mueble-armario` — Un mueble grande para la ropa
+- `mueble-cama` — Un mueble para dormir
+- `mueble-ducha` — Agua para lavarse
+- `mueble-espejo` — Un óvalo de cristal con marco amarillo
+- `mueble-horno` — Un aparato para cocinar
+- `mueble-lampara` — Un objeto con luz
+- `mueble-mesa` — Un mueble de madera con cuatro patas
+- `mueble-nevera` — Un aparato para la comida fría
+- `mueble-silla` — Un mueble de madera para una persona
+- `mueble-sofa` — Un mueble rojo y largo
+- `mueble-television` — Una pantalla grande
+- `mueble-ventana` — Un cristal con vistas al campo
+- `muebles-camas` — Unas camas
+- `muebles-espejos` — Unos espejos
+- `muebles-lamparas` — Unas lámparas
+- `muebles-mesas` — Unas mesas
+- `muebles-sillas` — Unas sillas
+- `muebles-ventanas` — Unas ventanas
+- `muertos-altar` — Una mesa de colores con dos fotos, cuatro velas, dos calaveras, pan y flores naranjas
+- `muertos-calavera` — Una cabeza blanca de azúcar con flores de colores
+- `muertos-catrina` — Una mujer esqueleto con un sombrero grande
+- `muertos-cementerio` — Un lugar con cruces, flores y luces, por la noche
+- `muertos-flor` — Una planta naranja muy grande
+- `muertos-foto` — La abuela en un marco
+- `muertos-pan` — Comida redonda con azúcar
+- `muertos-papel` — Adornos de colores con caras
+- `muertos-vela` — Una cosa blanca con fuego
+- `noche-q` — Paula y Martin duermen; por la ventana, la luna
 - `e7b6d1c1-55c8-4fcc-8a81-67a74b32f76e` (noche.png) [unused]
-- `paula` — Paula, la profesora, sonríe
+- `5addac93-c069-4985-bbc1-74eb13f90497` (noche.png) [unused]
+- `noreflexivo-lavar-coche` — Martin con un coche rojo, agua y jabón
+- `noreflexivo-mirar-mapa` — Paula con un mapa
+- `noreflexivo-peinar-gata` — Paula con un peine rojo y Chica
+- `numero-1` — El número 1
+- `numero-10` — El número 10
+- `numero-100` — El número 100
+- `numero-1000` — El número 1000
+- `numero-11` — El número 11
+- `numero-12` — El número 12
+- `numero-13` — El número 13
+- `numero-14` — El número 14
+- `numero-15` — El número 15
+- `numero-16` — El número 16
+- `numero-17` — El número 17
+- `numero-18` — El número 18
+- `numero-19` — El número 19
+- `numero-2` — El número 2
+- `numero-20` — El número 20
+- `numero-200` — El número 200
+- `numero-21` — El número 21
+- `numero-22` — El número 22
+- `numero-23` — El número 23
+- `numero-24` — El número 24
+- `numero-25` — El número 25
+- `numero-26` — El número 26
+- `numero-27` — El número 27
+- `numero-28` — El número 28
+- `numero-29` — El número 29
+- `numero-3` — El número 3
+- `numero-30` — El número 30
+- `numero-300` — El número 300
+- `numero-31` — El número 31
+- `numero-4` — El número 4
+- `numero-40` — El número 40
+- `numero-400` — El número 400
+- `numero-42` — El número 42
+- `numero-5` — El número 5
+- `numero-50` — El número 50
+- `numero-500` — El número 500
+- `numero-53` — El número 53
+- `numero-6` — El número 6
+- `numero-60` — El número 60
+- `numero-600` — El número 600
+- `numero-64` — El número 64
+- `numero-7` — El número 7
+- `numero-70` — El número 70
+- `numero-700` — El número 700
+- `numero-75` — El número 75
+- `numero-8` — El número 8
+- `numero-80` — El número 80
+- `numero-800` — El número 800
+- `numero-86` — El número 86
+- `numero-9` — El número 9
+- `numero-90` — El número 90
+- `numero-900` — El número 900
+- `numero-97` — El número 97
+- `numero-99` — El número 99
+- `ocio-amigos` — Paula, Martin y un chico en una mesa con tres zumos
+- `ocio-bici` — Martin con casco sobre dos ruedas
+- `ocio-cartas` — Dos personas en una mesa con corazones, picas y tréboles en la mano
+- `ocio-cine` — Tres personas en el cine
+- `ocio-compras` — Una mujer con dos bolsas delante de una tienda
+- `ocio-deporte` — Un hombre con dos pesas
+- `ocio-fotos` — Paula con una cámara en la montaña
+- `ocio-futbol` — Un chico con una pelota delante de una portería
+- `ocio-guitarra` — Martin con un instrumento de madera
+- `ocio-musica` — Una mujer con auriculares; al lado, notas
+- `ocio-pasear` — Paula en el parque con un perro
+- `ocio-peliculas` — Paula y Chica en el sofá, delante de una pantalla
+- `opinion-aburrido` — Paula lee y está muy cansada
+- `opinion-acuerdo` — Paula: «Es bonito». Martin: «Estoy de acuerdo»
+- `opinion-bonito` — Una casa con flores y sol
+- `opinion-creo` — Paula dice: «Creo que…»
+- `opinion-dificil` — Una pizarra con muchos números y letras
+- `opinion-facil` — Una pizarra: 2 + 2 = 4
+- `opinion-feo` — Una casa gris y rota, sin sol
+- `opinion-interesante` — Martin lee y está muy contento
+- `opinion-no-acuerdo` — Paula: «Es bonito». Martin: «No estoy de acuerdo»
+- `opinion-parece` — Martin dice: «Me parece que…»
+- `panel-trenes` — Panel de trenes: Madrid 9:15, Sevilla 13:00, Valencia 17:30, Bilbao 20:45
+- `paula` — Paula sonríe
+- `perfecto-comido` — Martin, muy contento; no hay paella en el plato
+- `perfecto-dicho` — Martin a Chica: «¡Hola, Chica!»
+- `perfecto-hoy` — Paula: «¿Qué has hecho hoy?». Martin: «He visitado el museo»
+- `perfecto-lista` — La lista de Paula. Sí: museo, paella, fotos. No: postal, compras
+- `perfecto-roto` — Chica en la mesa; en el suelo, flores, agua y cristales
+- `persona-el-q` — Paula habla con Chica. La luz está en Martin, lejos
+- `persona-el` — Paula habla con Chica. La luz está en Martin, lejos: «él»
+- `persona-ella-q` — Martin habla con Chica. La luz está en Paula, lejos
+- `persona-ella` — Martin habla de Paula: «ella»
+- `persona-ellas-q` — Martin habla con Chica. La luz está en Paula y una amiga, lejos
+- `persona-ellas` — Martin habla con Chica. La luz está en Paula y una amiga, lejos: «ellas»
+- `persona-ellos-q` — Paula habla con Chica. La luz está en Martin y una amiga, lejos
+- `persona-ellos` — Paula habla de Martin y una amiga: «ellos»
+- `persona-nosotras-q` — Paula habla. La luz está en Paula y una amiga
+- `persona-nosotras` — Paula habla. La luz está en Paula y una amiga: «nosotras»
+- `persona-nosotros-q` — Paula habla. La luz está en Paula y Martin
+- `persona-nosotros` — Paula habla de Paula y Martin: «nosotros»
+- `persona-tu-q` — Paula habla con Martin. La luz está en Martin
+- `persona-tu` — Paula habla con Martin: «tú»
+- `persona-usted-q` — Paula habla con un señor mayor. La luz está en el señor
+- `persona-usted` — Paula habla con un señor mayor. La luz está en el señor: «usted»
+- `persona-ustedes-q` — Paula habla con una señora y un señor mayores. La luz está en los dos
+- `persona-ustedes` — Paula habla con una señora y un señor mayores. La luz está en los dos: «ustedes»
+- `persona-vosotras-q` — Martin habla con Paula y una amiga. La luz está en las dos
+- `persona-vosotras` — Martin habla con Paula y una amiga. La luz está en las dos: «vosotras»
+- `persona-vosotros-q` — Paula habla con Martin y una amiga. La luz está en los dos
+- `persona-vosotros` — Paula habla con Martin y una amiga: «vosotros»
+- `persona-yo-q` — Paula habla. La luz está en Paula
+- `persona-yo` — Paula habla de Paula: «yo»
+- `plan-martin` — El fin de semana de Martin. Sábado: por la mañana, bici; por la tarde, cine. Domingo: por la mañana, amigos; por la tarde, guitarra
+- `plano-ciudad` — Un mapa. Arriba: hotel y estación. En el centro: museo, banco, café, farmacia y cine. Abajo: parque y supermercado
+- `plano-ruta-cine` — El mapa con una flecha roja hasta el cine
+- `plano-ruta-estacion` — El mapa con una flecha roja hasta la estación
+- `plano-ruta-hotel` — El mapa con una flecha roja hasta el hotel
+- `posesivo-mi-libro-q` — Martin habla; a su lado hay un libro
+- `posesivo-mi` — Paula al lado de una maleta dice: «Es mi maleta»
+- `posesivo-mis-fotos-q` — Paula habla; a su lado hay tres fotos
+- `posesivo-su-mapa-q` — Paula habla con Chica; lejos, Martin tiene un mapa
+- `posesivo-su` — Paula habla con Chica; lejos, Martin tiene una maleta. Paula dice: «Es su maleta»
+- `posesivo-sus-libros-q` — Martin habla con Chica; lejos, Paula tiene tres libros
+- `posesivo-tu-telefono-q` — Martin habla con Paula; Paula tiene un teléfono
+- `posesivo-tu` — Paula habla con Martin, que tiene una maleta, y dice: «Es tu maleta»
+- `posesivo-tus-llaves-q` — Paula habla con Martin; Martin tiene tres llaves
+- `posesivo-viaje` — Paula tiene una maleta grande y un mapa. Martin tiene una maleta pequeña y tres libros
+- `posicion-al-lado` — Una maleta y Chica, juntas
+- `posicion-debajo` — La mesa arriba y Chica abajo
+- `posicion-delante` — Primero, Chica; después, la maleta
+- `posicion-detras` — Primero, la maleta; después, Chica
+- `posicion-encima` — Chica arriba y la mesa abajo
+- `posicion-enfrente` — Un hotel, una calle y una casa
+- `posicion-entre` — Una maleta roja, Chica y una maleta azul
 - `pregunta-anos` — Una tarta de cumpleaños con las velas 3 y 1
-- `pregunta-dedicas` — Paula, la profesora, delante de una pizarra
+- `pregunta-dedicas` — Paula delante de una pizarra
 - `pregunta-dondeeres` — Un globo terráqueo con una marca roja sobre Europa y un pasaporte
 - `pregunta-llamas` — Paula saluda; al lado, una etiqueta con su nombre
 - `pregunta-quetal` — Paula dice «¡Bien, gracias!» y una cara contenta
 - `pregunta-vives` — Una calle de Bucarest con una marca roja de mapa sobre una casa
+- `presentar-tu` — Martin pregunta a Ana: «¿Cómo te llamas?»
+- `presentar-usted` — Martin pregunta a una mujer mayor: «¿Cómo se llama?»
+- `presentar` — Paula dice: «Te presento a Ana». Martin dice: «Encantado». Ana dice: «Encantada»
+- `pueblo-albarracin` — Casas rojas en la montaña
+- `pueblo-blanco` — Un pueblo con casas, puertas, flores y el mar
+- `pueblo-cadaques` — Casas blancas y barcos en el mar
+- `pueblo-consuegra` — Tres molinos blancos y un castillo
+- `pueblo-cosa-ayuntamiento` — Un edificio con un reloj y tres banderas
+- `pueblo-cosa-castillo` — Un edificio antiguo con torres y una bandera
+- `pueblo-cosa-fiesta` — Personas en la plaza, por la noche, con luces de colores
+- `pueblo-cosa-fuente` — Agua en el centro de una plaza
+- `pueblo-cosa-molino` — Un edificio blanco con cuatro brazos grandes
+- `pueblo-cosa-puente` — Una construcción sobre el agua
+- `pueblo-frigiliana` — Una calle con casas blancas, puertas azules y flores
+- `pueblo-ronda` — Un puente muy alto entre dos montañas
+- `pueblo-santillana` — Casas de piedra con flores y una iglesia
+- `puerta-azul` — Una puerta
+- `puerta-blanco` — Una puerta
+- `puerta-verde` — Una puerta
+- `puertas-azul` — Tres puertas
+- `puertas-verde` — Tres puertas
+- `realeza-arbol` — Árbol de la familia: Juan Carlos y Sofía; Felipe y Letizia; Leonor y Sofía
+- `realeza-corona` — Un objeto de oro para la cabeza
+- `realeza-felipe` — Un hombre con barba y ropa azul
+- `realeza-foto` — Paula y Martin; en la pared, una foto de un hombre con corona
+- `realeza-infanta-sofia` — Una chica con coleta y ropa verde
+- `realeza-juan-carlos` — Un hombre mayor con poco pelo
+- `realeza-leonor` — Una chica rubia con el pelo largo
+- `realeza-letizia` — Una mujer con el pelo largo y ropa roja
+- `realeza-palacio` — Un edificio muy grande con una bandera
+- `realeza-princesa` — Una chica rubia con una corona pequeña
+- `realeza-reina-sofia` — Una mujer mayor con ropa violeta
+- `realeza-reina` — Una mujer con el pelo largo y una corona
+- `realeza-rey` — Un hombre con barba y una corona
+- `realeza-trono` — Una silla roja y dorada
+- `reflexivo-afeitarse` — Martin delante del espejo, con espuma blanca en la barba
+- `reflexivo-banarse` — Un chico en el agua, con jabón y un pato amarillo
+- `reflexivo-lavarse` — Martin delante del espejo, con agua y jabón en la cara
+- `reflexivo-maquillarse` — Paula delante del espejo, con un pintalabios
+- `reflexivo-mirarse` — Paula con un espejo en la mano: en el espejo está Paula
+- `reflexivo-peinarse` — Paula delante del espejo, con un peine rojo
+- `reflexivo-sentarse` — Paula y una flecha hacia la silla
 - `reloj-17` — Son las 17:00. Paula saluda a sus alumnos en clase
 - `reloj-22` — Son las 22:00. Paula y Martin duermen; Chica, la gata, habla
 - `reloj-9` — Son las 9:00. Paula y Martin toman café en la cocina; por la ventana sale el sol
+- `reloj-y-menos` — Un reloj en dos colores: verde para «y», naranja para «menos». Arriba, «en punto»; abajo, «media»; a los lados, «cuarto»
+- `ropa-abrigo` — Ropa marrón, larga
+- `ropa-banador` — Ropa para nadar
+- `ropa-bufanda` — Ropa roja con rayas blancas para el cuello
+- `ropa-calcetines` — Dos cosas de color violeta para los pies
+- `ropa-camisa` — Ropa azul con botones
+- `ropa-camiseta` — Ropa amarilla y corta
+- `ropa-chaqueta` — Ropa roja, abierta y corta
+- `ropa-falda` — Ropa rosa, de la cintura a las rodillas
+- `ropa-gafas-de-sol` — Una cosa roja y negra para los ojos
+- `ropa-gorra` — Una cosa azul para la cabeza
+- `ropa-jersey` — Ropa verde de lana
+- `ropa-pantalones` — Ropa azul para las piernas
+- `ropa-vestido` — Ropa roja con puntos blancos, de una pieza
+- `ropa-zapatillas` — Dos cosas blancas y azules para hacer deporte
+- `ropa-zapatos` — Dos zapatos marrones
+- `rutina-acostarse` — Paula por la noche; una flecha hacia la cama
+- `rutina-cenar-martin` — Martin con una ensalada; son las nueve de la noche
+- `rutina-cenar` — Paula con una ensalada; son las nueve de la noche
+- `rutina-comer` — Paula con una paella; son las dos de la tarde
+- `rutina-desayunar-martin` — Martin con café, pan y zumo; por la ventana sale el sol
+- `rutina-desayunar` — Paula con café, pan y zumo
+- `rutina-despertarse` — Paula en la cama; al lado, un reloj: son las siete
+- `rutina-dientes-martin` — Martin delante del espejo, con un cepillo en la boca
+- `rutina-dientes` — Paula delante del espejo, con un cepillo en la boca
+- `rutina-ducharse-martin` — Martin en el baño, con agua y jabón
+- `rutina-ducharse` — Paula en el baño, con agua y jabón
+- `rutina-ir-martin` — Martin en la calle por la mañana; una flecha hacia la oficina
+- `rutina-ir` — Paula en la calle por la mañana; una flecha hacia la oficina
+- `rutina-levantarse` — Paula al lado de la cama, con los brazos arriba; por la ventana sale el sol
+- `rutina-martin` — El día de Martin. 7:00, al lado de la cama; 7:15, en la ducha; 8:00, con café y pan; 9:00, con el ordenador; 21:00, con una ensalada; 23:30, hacia la cama
+- `rutina-trabajar-martin` — Martin en una mesa, con un ordenador
+- `rutina-vestirse-martin` — Martin con una chaqueta roja delante del armario
+- `rutina-vestirse` — Paula con una chaqueta roja delante del armario
+- `rutina-volver-martin` — Martin en la calle por la tarde; una flecha hacia la casa
+- `rutina-volver` — Paula en la calle por la tarde; una flecha hacia la casa
+- `saludar-abrazo` — Martin y un amigo, muy contentos
+- `saludar-ascensor` — Paula y una mujer mayor en el ascensor
+- `saludar-besos` — Paula y Ana, muy cerca; dos corazones
+- `saludar-mano` — Martin y un hombre con gafas en la oficina
 - `saludo-adios` — Paula y Martin se despiden con la mano y dicen «¡Adiós!»; al lado, una maleta y en el cielo, un avión
 - `saludo-dias` — Paula y Martin en la cocina con una taza de café; por la ventana sale el sol
 - `saludo-hola` — Paula saluda con la mano y dice «¡Hola!»; Martin también saluda
@@ -35,6 +742,129 @@ Use the name in `img("name", "alt")`. Written by `node content/lesson.mjs tracke
 - `saludo-noches` — Paula y Martin duermen en la cama; Chica, la gata, dice «¡Buenas noches!»
 - `saludo-tardes` — Paula, la profesora, saluda a sus alumnos en clase y dice «¡Buenas tardes!»; por la ventana, el sol de la tarde
 - `saludo` [unused]
+- `semana-1` — Una semana con un día marcado
+- `semana-2` — Una semana con dos días marcados
+- `semana-3` — Una semana con tres días marcados
+- `semana-7` — Una semana con siete días marcados
+- `semana-martin` — La semana de Martin. Ducha: siete días. Guitarra: cuatro días. Bici: dos días. Cine: un día. Avión: cero días
+- `semana-paula` — La semana de Paula. Desayuno: siete días. Paseo: cinco días. Fotos: tres días. Cine: un día. Queso: cero días
+- `semana` — Los siete días: lunes, martes, miércoles, jueves, viernes, sábado y domingo
+- `ser-alto` — Martin al lado de una puerta pequeña
+- `ser-baja` — Una mujer al lado de una puerta muy grande
+- `ser-divertido` — Martin con un gorro de fiesta y una nariz roja
+- `ser-joven` — Un chico con una tarta: 17 años
+- `ser-mayor` — Un hombre con el pelo gris y una tarta: 90 años
+- `ser-simpatica` — Paula sonríe y ayuda a una mujer con un mapa; dos corazones
+- `ser-timido` — Un chico con la cara roja detrás de una cortina; lejos, dos personas
+- `ser-trabajadora` — Paula con un ordenador y muchos libros
+- `siempre-alto` — Martin por la mañana, por la tarde y por la noche: siempre alto
+- `siesta-calor` — Una calle sin gente, mucho sol y 40 grados
+- `siesta-chica` — Chica en el sofá con los ojos cerrados
+- `siesta-corta` — Un reloj: 20 minutos. Paula está muy contenta
+- `siesta-larga` — Un reloj: 3 horas. Martin está muy cansado
+- `siesta-martin` — Martin en la playa con los ojos cerrados
+- `siesta-paula` — Paula en el sofá con los ojos cerrados. Son las tres de la tarde
 - `tarde-q` — Paula saluda a sus alumnos en clase; por la ventana, el sol de la tarde
-- `308bb834-b829-4dac-89cb-f00cf3ea3271` (tarde.png) [unused]
 - `51de8eb2-bbc6-4ec9-bf0b-0134983cc7db` (tarde.png) [unused]
+- `308bb834-b829-4dac-89cb-f00cf3ea3271` (tarde.png) [unused]
+- `tener-gata` — Paula y Chica, la gata, con un corazón
+- `termometro-20` — Un termómetro: 20 grados
+- `termometro-35` — Un termómetro: 35 grados
+- `termometro-5` — Un termómetro: 5 grados
+- `termometro-menos-5` — Un termómetro: 5 grados bajo cero
+- `tiempo-calor` — Paula y Martin en la playa, con gafas de sol
+- `tiempo-frio` — Paula y Martin en la montaña, con abrigo y bufanda
+- `tiempo-libre` — Martin pregunta: «¿Qué te gusta hacer?». Paula responde: «Me gusta pasear»
+- `tiempo-lluvia` — Martin con un paraguas; agua en la calle
+- `tiempo-mapa` — Mapa de España. A Coruña: aire. Bilbao: agua. Barcelona: nubes. Madrid: cielo azul. Sevilla: rayos. Sierra Nevada: todo blanco
+- `tiempo-niebla` — Martin y dos casas detrás de una nube blanca
+- `tiempo-nieve` — Paula y un muñeco de nieve; todo es blanco
+- `tiempo-nublado` — Paula en la calle; cielo gris con nubes
+- `tiempo-sol` — Paula con gafas de sol y Chica; cielo azul
+- `tiempo-tormenta` — Cielo negro con rayos y agua
+- `tiempo-viento` — La gorra de Martin y las hojas, en el aire
+- `tienda-abierta` — Una tienda de ropa con luz y una mujer en la puerta
+- `tienda-cerrada` — Una tienda sin luz y sin gente
+- `tienda-precios` — Seis cosas en una tienda: 30 €, 60 €, 25 €, 45 €, 5 € y 35 €
+- `tienda-ropa` — Paula y la dependienta en la tienda
+- `trabajo-bombero` — Un hombre con casco amarillo delante de una casa con fuego
+- `trabajo-cocinero` — Un hombre con gorro blanco y una sartén
+- `trabajo-dependienta` — Una mujer con ropa y una bolsa en la mesa
+- `trabajo-enfermera` — Una mujer con ropa verde y una jeringuilla
+- `trabajo-lugar-escuela` — Un edificio amarillo con un libro
+- `trabajo-lugar-hospital` — Un edificio blanco con una cruz roja
+- `trabajo-lugar-restaurante` — Un edificio con un tenedor y un cuchillo
+- `trabajo-medico` — Un hombre con bata blanca y gafas; en la pared, una cruz roja
+- `trabajo-peluquera` — Una mujer con tijeras; delante, otra mujer con pelo largo
+- `trabajo-piloto` — Un hombre con gorra azul; detrás, el cielo y las nubes
+- `trabajo-policia` — Un hombre con uniforme azul al lado de un semáforo
+- `trabajo-recepcionista` — Una mujer con muchas llaves en la pared
+- `trabajo-taxista` — Un hombre en un coche blanco con un cartel amarillo
+- `transporte-autobus` — Un vehículo rojo y largo en la calle
+- `transporte-avion` — Un vehículo en el cielo
+- `transporte-barco` — Un vehículo grande en el mar
+- `transporte-bici` — Un vehículo con dos ruedas, sin motor
+- `transporte-coche` — Un vehículo rojo con cuatro ruedas
+- `transporte-metro` — Un vehículo en un túnel con una M
+- `transporte-moto` — Un vehículo azul con dos ruedas y motor
+- `transporte-pie` — Martin en la calle, sin vehículo
+- `transporte-taxi` — Un vehículo blanco con una luz verde
+- `transporte-tranvia` — Un vehículo verde en la calle, con un cable arriba
+- `transporte-tren` — Un vehículo blanco y rojo en las vías
+- `tren-charla` — Paula y una mujer en el tren
+- `tres-altura` — La prima de Martin, Paula y Martin de pie
+- `tres-hoteles` — Hotel Sol: 50 €, tres estrellas. Hotel Mar: 85 €, una estrella. Hotel Luna: 200 €, cinco estrellas
+- `tres-velocidad` — Un avión: 900 km/h. Un tren: 300 km/h. Una bici: 20 km/h
+- `tu-q` — Martin habla con Ana, una chica joven
+- `ubicacion-cerca` — Martin y un hotel: poca distancia
+- `ubicacion-derecha` — Martin y una flecha verde
+- `ubicacion-direccion` — Una puerta, el número 12 y un cartel: Calle Mayor
+- `ubicacion-izquierda` — Martin y una flecha naranja
+- `ubicacion-lejos` — Martin y un hotel: mucha distancia
+- `ubicacion-pregunta` — Paula, con un mapa, pregunta a una mujer mayor
+- `usted-q` — Martin habla con una mujer mayor
+- `verbo-abrir` — Un hombre y una puerta
+- `verbo-bailar` — Una mujer con un vestido rojo y notas de música
+- `verbo-beber` — Una mujer con agua
+- `verbo-cocinar` — Un hombre con un gorro blanco en la cocina
+- `verbo-comer` — Martin con una paella
+- `verbo-dormir` — Un chico en la cama, por la noche
+- `verbo-escribir` — Paula con una postal
+- `verbo-hablar` — Paula y Martin: «¡Hola!», «¿Qué tal?»
+- `verbo-leer` — Una mujer con un libro
+- `verbo-nadar` — Un hombre en el agua del mar
+- `verbo-viajar` — Una mujer con una maleta; en el cielo, un avión
+- `viaje-aeropuerto` — Un edificio, una torre y dos aviones
+- `viaje-billete` — Un papel con el dibujo de un tren
+- `viaje-habitacion-214` — La puerta de una habitación con el número 214
+- `viaje-habitacion-327` — La puerta de una habitación con el número 327
+- `viaje-km-barcelona` — Un cartel en la carretera: Barcelona, 620 km
+- `viaje-km-sevilla` — Un cartel en la carretera: Sevilla, 530 km
+- `viaje-parada` — Paula espera en la calle, al lado de una señal azul
+- `viaje-precio-75` — Una etiqueta de precio: 75 €
+- `viaje-precio-85` — Una etiqueta de precio: 85 €
+- `viaje-puerto` — Un barco, el mar y una torre con luz
+- `viaje-tren-128` — Un tren con el número 128
+- `viaje-valencia` — Martin con una paella, Paula con agua y un camarero
+- `viaje-vuelo-900` — Un avión con el número 900
+- `vida-ciudad` — Edificios altos, un autobús y coches
+- `vida-mucha-gente` — Nueve personas en una calle
+- `vida-naturaleza` — Montañas, árboles, flores y agua
+- `vida-poca-gente` — Una mujer mayor y dos casas
+- `vida-pueblo` — Pocas casas, una torre, árboles y Chica
+- `vida-ruido` — Dos coches y rayos naranjas
+- `vida-trafico` — Una calle con muchos coches
+- `vida-tranquilo` — Paula y Chica descansan al lado de un árbol
+- `vivienda-adosado` — Cuatro casas iguales, unidas
+- `vivienda-ascensor` — Una puerta de metal y dos botones
+- `vivienda-atico` — Un edificio; una flecha hacia arriba del todo, con terraza
+- `vivienda-balcon` — Paula con flores, fuera de su ventana
+- `vivienda-chale` — Una casa grande con árboles, flores y agua
+- `vivienda-cueva` — Una casa blanca dentro de una montaña
+- `vivienda-edificio` — Muchas ventanas y una puerta grande en la ciudad
+- `vivienda-estudio` — Una cama, una mesa, una nevera y un horno en una habitación
+- `vivienda-garaje` — Un coche rojo dentro de una puerta grande
+- `vivienda-piscina` — Agua azul en el jardín
+- `vivienda-piso` — Un edificio; una flecha hacia una ventana con luz
+- `vivienda-pueblo` — Una casa vieja de piedra
+- `zapatos-puerta` — Zapatos al lado de la puerta

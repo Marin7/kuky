@@ -149,9 +149,7 @@ function PageContentRoute() {
   const isSlidePage = page?.presentation === "SLIDE";
 
   return (
-    <div
-      className={`mx-auto px-6 py-16 ${isSlidePage ? "max-w-7xl" : "max-w-3xl"}`}
-    >
+    <div className="mx-auto max-w-[100rem] px-6 py-16">
       <Link
         to="/panel"
         search={{ tab: "lessons" } as never}
@@ -218,7 +216,7 @@ function PageContentRoute() {
           <div
             className={
               isSlidePage
-                ? "xl:grid xl:grid-cols-[minmax(0,48rem)_minmax(24rem,1fr)] xl:items-start xl:gap-8"
+                ? "xl:grid xl:grid-cols-[minmax(0,1fr)_minmax(24rem,35%)] xl:items-start xl:gap-8"
                 : undefined
             }
           >

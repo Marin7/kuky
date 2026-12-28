@@ -1,4 +1,4 @@
-// A1 · Unidad 1 (Saludos y presentaciones) · Lección 1: Bienvenido al mundo del español — Saludos y despedidas según el momento del día.
+// A1 · Unidad 1 (Somos familia) · Lección 1: Saludar, presentarse y despedirse — Saludos y despedidas según el momento del día.
 import { img, btn, box, group, card, raw, question, blanks, drag, match, sort, classify } from "../lib/blocks.mjs";
 
 export default {

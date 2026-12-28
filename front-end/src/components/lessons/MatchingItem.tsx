@@ -13,7 +13,7 @@ import { ImageBlockView } from "./ImageBlockView";
 import { RichTextDocument } from "./RichTextDocument";
 import { useMatchingItem, type MatchingSide } from "./MatchingContext";
 
-// Full class strings so Tailwind can see them at build time. Every pair gets a number as well as a colour.
+// Full class strings so Tailwind can see them at build time. Each pair has its own colour; its number is only read out.
 const PAIR_BADGE = [
   "bg-blue-600",
   "bg-emerald-600",
@@ -46,9 +46,9 @@ export type MatchingItemBlock =
 
 /**
  * A button, text or image block linked as an item of a matching activity (spec 077). Activate it
- * (click, Enter or Space) to select it, then activate an item of the other side to pair them;
- * activating a paired item unpairs it. Shows its pair number and colour and, after a check, whether the
- * pair is right. It stays where the teacher put it. Rendered only inside a MatchingProvider.
+ * (click, Enter or Space) to select it, then activate an item of the other side to pair them. The
+ * pair is checked at once: a right one is greyed out and can no longer be activated, a wrong one is
+ * marked for a second and then unselected. Shows its pair colour, with a check or cross once checked. It stays where the teacher put it. Rendered only inside a MatchingProvider.
  */
 export function MatchingItem({
   activityId,
@@ -95,17 +95,15 @@ export function MatchingItem({
     !item.selected && n !== null && cn("ring-2 ring-offset-2", ringColour),
   );
   const badge =
-    n !== null ? (
+    n !== null && item.mark !== null ? (
       <span
         aria-hidden="true"
         className={cn(
-          "absolute -left-2 -top-2 z-10 flex h-6 min-w-6 items-center justify-center gap-0.5 rounded-full px-1 text-xs font-bold text-white",
+          "absolute -left-2 -top-2 z-10 flex h-6 w-6 items-center justify-center rounded-full text-white",
           PAIR_BADGE[colour],
         )}
       >
-        {n}
-        {item.mark === true && <Check className="h-3 w-3" />}
-        {item.mark === false && <X className="h-3 w-3" />}
+        {item.mark ? <Check className="h-4 w-4" /> : <X className="h-4 w-4" />}
       </span>
     ) : null;
 
@@ -113,7 +111,9 @@ export function MatchingItem({
     return (
       <div className={frame}>
         {badge}
-        <div className="flex justify-center py-1">
+        <div
+          className={cn("flex justify-center py-1", item.found && "grayscale")}
+        >
           <ButtonBlockView
             bare
             blockId={blockId}
@@ -121,7 +121,8 @@ export function MatchingItem({
             pressed={item.selected}
             disabled={item.locked}
             state={
-              item.mark === true
+              // A found pair is greyed instead of ringed; its badge still has the check mark.
+              item.mark === true && !item.found
                 ? "correct"
                 : item.mark === false
                   ? "wrong"
@@ -160,7 +161,12 @@ export function MatchingItem({
     >
       {badge}
       {/* Links and images inside never act on their own: activating the item selects it. */}
-      <div className="pointer-events-none select-none">
+      <div
+        className={cn(
+          "pointer-events-none select-none",
+          item.found && "opacity-60 grayscale",
+        )}
+      >
         {block.type === "TEXT" ? (
           <RichTextDocument doc={block.content} />
         ) : (

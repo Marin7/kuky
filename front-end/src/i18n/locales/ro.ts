@@ -1273,6 +1273,7 @@ export const roDict = {
     loadError: "Cursurile nu au putut fi încărcate.",
     menuTitle: "Cursuri",
     stripLabel: "Cursuri",
+    comingSoon: "În curând",
   },
   unit: {
     back: "Înapoi la curs",
@@ -1583,7 +1584,8 @@ export const roDict = {
     deleteMatchingBody:
       "Activitatea va fi ștearsă. Blocurile legate rămân ca blocuri obișnuite. Acțiunea nu poate fi anulată.",
     matchingIncorrect:
-      "{{right}} din {{total}} perechi sunt corecte. Schimbă-le pe cele greșite și verifică din nou.",
+      "Perechea nu este corectă, încearcă din nou. {{right}} din {{total}} perechi găsite.",
+    matchingProgress: "{{right}} din {{total}} perechi găsite.",
     matchingRevealed: "Acestea sunt perechile corecte.",
     matchingPairedAs: "perechea {{n}}",
     matchingMarkRight: "corectă",

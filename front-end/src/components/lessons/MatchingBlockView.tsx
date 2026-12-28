@@ -8,7 +8,6 @@ import {
 import { Button } from "@/components/ui/button";
 import { GroupBlockFrame } from "./GroupBlockView";
 import { useMatching } from "./MatchingContext";
-import { useMergedCheck } from "./PageCheckContext";
 import { useReportActivityDone } from "./PageCompletionContext";
 
 interface Props {
@@ -20,8 +19,8 @@ interface Props {
 }
 
 /**
- * A matching activity block (spec 077): the optional instruction, a Comprobar button, the feedback,
- * the explanation and, after a few wrong checks, Mostrar respuesta. The items themselves are separate
+ * A matching activity block (spec 077): the optional instruction, the feedback, the explanation and,
+ * after a few wrong pairs, Mostrar respuesta. There is no Comprobar: each pair is checked when made. The items themselves are separate
  * button, text and image blocks linked to this activity (`MatchingItem`); the selection and the pairs
  * live in the page-level MatchingProvider. Nothing is stored.
  */
@@ -42,22 +41,10 @@ export function MatchingBlockView({
   const rightIds = content.rightIds ?? [];
   // The latest check (it closes over the block's content) is what the provider calls.
   matching?.register(activityId, { leftIds, rightIds, check, reveal });
-  const merged = useMergedCheck(
-    activityId,
-    {
-      ready:
-        leftIds.length > 0 &&
-        leftIds.every((l) => Boolean(matching?.state.pairs[l])),
-      done: matchingKind === "correct" || matchingKind === "revealed",
-      busy: matchingKind === "checking",
-    },
-    () => matching?.check(),
-  );
 
   if (!matching) return null;
   const { state, locked } = matching;
   const { status } = state;
-  const allPaired = leftIds.length > 0 && leftIds.every((l) => state.pairs[l]);
   const prompt = content.prompt.trim();
   const rightCount = Object.values(state.marks).filter(Boolean).length;
   const message =
@@ -76,7 +63,12 @@ export function MatchingBlockView({
                   right: rightCount,
                   total: leftIds.length,
                 })
-              : "";
+              : rightCount > 0
+                ? t("pageBlocks.matchingProgress", {
+                    right: rightCount,
+                    total: leftIds.length,
+                  })
+                : "";
   const explanation =
     status.kind === "correct" || status.kind === "revealed"
       ? status.explanation
@@ -84,33 +76,21 @@ export function MatchingBlockView({
   const canReveal =
     !locked && state.wrongTries >= MATCHING_WRONG_TRIES_TO_REVEAL;
 
-  // With the page-level button and no instruction, nothing shows until the feedback: no empty frame.
-  const bare =
-    merged && prompt === "" && message === "" && !explanation && !canReveal;
+  // Without an instruction, nothing shows until the feedback: no empty frame.
+  const bare = prompt === "" && message === "" && !explanation && !canReveal;
 
   return (
     <GroupBlockFrame bare={bare} className="my-6 space-y-3">
       {prompt !== "" && <p className="font-medium">{prompt}</p>}
-      {(!merged || canReveal) && (
-        <div className="flex flex-wrap justify-center gap-2">
-          {!merged && (
-            <Button
-              type="button"
-              disabled={locked || !allPaired}
-              onClick={() => void matching.check()}
-            >
-              {t("pageBlocks.fillAnswerCheck")}
-            </Button>
-          )}
-          {canReveal && (
-            <Button
-              type="button"
-              variant="outline"
-              onClick={() => void matching.reveal()}
-            >
-              {t("pageBlocks.fillAnswerReveal")}
-            </Button>
-          )}
+      {canReveal && (
+        <div className="flex justify-center">
+          <Button
+            type="button"
+            variant="outline"
+            onClick={() => void matching.reveal()}
+          >
+            {t("pageBlocks.fillAnswerReveal")}
+          </Button>
         </div>
       )}
       <div

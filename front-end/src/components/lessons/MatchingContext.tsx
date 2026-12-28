@@ -2,6 +2,7 @@ import {
   createContext,
   useCallback,
   useContext,
+  useEffect,
   useMemo,
   useRef,
   useState,
@@ -29,12 +30,18 @@ interface MatchingState {
   selected: { id: string; side: MatchingSide } | null;
   /** Right item id by left item id. */
   pairs: Record<string, string>;
-  /** Right/wrong by left item id from the last check; a changed pair is cleared. */
+  /**
+   * Right/wrong by left item id. A pair with no mark is still being checked; a right pair is final;
+   * a wrong one stays visible for WRONG_PAIR_MS, then its items are free again.
+   */
   marks: Record<string, boolean>;
   status: MatchingStatus;
-  /** Wrong checks so far; "Mostrar respuesta" appears after a few. */
+  /** Wrong pairs so far; "Mostrar respuesta" appears after a few. */
   wrongTries: number;
 }
+
+/** How long a wrong pair stays highlighted before its two items are unselected. */
+const WRONG_PAIR_MS = 1000;
 
 const FRESH: MatchingState = {
   selected: null,
@@ -58,7 +65,6 @@ interface ContextValue {
   actionsOf: (activityId: string) => Actions | undefined;
   select: (activityId: string, blockId: string, side: MatchingSide) => void;
   clearSelection: (activityId: string) => void;
-  check: (activityId: string) => Promise<void>;
   reveal: (activityId: string) => Promise<void>;
 }
 
@@ -72,7 +78,8 @@ const isLocked = (s: MatchingState) =>
 /**
  * Page-level state of the matching activities: the items are ordinary buttons, text and image blocks
  * anywhere on the page, so the selection, the pairs, the marks and the feedback live here, keyed by
- * activity id. Each activity block registers its item order and its `check` / `reveal` (the server on
+ * activity id. Every pair is checked as soon as it is made: a right one is locked, a wrong one can be
+ * tried again. Each activity block registers its item order and its `check` / `reveal` (the server on
  * the public page, a local compare in the builder). Nothing is stored: a reload resets.
  */
 export function MatchingProvider({ children }: { children: ReactNode }) {
@@ -81,100 +88,149 @@ export function MatchingProvider({ children }: { children: ReactNode }) {
   statesRef.current = states;
   const actions = useRef<Record<string, Actions>>({});
 
-  const patch = useCallback((id: string, next: Partial<MatchingState>) => {
-    setStates((all) => {
-      const merged = { ...(all[id] ?? FRESH), ...next };
-      statesRef.current = { ...all, [id]: merged };
-      return statesRef.current;
-    });
-  }, []);
+  const update = useCallback(
+    (id: string, next: (s: MatchingState) => Partial<MatchingState>) => {
+      setStates((all) => {
+        const s = all[id] ?? FRESH;
+        statesRef.current = { ...all, [id]: { ...s, ...next(s) } };
+        return statesRef.current;
+      });
+    },
+    [],
+  );
+  const patch = useCallback(
+    (id: string, next: Partial<MatchingState>) => update(id, () => next),
+    [update],
+  );
 
   const register = useCallback((id: string, a: Actions) => {
     actions.current[id] = a;
   }, []);
   const actionsOf = useCallback((id: string) => actions.current[id], []);
 
+  // One release timer per wrong pair, keyed by activity and left item.
+  const wrongTimers = useRef(new Map<string, number>());
+  useEffect(() => {
+    const timers = wrongTimers.current;
+    return () => timers.forEach((timer) => window.clearTimeout(timer));
+  }, []);
+  const releaseLater = useCallback(
+    (id: string, left: string) => {
+      const key = `${id}:${left}`;
+      window.clearTimeout(wrongTimers.current.get(key));
+      const timer = window.setTimeout(() => {
+        wrongTimers.current.delete(key);
+        update(id, (s) => {
+          if (s.marks[left] !== false) return {};
+          const { [left]: _p, ...pairs } = s.pairs;
+          const { [left]: _m, ...marks } = s.marks;
+          void _p;
+          void _m;
+          const done =
+            s.status.kind === "wrong" && !Object.values(marks).includes(false);
+          return { pairs, marks, ...(done && { status: { kind: "idle" } }) };
+        });
+      }, WRONG_PAIR_MS);
+      wrongTimers.current.set(key, timer);
+    },
+    [update],
+  );
+
+  /** Checks the pair just made, sent with the other standing pairs so the last one completes. */
+  const checkPair = useCallback(
+    async (id: string, left: string, pairs: Record<string, string>) => {
+      const a = actions.current[id];
+      if (!a) return;
+      // Several pairs can be in flight at once: an answer only touches its own, still unmarked pair.
+      const isPending = (s: MatchingState) =>
+        !isLocked(s) &&
+        s.pairs[left] === pairs[left] &&
+        s.marks[left] === undefined;
+      try {
+        const res = await a.check(a.leftIds.map((l) => pairs[l] ?? null));
+        const right = res.results[a.leftIds.indexOf(left)] ?? false;
+        update(id, (s) => {
+          if (res.correct) {
+            if (s.status.kind === "revealed") return {};
+            return {
+              pairs,
+              marks: Object.fromEntries(a.leftIds.map((l) => [l, true])),
+              selected: null,
+              status: { kind: "correct", explanation: res.explanation },
+            };
+          }
+          if (!isPending(s)) return {};
+          const marks = { ...s.marks, [left]: right };
+          return right
+            ? { marks }
+            : {
+                marks,
+                status: { kind: "wrong" },
+                wrongTries: s.wrongTries + 1,
+              };
+        });
+        if (!right) releaseLater(id, left);
+      } catch (e) {
+        // Not checked: the two items are free again.
+        update(id, (s) => {
+          if (!isPending(s)) return {};
+          const { [left]: _dropped, ...rest } = s.pairs;
+          void _dropped;
+          return {
+            pairs: rest,
+            status: { kind: "failed", stale: isActivityGone(e) },
+          };
+        });
+      }
+    },
+    [update, releaseLater],
+  );
+
   const select = useCallback(
     (id: string, blockId: string, side: MatchingSide) => {
       const s = statesRef.current[id] ?? FRESH;
       if (isLocked(s)) return;
-      const leftOf = (right: string) =>
-        Object.keys(s.pairs).find((l) => s.pairs[l] === right);
-      const pairedWith = side === "LEFT" ? s.pairs[blockId] : leftOf(blockId);
-      const idle = s.status.kind === "wrong" || s.status.kind === "failed";
-      const next = { status: idle ? ({ kind: "idle" } as const) : s.status };
+      const pairedLeft = Object.keys(s.pairs).find(
+        (l) => (side === "LEFT" ? l : s.pairs[l]) === blockId,
+      );
+      // A right pair is final, and one being checked waits for its answer.
+      if (pairedLeft !== undefined && s.marks[pairedLeft] !== false) return;
+
+      // Picking an item of a wrong pair frees that pair at once; the others stay until their timer ends.
+      const pairs = { ...s.pairs };
+      const marks = { ...s.marks };
+      if (pairedLeft !== undefined) {
+        delete pairs[pairedLeft];
+        delete marks[pairedLeft];
+      }
+      const next = { pairs, marks, status: { kind: "idle" } as const };
       const sel = s.selected;
 
       // Pairing: an item of the other side is already waiting.
       if (sel && sel.side !== side) {
         const left = side === "LEFT" ? blockId : sel.id;
-        const right = side === "LEFT" ? sel.id : blockId;
-        const pairs = { ...s.pairs };
-        // Strictly one-to-one: a new pair replaces the old pair of either item.
-        const marks = { ...s.marks };
-        const oldLeftOfRight = leftOf(right);
-        if (oldLeftOfRight !== undefined) {
-          delete pairs[oldLeftOfRight];
-          delete marks[oldLeftOfRight];
-        }
-        pairs[left] = right;
-        delete marks[left];
-        patch(id, { ...next, pairs, marks, selected: null });
-        return;
-      }
-      // No selection waiting: a paired item is unpaired by activating it.
-      if (pairedWith !== undefined && !sel) {
-        const left = side === "LEFT" ? blockId : (leftOf(blockId) as string);
-        const { [left]: _p, ...pairs } = s.pairs;
-        const { [left]: _m, ...marks } = s.marks;
-        void _p;
-        void _m;
-        patch(id, { ...next, pairs, marks, selected: null });
+        pairs[left] = side === "LEFT" ? sel.id : blockId;
+        patch(id, { ...next, selected: null });
+        // Wrong pairs still on show are not part of the answer.
+        const standing = Object.fromEntries(
+          Object.entries(pairs).filter(([l]) => marks[l] !== false),
+        );
+        void checkPair(id, left, standing);
         return;
       }
       // Pick (or drop) the selection on this side.
       patch(id, {
+        ...next,
         selected: sel && sel.id === blockId ? null : { id: blockId, side },
       });
     },
-    [patch],
+    [patch, checkPair],
   );
 
   const clearSelection = useCallback(
     (id: string) => {
       if ((statesRef.current[id] ?? FRESH).selected) {
         patch(id, { selected: null });
-      }
-    },
-    [patch],
-  );
-
-  const check = useCallback(
-    async (id: string) => {
-      const a = actions.current[id];
-      const s = statesRef.current[id] ?? FRESH;
-      if (!a || isLocked(s)) return;
-      if (a.leftIds.some((l) => !s.pairs[l])) return;
-      patch(id, { status: { kind: "checking" }, selected: null });
-      try {
-        const res = await a.check(a.leftIds.map((l) => s.pairs[l] ?? null));
-        const marks: Record<string, boolean> = {};
-        a.leftIds.forEach((l, i) => (marks[l] = res.results[i] ?? false));
-        patch(
-          id,
-          res.correct
-            ? {
-                marks,
-                status: { kind: "correct", explanation: res.explanation },
-              }
-            : {
-                marks,
-                status: { kind: "wrong" },
-                wrongTries: (statesRef.current[id] ?? FRESH).wrongTries + 1,
-              },
-        );
-      } catch (e) {
-        patch(id, { status: { kind: "failed", stale: isActivityGone(e) } });
       }
     },
     [patch],
@@ -213,10 +269,9 @@ export function MatchingProvider({ children }: { children: ReactNode }) {
       actionsOf,
       select,
       clearSelection,
-      check,
       reveal,
     }),
-    [states, register, actionsOf, select, clearSelection, check, reveal],
+    [states, register, actionsOf, select, clearSelection, reveal],
   );
   return (
     <MatchingContext.Provider value={value}>
@@ -238,7 +293,6 @@ export function useMatching(activityId: string) {
     state: s,
     locked: isLocked(s),
     register: ctx.register,
-    check: () => ctx.check(activityId),
     reveal: () => ctx.reveal(activityId),
   };
 }
@@ -259,12 +313,18 @@ export function useMatchingItem(
       : Object.keys(s.pairs).find((l) => s.pairs[l] === blockId);
   const paired = left !== undefined && s.pairs[left] !== undefined;
   const number = paired ? lefts.indexOf(left as string) + 1 : 0;
+  const mark = paired ? (s.marks[left as string] ?? null) : null;
+  // Pairs shown by "Mostrar respuesta" stay readable; only the ones the visitor found are greyed.
+  const found = mark === true && s.status.kind !== "revealed";
   return {
     selected: s.selected?.id === blockId,
     /** 1-based number shared by the two items of a pair; null when the item is unpaired. */
     pairNumber: paired && number > 0 ? number : null,
-    mark: paired ? (s.marks[left as string] ?? null) : null,
-    locked: isLocked(s),
+    mark,
+    /** In a pair the visitor got right: greyed out. */
+    found,
+    /** Cannot be activated any more. */
+    locked: isLocked(s) || found,
     toggle: () => ctx.select(activityId, blockId, side),
     clear: () => ctx.clearSelection(activityId),
   };

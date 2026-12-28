@@ -33,6 +33,12 @@ const COURSE_ICONS: Record<string, string> = {
 export const courseIcon = (courseId: string): string | undefined =>
   COURSE_ICONS[courseId];
 
+/** Courses whose content is ready. The others are shown greyed out, without a link. */
+const AVAILABLE_COURSES = new Set(["a1"]);
+
+export const isCourseAvailable = (courseId: string): boolean =>
+  AVAILABLE_COURSES.has(courseId);
+
 async function apiCall<T>(endpoint: string): Promise<T> {
   const res = await fetch(`${API_BASE}${endpoint}`, {
     credentials: "include",

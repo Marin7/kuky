@@ -1,0 +1,35 @@
+// A1 · Día de la Hispanidad (a1.2.9): hispanidad-<calendario|colon|barcos|barco|ruta|desfile|aviones|flores|descanso>.
+// Only the calendar (12, OCTUBRE) has text.
+import { person, paula, chica, sans, sunRays } from "../kit.mjs";
+import { land } from "./a1-u01-l25.mjs";
+
+const R = (x, y, w, h, f, r = 0, more = "") => `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${r}" fill="${f}" ${more}/>`;
+const P = (d, f, more = "") => `<path d="${d}" fill="${f}" ${more}/>`;
+const at = (g, x, y, s = 1) => `<g transform="translate(${x} ${y}) scale(${s})">${g}</g>`;
+const RED = "#c9302c", YEL = "#f9d234";
+const sky = `${R(0, 0, 480, 360, "#bfe4f5")}${sunRays(64, 60, 34, 48, 12, "#f7c64a", 5)}<circle cx="64" cy="60" r="27" fill="#f9b934"/>`;
+const cross = (x, y, s) => at(P("M-5 -20 H5 V-5 H20 V5 H5 V20 H-5 V5 H-20 V-5 H-5 Z", RED), x, y, s);
+// Ship standing on the water line (0, 0).
+const ship = `<g stroke="#5a3a26" stroke-linejoin="round"><path d="M-62 -20 V-170 M10 -20 V-206 M74 -20 V-150" stroke-width="7"/><g fill="#fff8ea" stroke="#cbb48c" stroke-width="2.5"><path d="M-94 -150 Q-62 -140 -30 -150 Q-20 -104 -32 -62 Q-62 -48 -92 -62 Q-80 -104 -94 -150 Z"/><path d="M-30 -186 Q10 -174 50 -186 Q62 -122 48 -60 Q10 -44 -28 -60 Q-14 -122 -30 -186 Z"/><path d="M54 -138 Q76 -130 98 -138 Q106 -100 96 -64 Q76 -54 56 -64 Q64 -100 54 -138 Z"/></g><path d="M-122 -52 H-88 V-32 H80 V-64 H122 L98 22 Q0 34 -92 22 Z" fill="#8a5a3c" stroke-width="4"/><path d="M-106 -14 H110" stroke="#c58a55" stroke-width="7"/></g>${P("M10 -206 h34 l-9 9 l9 9 h-34 Z", RED)}`;
+const sails = cross(-60, -104, 0.9) + cross(12, -122, 1.3) + cross(77, -100, 0.7);
+const sea = (y) => `${R(0, y, 480, 360 - y, "#2f86bd")}<path d="${[0, 1, 2].map((i) => `M${-20 + i * 14} ${y + 34 + i * 34} ${"q15 -11 30 0 t30 0 ".repeat(9)}`).join(" ")}" stroke="#8fcbe8" stroke-width="4" fill="none"/>`;
+const plane = `${P("M34 0 L10 -5 L-4 -28 H-12 L-7 -5 L-24 -4 L-32 -13 H-37 L-33 0 L-37 13 H-32 L-24 4 L-7 5 L-12 28 H-4 L10 5 Z", "#33475e")}`;
+const smoke = [[92, RED], [122, YEL], [152, RED]].map(([y, c]) => `<path d="M0 ${y + 60} Q160 ${y + 40} 330 ${y - 20}" stroke="${c}" stroke-width="25" fill="none" opacity=".9" stroke-linecap="round"/>`).join("");
+const flagpole = (x, y, s) => at(`${R(-3, -120, 6, 120, "#7d858c")}${R(3, -118, 76, 13, RED)}${R(3, -105, 76, 26, YEL)}${R(3, -79, 76, 13, RED)}`, x, y, s);
+const soldier = (x) => at(`${R(-15, 0, 12, 52, "#26364a")}${R(3, 0, 12, 52, "#26364a")}${R(-20, -56, 40, 60, "#2f4d7a", 8)}<path d="M-16 -50 L16 0" stroke="#fff" stroke-width="6"/><circle cx="0" cy="-74" r="17" fill="#efbb97"/>${P("M-19 -78 Q-18 -100 0 -100 Q18 -100 19 -78 Z", RED)}<circle cx="-6" cy="-74" r="2.2" fill="#33261c"/><circle cx="6" cy="-74" r="2.2" fill="#33261c"/><path d="M-6 -66 q6 5 12 0" stroke="#a8323a" stroke-width="2.5" fill="none"/>`, x, 300, 0.95);
+const bloom = (x, y, c) => `<g transform="translate(${x} ${y})">${[0, 72, 144, 216, 288].map((a) => `<circle cx="0" cy="-8" r="6.5" fill="${c}" transform="rotate(${a})"/>`).join("")}<circle r="5" fill="#f9b934"/></g>`;
+const mound = Array.from({ length: 7 }, (_, r) => Array.from({ length: 4 + r * 2 }, (_, i) => bloom(240 + (i - (3 + r * 2) / 2) * 26, 132 + r * 27, (i + r) % 5 === 0 ? "#e2486a" : "#fff")).join("")).join("");
+const tower = (x, h) => `${R(x - 15, 210 - h, 30, h, "#e2b98a", 0, 'stroke="#b58a5c" stroke-width="2"')}${P(`M${x - 19} ${210 - h} L${x} ${168 - h} L${x + 19} ${210 - h} Z`, "#4f8f9a")}`;
+const dome = (x, r) => `${P(`M${x - r} 128 Q${x - r} ${128 - r * 1.2} ${x} ${126 - r * 1.3} Q${x + r} ${128 - r * 1.2} ${x + r} 128 Z`, "#4f9aa6")}${R(x - 3, 110 - r * 1.3, 6, 18, "#f9d234")}`;
+
+export default {
+  "hispanidad-calendario": `${R(0, 0, 480, 360, "#fbe6c8")}${R(110, 46, 260, 280, "#fff", 18, 'stroke="#d9c7b5" stroke-width="4"')}<path d="M110 128 V64 Q110 46 128 46 H352 Q370 46 370 64 V128 Z" fill="${RED}"/>${[170, 310].map((x) => R(x - 7, 28, 14, 40, "#5a5f68", 7)).join("")}<text x="240" y="108" text-anchor="middle" ${sans} font-weight="700" font-size="42" fill="#fff">OCTUBRE</text><text x="240" y="282" text-anchor="middle" ${sans} font-weight="700" font-size="158" fill="#33261c">12</text>${flagpole(386, 326, 0.9)}`,
+  "hispanidad-colon": `${sky}${sea(250)}${at(ship + sails, 392, 262, 0.52)}${person(180, 156, 1.12, { hair: "#8a8178", shirt: "#7a2f3a" })}${P("M112 112 Q116 68 180 64 Q244 68 248 112 Q180 92 112 112 Z", "#33261c")}${P("M104 116 Q180 84 256 116 L250 98 Q180 74 110 98 Z", "#4d3a2c")}${at(`${R(-60, -40, 120, 80, "#f3e2b8", 4, 'stroke="#b39a63" stroke-width="3"')}<path d="M-44 14 Q-10 -30 14 -4 T46 -18" stroke="${RED}" stroke-width="4" stroke-dasharray="8 6" fill="none"/><path d="M-50 -26 q16 -8 22 4 q-4 14 -20 8 Z M22 18 q14 -14 28 -2 q2 14 -16 16 Z" fill="#8cb36a"/>`, 180, 306, 1.05)}<circle cx="116" cy="312" r="14" fill="#efbb97"/><circle cx="244" cy="312" r="14" fill="#efbb97"/>`,
+  "hispanidad-barcos": `${sky}${sea(226)}${at(ship + sails, 96, 246, 0.62)}${at(ship + sails, 384, 246, 0.62)}${at(ship + sails, 240, 302, 0.92)}`,
+  "hispanidad-barco": `${sky}${sea(268)}${at(ship + sails, 240, 292, 1.25)}`,
+  "hispanidad-ruta": `${land}<path d="M378 98 Q330 150 268 112 Q240 92 214 52" stroke="${RED}" stroke-width="6" stroke-dasharray="13 9" fill="none" stroke-linecap="round"/>${P("M208 38 L228 54 L206 64 Z", RED)}<circle cx="378" cy="98" r="7" fill="${RED}" stroke="#fff" stroke-width="2.5"/>${at(ship + sails, 296, 146, 0.32)}`,
+  "hispanidad-desfile": `${R(0, 0, 480, 360, "#bfe4f5")}${R(0, 120, 130, 180, "#f0cfa8")}${R(130, 96, 120, 204, "#f7e2b8")}${R(250, 126, 110, 174, "#eab79a")}${R(360, 104, 120, 196, "#f4d9b0")}${[20, 66, 150, 200, 268, 312, 380, 430].map((x) => R(x, 146, 24, 36, "#8fb9cc", 2)).join("")}${R(0, 290, 480, 70, "#a9aeb3")}${[[330, 40], [364, 62], [398, 40]].map(([x, y]) => at(plane, x, y, 0.6)).join("")}${[60, 132, 204, 276].map(soldier).join("")}${flagpole(330, 344, 1.5)}`,
+  "hispanidad-aviones": `${R(0, 0, 480, 360, "#a9d8f2")}${smoke}${[[352, 66], [368, 98], [352, 130]].map(([x, y]) => at(`<g transform="rotate(-16)">${plane}</g>`, x, y, 0.95)).join("")}${P("M0 360 V316 H60 V286 H110 V316 H190 V270 H226 L240 236 L254 270 H290 V316 H370 V290 H420 V316 H480 V360 Z", "#6d7f92")}`,
+  "hispanidad-flores": `${R(0, 0, 480, 360, "#bfe4f5")}${tower(48, 160)}${tower(432, 160)}${tower(118, 130)}${tower(362, 130)}${R(30, 126, 420, 170, "#e9c79c")}${dome(240, 46)}${dome(170, 24)}${dome(310, 24)}${R(0, 290, 480, 70, "#c9bba6")}${P("M156 118 H324 L436 330 H44 Z", "#5f9550")}${mound}`,
+  "hispanidad-descanso": `${sky}${P("M0 230 Q240 196 480 230 V360 H0 Z", "#9ccb7a")}${R(392, 150, 20, 110, "#8a5a3c")}<circle cx="402" cy="124" r="58" fill="#5fa05a"/>${paula(200, 158, 1)}${P("M40 330 L90 274 H370 L420 330 Z", "#fff")}${P("M66 302 H394 L402 312 H56 Z M140 274 L118 330 H146 L164 274 Z M300 274 L316 330 H344 L324 274 Z", RED, 'opacity=".75"')}${at(`${P("M-34 0 L-26 -30 H26 L34 0 Z", "#c58a55")}<path d="M-24 -30 Q0 -70 24 -30" stroke="#8a5a3c" stroke-width="6" fill="none"/>`, 290, 308, 1)}${chica(352, 316, 0.32)}`,
+};

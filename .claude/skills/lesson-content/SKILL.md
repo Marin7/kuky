@@ -10,7 +10,7 @@ Content is written as small files in `content/` and saved to the local database 
 ## Steps
 
 1. Read `content/a1/TRACKER.md` (what exists, vocabulary already taught, notes). Read `content/IMAGES.md` only if you need pictures.
-2. New lesson: `node content/lesson.mjs new a1.1.3` creates the file. Existing pages: `node content/lesson.mjs show a1.1.1 4` prints one page; to change it, edit the lesson's file in `content/a1/` (`pull a1.1.1` first if there is none).
+2. New lesson: `node content/lesson.mjs new a1.1.3` creates the file. If it says the lesson does not exist and it is the next one of the unit, create the lesson row yourself (one INSERT into `lessons`: unit_id, title, description, kind REGULAR, next display_order); do not ask the user to do it in the panel. Existing pages: `node content/lesson.mjs show a1.1.1 4` prints one page; to change it, edit the lesson's file in `content/a1/` (`pull a1.1.1` first if there is none).
 3. Write the pages. For a whole new lesson, first give the user a one-line-per-page outline and continue unless they want to choose.
 4. `node content/lesson.mjs apply content/a1/<file>` checks everything and saves drafts (`check` only checks). Fix what it reports; its messages are complete, so there is no need to verify in the database or the browser. Open a preview only for an unusual layout or when asked.
 5. Give the user the preview links it prints. They review and press **Publicar** themselves; never publish.
@@ -26,6 +26,7 @@ Change one page with `--page <key or number>`. If `apply` says a page was **edit
 - A lesson = 1-2 short presentation pages, then activity pages that practise exactly that, one idea per page, easy to harder, with varied activity types. Only use words already taught (tracker) or introduced in this lesson.
 - Pictures must make the answer guessable; when a picture would give it away, use one without the phrase (`…-q` pictures).
 - Explanations after an answer: one friendly sentence saying why. Audio is added by the user later.
+- Call the letter Y **«i griega»** (not «ye»).
 - Titles are short; `description` is the instruction in simple Spanish, or empty.
 
 ## File format
@@ -73,11 +74,15 @@ Activities go in their own row and **link blocks placed elsewhere on the page**,
 
 Good layouts: picture + box or buttons in a `group`, 3-4 groups per row, the activity in the last row (or first, when its prompt must be read first); the word bank of a drag in one `group` of buttons. Rows stack on phones.
 
-Worked examples of every common layout: `content/a1/u01-l01-*.mjs` (read one page of it with `show`, not the whole file).
+Worked examples of every common layout: `content/a1/u01-l01-saludar-presentarse-y-despedirse.mjs` (read one page of it with `show`, not the whole file).
 
 ## Pictures
 
 Reuse the library first. To draw a new one, add a scene to `content/art/scenes/<course>-u<unit>.mjs` (`"name": \`svg\``, 480×360) using `content/art/kit.mjs`: read only its header comment. It has Paula, Martin, Chica, speech bubbles, a kitchen, a classroom, houses, pins and more. `node content/lesson.mjs draw <names>` makes one sheet to look at; `image <names>` adds them to the library (`--replace` changes a picture on every page that uses it, published ones included: ask first).
+
+## Moving to production
+
+Only when the user asks: `node content/lesson.mjs export a1.1.1 a1.2` (lessons or whole units) writes one SQL file; the user loads it. Steps and rules are in `content/README.md`. Never load it into production yourself.
 
 ## Afterwards
 

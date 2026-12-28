@@ -1575,6 +1575,7 @@ export const esDict = {
     loadError: "No se pudieron cargar los cursos.",
     menuTitle: "Cursos",
     stripLabel: "Cursos",
+    comingSoon: "Próximamente",
   },
   unit: {
     back: "Volver al curso",
@@ -1883,7 +1884,8 @@ export const esDict = {
     deleteMatchingBody:
       "Se eliminará la actividad. Los bloques enlazados se conservan como bloques normales. No se puede deshacer.",
     matchingIncorrect:
-      "{{right}} de {{total}} parejas son correctas. Cambia las incorrectas y vuelve a comprobar.",
+      "Esa pareja no es correcta, inténtalo de nuevo. {{right}} de {{total}} parejas encontradas.",
+    matchingProgress: "{{right}} de {{total}} parejas encontradas.",
     matchingRevealed: "Estas son las parejas correctas.",
     matchingPairedAs: "pareja {{n}}",
     matchingMarkRight: "correcta",

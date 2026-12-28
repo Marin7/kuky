@@ -19,7 +19,7 @@ import { LanguageSwitcher } from "@/components/LanguageSwitcher";
 import { CourseHeaderStrip } from "@/components/courses/CourseHeaderStrip";
 import { GamesHeaderLink } from "@/components/games/GamesHeaderLink";
 import { gamesIcon } from "@/lib/games";
-import { getCourses, type Course } from "@/lib/courses";
+import { getCourses, isCourseAvailable, type Course } from "@/lib/courses";
 import logoUrl from "@/assets/logo.png";
 
 const EMPTY_BADGES: BadgeSummary = {
@@ -208,17 +208,27 @@ export function SiteHeader() {
                     <p className="px-3 py-1 text-xs font-medium uppercase tracking-wider text-muted-foreground">
                       {t("courses.menuTitle")}
                     </p>
-                    {courses.map((c) => (
-                      <Link
-                        key={c.id}
-                        to="/cursos/$courseId"
-                        params={{ courseId: c.id }}
-                        onClick={() => setOpen(false)}
-                        className="block rounded-md px-3 py-2 text-base text-muted-foreground transition-colors hover:bg-accent/30 hover:text-foreground"
-                      >
-                        {c.name}
-                      </Link>
-                    ))}
+                    {courses.map((c) =>
+                      isCourseAvailable(c.id) ? (
+                        <Link
+                          key={c.id}
+                          to="/cursos/$courseId"
+                          params={{ courseId: c.id }}
+                          onClick={() => setOpen(false)}
+                          className="block rounded-md px-3 py-2 text-base text-muted-foreground transition-colors hover:bg-accent/30 hover:text-foreground"
+                        >
+                          {c.name}
+                        </Link>
+                      ) : (
+                        <span
+                          key={c.id}
+                          aria-disabled="true"
+                          className="block cursor-not-allowed px-3 py-2 text-base text-muted-foreground/50"
+                        >
+                          {c.name} · {t("courses.comingSoon")}
+                        </span>
+                      ),
+                    )}
                   </div>
                 )}
                 <div className="mt-2 border-t border-border/40 pt-2">
