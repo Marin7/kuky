@@ -90,7 +90,8 @@ export type ImportKind =
   | "SORT"
   | "CLASSIFY"
   | "FIND_ERRORS"
-  | "CHAT";
+  | "CHAT"
+  | "SCENE";
 
 export interface ImportSummary {
   kind: ImportKind;
@@ -197,7 +198,9 @@ export function summarizeImport(text: string): ImportSummary | null {
       }
       break;
     case "CHAT":
-      if (str(doc.contact)) lines.push(`${str(doc.contact)}:`);
+    case "SCENE": {
+      const speaker = str(doc.contact) || str(doc.character);
+      if (speaker) lines.push(`${speaker}:`);
       list(doc.messages).forEach((raw, i) => {
         const m = obj(raw);
         lines.push(`${i + 1}. ${str(m.text)}`);
@@ -208,6 +211,7 @@ export function summarizeImport(text: string): ImportSummary | null {
         if (m.accepted) lines.push(`→ ${answers(m.accepted)}`);
       });
       break;
+    }
     default:
       return null;
   }

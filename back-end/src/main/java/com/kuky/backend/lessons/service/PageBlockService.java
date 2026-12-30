@@ -58,6 +58,7 @@ public class PageBlockService {
     static final String TYPE_FIND_ERRORS = "FIND_ERRORS";
     static final String TYPE_GROUP = "GROUP";
     static final String TYPE_CHAT = "CHAT";
+    static final String TYPE_SCENE = "SCENE";
     static final String TYPE_FLIP_CARD = "FLIP_CARD";
     static final int MAX_GROUP_CHILDREN = PageLayout.MAX_GROUP_CHILDREN;
     private static final ObjectMapper MAPPER = new ObjectMapper();
@@ -98,7 +99,7 @@ public class PageBlockService {
                                       List<String> pairs, List<String> order, List<String> assignments,
                                       List<String> selected, Integer step, Integer option) {
         PageBlock activity = blocks.findById(activityId, BlockSet.PUBLISHED).orElseThrow(PageBlockNotFoundException::new);
-        if (TYPE_CHAT.equals(activity.type())) {
+        if (ChatContent.isConversation(activity.type())) {
             return checkChat(activity, step, option, answer);
         }
         if (TYPE_SORT.equals(activity.type())) {
@@ -246,7 +247,7 @@ public class PageBlockService {
                 corrections.isEmpty() ? null : corrections);
     }
 
-    /** One reply of a conversation (spec 098); a right one brings the messages that follow. */
+    /** One reply of a chat or a scene (specs 098, 099); a right one brings the messages that follow. */
     private CheckAnswerResponse checkChat(PageBlock block, Integer step, Integer option, String answer) {
         JsonNode reply = chatReply(block, step);
         if (!ChatContent.isRight(reply, option, answer)) {
@@ -256,9 +257,11 @@ public class PageBlockService {
                 ChatContent.next(block.viewContent(), step));
     }
 
-    /** The expected reply at {@code step}; not found when visitors cannot play the chat or nothing is asked there. */
+    /** The expected reply at {@code step}; not found when visitors cannot play the conversation or nothing is asked there. */
     private static JsonNode chatReply(PageBlock block, Integer step) {
-        if (!ChatContent.isPlayable(block.content())) {
+        boolean playable = TYPE_SCENE.equals(block.type())
+                ? SceneContent.isPlayable(block.content()) : ChatContent.isPlayable(block.content());
+        if (!playable) {
             throw new PageBlockNotFoundException();
         }
         if (step == null) {
@@ -328,7 +331,7 @@ public class PageBlockService {
     @Transactional(readOnly = true)
     public RevealAnswerResponse reveal(UUID blockId, Integer step) {
         PageBlock block = blocks.findById(blockId, BlockSet.PUBLISHED).orElseThrow(PageBlockNotFoundException::new);
-        if (TYPE_CHAT.equals(block.type())) {
+        if (ChatContent.isConversation(block.type())) {
             JsonNode reply = chatReply(block, step);
             if (!"TEXT".equals(reply.path("kind").asText())) {
                 throw new IllegalArgumentException("Solo se muestra la respuesta de los mensajes que se escriben.");
@@ -432,7 +435,7 @@ public class PageBlockService {
             }
             requireLinks(pageId, null, type, normalized);
         }
-        if (TYPE_CHAT.equals(type)) {
+        if (ChatContent.isConversation(type)) {
             if (parentId != null) {
                 throw new IllegalArgumentException("Una conversación solo puede estar en la página, no dentro de un grupo.");
             }
@@ -534,7 +537,7 @@ public class PageBlockService {
                 || TYPE_FIND_ERRORS.equals(block.type())) {
             requireLinks(block.lessonPageId(), id, block.type(), normalized);
         }
-        if (TYPE_CHAT.equals(block.type())) {
+        if (ChatContent.isConversation(block.type())) {
             requireChatAudio(normalized);
         }
         blocks.updateContent(id, normalized);
@@ -1020,6 +1023,9 @@ public class PageBlockService {
         }
         if (TYPE_CHAT.equals(type)) {
             return ChatContent.normalize(content);
+        }
+        if (TYPE_SCENE.equals(type)) {
+            return SceneContent.normalize(content);
         }
         if (TYPE_CLASSIFY.equals(type)) {
             return ClassifyContent.normalize(content);

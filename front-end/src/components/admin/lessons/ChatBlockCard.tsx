@@ -1,18 +1,19 @@
 import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { AlertTriangle, CheckCircle2 } from "lucide-react";
-import { chatProblems } from "@/lib/chatActivity";
+import { chatProblems, sceneProblems } from "@/lib/chatActivity";
 import {
   CHAT_MAX_MESSAGES,
   type ChatContent,
   type ChatMessage,
+  type SceneContent,
 } from "@/lib/pageBlocks";
 import { GroupBlockFrame } from "@/components/lessons/GroupBlockView";
 import { cn } from "@/lib/utils";
 import { AudioClipPlayButton } from "./AudioClipPlayButton";
 
 interface Props {
-  content: ChatContent;
+  content: ChatContent | SceneContent;
   /** The editor, shown instead of the read-only conversation while editing. */
   details?: ReactNode;
   /** A live preview, shown once the conversation is playable. */
@@ -50,17 +51,19 @@ function Replies({ reply }: { reply: ChatMessage["reply"] }) {
 }
 
 /**
- * The builder's view of a chat (spec 098): the conversation in short with its right replies, what is still missing
+ * The builder's view of a chat (spec 098) or a scene (spec 099): the conversation in short with its right replies, what is still missing
  * before learners can see it, and a try-it preview.
  */
 export function ChatBlockCard({ content, details, preview }: Props) {
   const { t } = useTranslation();
-  const problems = chatProblems(content);
-  const { prompt, explanation, contact, messages } = content;
+  const scene = "character" in content;
+  const problems = scene ? sceneProblems(content) : chatProblems(content);
+  const speaker = scene ? content.character : content.contact;
+  const { prompt, explanation, messages } = content;
   return (
     <GroupBlockFrame className="border-dashed bg-muted/40">
       <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-        {t("pageBlocks.chatLabel", {
+        {t(scene ? "pageBlocks.sceneLabel" : "pageBlocks.chatLabel", {
           count: messages.length,
           max: CHAT_MAX_MESSAGES,
         })}
@@ -94,7 +97,7 @@ export function ChatBlockCard({ content, details, preview }: Props) {
       {details ?? (
         <div className="space-y-2">
           {prompt && <p className="font-medium">{prompt}</p>}
-          {contact && <p className="text-sm font-semibold">{contact}</p>}
+          {speaker && <p className="text-sm font-semibold">{speaker}</p>}
           {messages.length > 0 && (
             <ol className="space-y-2">
               {messages.map((m, i) => (

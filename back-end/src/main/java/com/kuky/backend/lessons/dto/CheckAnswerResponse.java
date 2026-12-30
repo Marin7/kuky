@@ -11,7 +11,7 @@ import java.util.Map;
  * with a non-empty explanation; a wrong answer reveals nothing but {@code correct: false}. {@code results}
  * (right/wrong per gap, in order) is set only for a MULTI_BLANK block (and per left item for a MATCHING block, per position for a SORT block, per item for a CLASSIFY block, per target for an instant DRAG_DROP_LINKED block, per selected block for a FIND_ERRORS block).
  * {@code corrections} (error block id → correction, non-empty ones only) is set only for a correct FIND_ERRORS answer that has some.
- * {@code next} (the messages that follow, possibly none) is set only for a right reply in a CHAT block.
+ * {@code next} (the messages that follow, possibly none) is set only for a right reply in a CHAT or SCENE block.
  */
 @JsonInclude(JsonInclude.Include.NON_NULL)
 public record CheckAnswerResponse(boolean correct, String explanation, List<Boolean> results,

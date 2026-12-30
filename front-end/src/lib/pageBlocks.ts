@@ -793,9 +793,9 @@ export interface ChatMessage {
   reply: ChatReply | null;
 }
 
-export interface ChatPublicContent {
+/** What a chat and a scene (spec 099) have in common; they differ in who speaks. */
+export interface ConversationContent {
   prompt: string;
-  contact?: string;
   /** Public (and preview): some message, maybe a later one, is audio. */
   hasAudio?: boolean;
   /** Public (and preview). */
@@ -804,6 +804,10 @@ export interface ChatPublicContent {
   messages?: ChatMessage[];
   /** Admin only — never present in public lesson data. */
   explanation?: string;
+}
+
+export interface ChatPublicContent extends ConversationContent {
+  contact?: string;
 }
 
 export interface ChatContent extends ChatPublicContent {
@@ -826,8 +830,37 @@ export interface ChatBlock {
   content: ChatPublicContent;
 }
 
+// Scene blocks (spec 099): a face-to-face conversation with one of the course's characters. Everything but who speaks
+// is a chat's: messages, limits, replies, segments. The names mirror the server's SceneContent.java.
+export const SCENE_CHARACTERS = ["Paula", "Martin", "Chica"] as const;
+export type SceneCharacterName = (typeof SCENE_CHARACTERS)[number];
+
+export interface ScenePublicContent extends ConversationContent {
+  character: SceneCharacterName;
+}
+
+export interface SceneContent extends ScenePublicContent {
+  messages: ChatMessage[];
+  explanation: string;
+}
+
+export const DEFAULT_SCENE: SceneContent = {
+  prompt: "",
+  explanation: "",
+  character: "Paula",
+  messages: [],
+};
+
+export interface SceneBlock {
+  id: string;
+  type: "SCENE";
+  row: number;
+  content: ScenePublicContent;
+}
+
 export type PageBlock =
   | ChatBlock
+  | SceneBlock
   | FindErrorsBlock
   | SortBlock
   | ClassifyBlock
@@ -878,8 +911,11 @@ export type AdminFindErrorsBlock = Omit<FindErrorsBlock, "content"> &
   AdminBlockFields & { content: FindErrorsContent };
 export type AdminChatBlock = Omit<ChatBlock, "content"> &
   AdminBlockFields & { content: ChatContent };
+export type AdminSceneBlock = Omit<SceneBlock, "content"> &
+  AdminBlockFields & { content: SceneContent };
 export type AdminPageBlock =
   | AdminChatBlock
+  | AdminSceneBlock
   | AdminFindErrorsBlock
   | AdminSortBlock
   | AdminClassifyBlock
@@ -1517,6 +1553,22 @@ export const createChatBlock = (
 
 export const updateChatBlock = (id: string, content: ChatContent) =>
   apiCall<AdminChatBlock>(`/admin/lesson-page-blocks/${id}`, {
+    method: "PUT",
+    body: JSON.stringify({ content }),
+  });
+
+/** Appends a scene (an empty draft — visitors do not see it). */
+export const createSceneBlock = (
+  pageId: string,
+  content: SceneContent = DEFAULT_SCENE,
+) =>
+  apiCall<AdminSceneBlock>(`/admin/lesson-pages/${pageId}/blocks`, {
+    method: "POST",
+    body: JSON.stringify({ type: "SCENE", content }),
+  });
+
+export const updateSceneBlock = (id: string, content: SceneContent) =>
+  apiCall<AdminSceneBlock>(`/admin/lesson-page-blocks/${id}`, {
     method: "PUT",
     body: JSON.stringify({ content }),
   });

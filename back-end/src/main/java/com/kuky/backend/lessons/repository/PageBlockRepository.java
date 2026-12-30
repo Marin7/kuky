@@ -31,8 +31,8 @@ public class PageBlockRepository {
     private static String selectBlock(BlockSet set) {
         return "SELECT b.*, i.version AS image_version, fi.version AS front_image_version, "
                 + "bi.version AS back_image_version, a.version AS audio_version, "
-                // Spec 098: a chat keeps its clips in its content.
-                + "CASE WHEN b.type = 'CHAT' THEN (SELECT jsonb_object_agg(c.id, c.version) FROM lesson_audio c "
+                // Specs 098, 099: a chat and a scene keep their clips in their content.
+                + "CASE WHEN b.type IN ('CHAT', 'SCENE') THEN (SELECT jsonb_object_agg(c.id, c.version) FROM lesson_audio c "
                 + "WHERE c.id IN (SELECT CAST(m ->> 'audioId' AS uuid) "
                 + "FROM jsonb_array_elements(b.content -> 'messages') m)) END AS chat_audio_versions "
                 + "FROM " + set.table() + " b LEFT JOIN lesson_images i ON i.id = b.image_id "

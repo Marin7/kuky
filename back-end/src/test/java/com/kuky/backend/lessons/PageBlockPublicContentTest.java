@@ -109,13 +109,19 @@ class PageBlockPublicContentTest {
     }
 
     @Test
-    void chatShowsOnlyItsPrompt_andAdminsGetTheVersionOfEveryClip() throws Exception {
+    void conversationsShowOnlyTheirPrompt_andAdminsGetTheVersionOfEveryClip() throws Exception {
+        for (String type : new String[] {"CHAT", "SCENE"}) {
+            conversationShowsOnlyItsPrompt(type);
+        }
+    }
+
+    private static void conversationShowsOnlyItsPrompt(String type) throws Exception {
         String clip = UUID.randomUUID().toString();
         JsonNode stored = M.readTree("{\"prompt\":\"P\",\"explanation\":\"E\",\"contact\":\"Lucía\",\"messages\":["
                 + "{\"text\":\"\",\"audioId\":\"" + clip + "\",\"reply\":{\"kind\":\"TEXT\",\"answers\":[\"Hola\"]}},"
                 + "{\"text\":\"Adiós\",\"audioId\":null,\"reply\":null}]}");
         JsonNode before = stored.deepCopy();
-        PageBlock b = new PageBlock(UUID.randomUUID(), UUID.randomUUID(), "CHAT", stored, 0, Instant.now(),
+        PageBlock b = new PageBlock(UUID.randomUUID(), UUID.randomUUID(), type, stored, 0, Instant.now(),
                 Instant.now(), null, null, 0, null, null, null, null, null, null, null, java.util.Map.of(clip, 4));
         assertEquals(M.readTree("{\"prompt\":\"P\"}"), b.publicContent());
         assertEquals(4, b.viewContent().path("messages").get(0).path("audioVersion").asInt());

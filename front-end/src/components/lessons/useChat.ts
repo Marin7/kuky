@@ -11,7 +11,8 @@ const PAUSE_MS = 800;
 
 export type ChatEntry =
   | { from: "contact"; message: ChatPublicMessage }
-  | { from: "me"; step: number; text: string };
+  /** `right`: the learner found it; false when it was shown to them. */
+  | { from: "me"; step: number; text: string; right: boolean };
 
 export type ChatStatus =
   | "idle"
@@ -36,13 +37,18 @@ interface ChatState {
 
 /**
  * One conversation being played (spec 098). Nothing is stored: leaving the page starts it again. The opening is
- * there at once; the messages that follow a right reply appear one by one, or together with reduced motion. A
+ * there at once; the messages that follow a right reply appear one by one, or together after one pause with reduced motion. A
  * request that fails is not a try.
+ *
+ * With `paced` (a scene, spec 099) only one message at a time appears, and the learner brings the next one with
+ * `goOn`.
  */
-export function useChat(actions: ChatActions) {
+export function useChat(actions: ChatActions, { paced = false } = {}) {
   const [state, setState] = useState<ChatState>(() => ({
-    shown: actions.opening.map((message) => ({ from: "contact", message })),
-    queue: [],
+    shown: (paced ? actions.opening.slice(0, 1) : actions.opening).map(
+      (message) => ({ from: "contact", message }),
+    ),
+    queue: paced ? actions.opening.slice(1) : [],
     wrongOptions: [],
     typed: "",
     wrongTries: 0,
@@ -53,7 +59,7 @@ export function useChat(actions: ChatActions) {
 
   const { queue, shown } = state;
   useEffect(() => {
-    if (queue.length === 0) return;
+    if (paced || queue.length === 0) return;
     const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     const timer = setTimeout(
       () =>
@@ -70,10 +76,10 @@ export function useChat(actions: ChatActions) {
             queue: s.queue.slice(count),
           };
         }),
-      still ? 0 : PAUSE_MS,
+      PAUSE_MS,
     );
     return () => clearTimeout(timer);
-  }, [queue]);
+  }, [queue, paced]);
 
   const last = shown[shown.length - 1];
   const current =
@@ -105,8 +111,15 @@ export function useChat(actions: ChatActions) {
     text: string,
     result: { next?: ChatPublicMessage[]; explanation?: string },
   ): Partial<ChatState> => ({
-    shown: [...shown, { from: "me", step: current!.step, text }],
-    queue: result.next ?? [],
+    shown: [
+      ...shown,
+      { from: "me", step: current!.step, text, right: status === "right" },
+      ...(paced ? (result.next ?? []).slice(0, 1) : []).map((message) => ({
+        from: "contact" as const,
+        message,
+      })),
+    ],
+    queue: paced ? (result.next ?? []).slice(1) : (result.next ?? []),
     wrongOptions: [],
     typed: "",
     wrongTries: 0,
@@ -140,6 +153,18 @@ export function useChat(actions: ChatActions) {
       )
         send({ option }, current.reply.options[option]);
     },
+    /** Paced only: the next waiting message appears. */
+    goOn: () =>
+      setState((s) =>
+        s.queue.length === 0
+          ? s
+          : {
+              ...s,
+              shown: [...s.shown, { from: "contact", message: s.queue[0] }],
+              queue: s.queue.slice(1),
+              status: "idle",
+            },
+      ),
     setTyped: useCallback(
       (typed: string) =>
         setState((s) => ({

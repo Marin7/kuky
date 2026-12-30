@@ -1,5 +1,5 @@
 // A1 · Unidad 1 (Somos familia) · Lección 1: Saludar, presentarse y despedirse — Saludos y despedidas según el momento del día.
-import { img, btn, box, group, card, raw, question, blanks, drag, match, sort, classify, chat } from "../lib/blocks.mjs";
+import { img, btn, box, group, card, raw, question, blanks, drag, match, sort, classify, chat, scene } from "../lib/blocks.mjs";
 
 export default {
   lesson: "fd2feadf-da6f-42de-9cbb-c4ac3b760429",
@@ -284,11 +284,33 @@ export default {
               { text: "¿Cómo te llamas?", answers: ["Me llamo Martin", "Me llamo…", "Soy Martin", "Soy Martin."] },
               { text: "¡Encantada! Me llamo Paula.", options: ["¡Encantado! / ¡Encantada!", "Por favor", "¡Buenas noches!"], correct: "¡Encantado! / ¡Encantada!" },
               { text: "¿Qué tal?", options: ["Tengo 32 años.", "Soy de Rumanía.", "¡Bien, gracias!"], correct: "¡Bien, gracias!" },
-              { text: "¿De dónde eres?", answers: ["Soy de Rumanía", "Soy de…"] },
+              { text: "¿De dónde eres?", answers: ["Soy de Rumanía", "Soy de {país}"] },
               { text: "¿A qué te dedicas?", options: ["Vivo en Bucarest.", "Soy informático.", "Me llamo Martin."], correct: "Soy informático." },
               { audio: "Hasta luego", answers: ["Hasta luego", "¡Hasta luego!", "Hasta luego.", "Adiós", "¡Adiós!"] },
             ],
             explanation: "¡Muy bien! Ya puedes hablar con una persona nueva en español.",
+          }),
+        ],
+      ],
+    },
+    {
+      key: "cara-a-cara-martin",
+      title: "Cara a cara con Martin",
+      description: "Son las 17:00. Habla con Martin.",
+      rows: [
+        [
+          scene({
+            character: "Martin",
+            messages: [
+              { text: "¡Buenas tardes!", options: ["¡Buenas noches!", "¡Buenas tardes!", "¡Adiós!"], correct: "¡Buenas tardes!" },
+              { text: "Me llamo Martin. ¿Y tú?", answers: ["Me llamo Ana", "Me llamo…", "Soy…"] },
+              { text: "¡Encantado!", options: ["¡Encantado! / ¡Encantada!", "¡De nada!", "¡Hasta luego!"], correct: "¡Encantado! / ¡Encantada!" },
+              { text: "Tengo 32 años. ¿Y tú?", options: ["Soy 20 años.", "Me llamo 20 años.", "Tengo 20 años."], correct: "Tengo 20 años." },
+              { text: "Vivo en Bucarest. ¿Dónde vives?", answers: ["Vivo en Bucarest", "Vivo en…"] },
+              { text: "Tengo una gata. Se llama Chica." },
+              { text: "¡Hasta luego!", options: ["¿Qué tal?", "¡Hasta luego!", "¡Hola!"], correct: "¡Hasta luego!" },
+            ],
+            explanation: "¡Genial! Para la edad usamos «tener»: «Tengo 20 años».",
           }),
         ],
       ],

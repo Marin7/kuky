@@ -7,20 +7,46 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import type { useChat } from "./useChat";
 
+/** A chat has its own fixed colours; a scene (spec 099) takes the site's. */
+const LOOKS = {
+  chat: {
+    hint: "text-[#54656f]",
+    option: "border-transparent bg-white text-[#008069]",
+    optionHover: "hover:bg-[#e7f8f2]",
+    wrong: "border-red-300 bg-red-50 text-red-800",
+    input: "border-transparent bg-white",
+    send: "bg-[#008069] text-white hover:bg-[#006e5a]",
+    reveal:
+      "border-transparent bg-white text-[#008069] hover:bg-[#e7f8f2] hover:text-[#008069]",
+  },
+  scene: {
+    hint: "text-muted-foreground",
+    option: "border-input bg-background text-foreground",
+    optionHover: "hover:bg-accent hover:text-accent-foreground",
+    wrong:
+      "border-red-300 bg-red-50 text-red-800 dark:border-red-800 dark:bg-red-950 dark:text-red-200",
+    input: "bg-background",
+    send: "",
+    reveal: "",
+  },
+};
+
 interface Props {
   chat: ReturnType<typeof useChat>;
   /** Prefix of the ids used here; the feedback's id is `<id>-feedback`. */
   id: string;
   /** The first control, which gets the focus when the conversation moves on. */
   firstRef: RefObject<HTMLElement | null>;
+  look?: keyof typeof LOOKS;
 }
 
 /**
- * Where the learner answers the last message (spec 098): three replies to pick from, or a text to write. While a
+ * Where the learner answers the last message of a chat (spec 098) or a scene (spec 099): three replies to pick from, or a text to write. While a
  * reply is checked nothing is `disabled`, only inert, so the keyboard focus is never lost.
  */
-export function ChatReplyArea({ chat, id, firstRef }: Props) {
+export function ChatReplyArea({ chat, id, firstRef, look = "chat" }: Props) {
   const { t } = useTranslation();
+  const colors = LOOKS[look];
   const reply = chat.current?.reply;
   if (!reply) return null;
   const checking = chat.status === "checking";
@@ -28,7 +54,10 @@ export function ChatReplyArea({ chat, id, firstRef }: Props) {
   if (reply.kind === "OPTIONS") {
     return (
       <div role="group" aria-label={t("pageBlocks.chatChoose")}>
-        <p aria-hidden="true" className="mb-1.5 px-1 text-xs text-[#54656f]">
+        <p
+          aria-hidden="true"
+          className={cn("mb-1.5 px-1 text-xs", colors.hint)}
+        >
           {t("pageBlocks.chatChoose")}
         </p>
         <div className="flex flex-col gap-1.5">
@@ -42,14 +71,18 @@ export function ChatReplyArea({ chat, id, firstRef }: Props) {
                 }
                 type="button"
                 aria-disabled={wrong || checking}
-                onClick={() => chat.choose(i)}
+                onClick={(e) => {
+                  // In a scene the replies appear where Continuar was: the second click of a double click is not one.
+                  if (look === "scene" && e.detail > 1) return;
+                  chat.choose(i);
+                }}
                 className={cn(
                   "flex min-h-11 w-full items-center justify-center gap-2 rounded-lg border px-4 py-2 text-center text-[15px] font-medium shadow-sm transition-colors wrap-anywhere focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2",
                   wrong
-                    ? "cursor-not-allowed border-red-300 bg-red-50 text-red-800"
+                    ? cn("cursor-not-allowed", colors.wrong)
                     : checking
-                      ? "cursor-wait border-transparent bg-white text-[#008069] opacity-60"
-                      : "cursor-pointer border-transparent bg-white text-[#008069] hover:bg-[#e7f8f2]",
+                      ? cn("cursor-wait opacity-60", colors.option)
+                      : cn("cursor-pointer", colors.option, colors.optionHover),
                 )}
               >
                 <span>{option}</span>
@@ -91,14 +124,17 @@ export function ChatReplyArea({ chat, id, firstRef }: Props) {
           autoCapitalize="off"
           spellCheck={false}
           onChange={(e) => chat.setTyped(e.target.value)}
-          className="h-11 min-w-0 flex-1 rounded-full border-transparent bg-white px-4"
+          className={cn("h-11 min-w-0 flex-1 rounded-full px-4", colors.input)}
         />
         <Button
           type="submit"
           size="icon"
           aria-label={t("pageBlocks.chatSend")}
           aria-disabled={checking || chat.typed.trim() === ""}
-          className="h-11 w-11 shrink-0 rounded-full bg-[#008069] text-white hover:bg-[#006e5a] aria-disabled:opacity-50"
+          className={cn(
+            "h-11 w-11 shrink-0 rounded-full aria-disabled:opacity-50",
+            colors.send,
+          )}
         >
           <SendHorizontal className="h-4 w-4" aria-hidden="true" />
         </Button>
@@ -108,7 +144,7 @@ export function ChatReplyArea({ chat, id, firstRef }: Props) {
           <Button
             type="button"
             variant="outline"
-            className="border-transparent bg-white text-[#008069] hover:bg-[#e7f8f2] hover:text-[#008069]"
+            className={colors.reveal}
             aria-disabled={checking}
             onClick={chat.reveal}
           >

@@ -1754,6 +1754,7 @@ export const esDict = {
       CLASSIFY: "Clasificar",
       FIND_ERRORS: "Encontrar errores",
       CHAT: "Conversación",
+      SCENE: "Escena cara a cara",
     },
   },
   pageBlocks: {
@@ -2059,7 +2060,7 @@ export const esDict = {
     chatOption: "Respuesta {{n}}",
     chatOptionCorrect: "La respuesta {{n}} es la correcta",
     chatAnswersHelp:
-      "No importan las mayúsculas ni los espacios de más; los acentos y la puntuación sí cuentan. Termina en «…» para aceptar todo lo que empiece así: «Me llamo…». La primera es la que enseña «Mostrar respuesta».",
+      "No importan las mayúsculas ni los espacios de más; los acentos y la puntuación sí cuentan. Termina en «…» para aceptar todo lo que empiece así: «Me llamo…», o en «{país}» para aceptar cualquier país: «Soy de {país}». La primera es la que enseña «Mostrar respuesta».",
     chatEqualOptions: "El mensaje {{n}} tiene dos respuestas iguales.",
     chatFull: "Una conversación admite como máximo {{max}} mensajes.",
     chatExplanationLabel: "Explicación (opcional)",
@@ -2083,6 +2084,15 @@ export const esDict = {
     chatWrongTag: "Incorrecta",
     chatAudioFrom: "mensaje de audio de {{name}}",
     chatDone: "Conversación terminada.",
+    addScene: "Añadir escena cara a cara",
+    deleteSceneBody:
+      "Se borrará la escena con todos sus mensajes. Esta acción no se puede deshacer.",
+    sceneLabel: "Escena cara a cara · {{count}}/{{max}} mensajes",
+    sceneCharacterLabel: "¿Con quién habla el alumno?",
+    sceneContinue: "Continuar",
+    sceneConversation: "La conversación completa",
+    sceneSpeaking: "Hablando…",
+    sceneAudio: "mensaje de audio",
     addMultiBlank: "Añadir actividad de huecos",
     deleteMultiBlankTitle: "¿Eliminar esta actividad?",
     multiBlankLabel: "Huecos · {{count}}/{{max}} cuadros de texto",

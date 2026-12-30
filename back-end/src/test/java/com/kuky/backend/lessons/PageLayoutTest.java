@@ -269,11 +269,13 @@ class PageLayoutTest {
     }
 
     @Test
-    void chatIsTopLevelOnly() {
-        assertDoesNotThrow(() -> PageLayout.validate(List.of(List.of(a, b)), Map.of(),
-                types(a, "CHAT", b, "BUTTON")));
-        assertThrows(IllegalArgumentException.class, () -> PageLayout.validate(List.of(List.of(a)),
-                Map.of(a, List.of(List.of(b))), types(a, "GROUP", b, "CHAT")));
+    void conversationsAreTopLevelOnly() {
+        for (String type : List.of("CHAT", "SCENE")) {
+            assertDoesNotThrow(() -> PageLayout.validate(List.of(List.of(a, b)), Map.of(),
+                    types(a, type, b, "BUTTON")));
+            assertThrows(IllegalArgumentException.class, () -> PageLayout.validate(List.of(List.of(a)),
+                    Map.of(a, List.of(List.of(b))), types(a, "GROUP", b, type)));
+        }
     }
 
     @Test

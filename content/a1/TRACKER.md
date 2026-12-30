@@ -18,7 +18,8 @@ Written by `node content/lesson.mjs tracker` from the local database. Only the n
 10. ¿Saludo o despedida? — classify
 11. Escucha y escribe — blanks
 12. Ordena la conversación — sort
-13. Mensajes de Paula [draft] — chat
+13. Mensajes de Paula — chat
+14. Cara a cara con Martin [draft] — scene
 
 Vocabulary: llamarse · tener · trabajar · ¡Hola! · ¡Buenos días! · ¡Buenas tardes! · ¡Buenas noches! · ¿Qué tal? · ¡Encantado! / ¡Encantada! · ¡Hasta luego! · ¡Adiós! · Por favor · ¡Gracias! · ¡De nada! · ¿Y tú? · el mensaje · responder
 

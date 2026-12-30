@@ -39,6 +39,8 @@ export function ChatBlockView({ activityId, content }: Props) {
   const id = `chat-${activityId}`;
   const contact = content.contact ?? "";
   const writing = chat.queue.length > 0;
+  // Once the contact has written again, a visible "¡Correcto!" would seem to be about the new message.
+  const answered = chat.shown[chat.shown.length - 1]?.from === "me";
 
   useEffect(() => {
     const list = listRef.current;
@@ -165,7 +167,9 @@ export function ChatBlockView({ activityId, content }: Props) {
             className={cn(
               "font-medium",
               chat.status === "right"
-                ? "text-green-700 dark:text-green-400"
+                ? answered
+                  ? "text-green-700 dark:text-green-400"
+                  : "sr-only"
                 : chat.status === "wrong"
                   ? "text-red-700 dark:text-red-400"
                   : chat.status === "checking"

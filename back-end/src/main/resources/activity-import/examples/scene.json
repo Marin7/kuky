@@ -1,0 +1,14 @@
+{
+  "format": "kuky-activity",
+  "version": 1,
+  "kind": "SCENE",
+  "prompt": "Habla con Paula.",
+  "explanation": "«Me llamo» sirve para decir tu nombre: Me llamo Ana.",
+  "character": "Paula",
+  "messages": [
+    {"text": "¡Hola! Soy Paula."},
+    {"text": "¿Cómo te llamas?", "options": ["Tengo Ana", "Me llamo Ana", "Soy de Ana"], "correct": "Me llamo Ana"},
+    {"text": "¡Encantada! ¿De dónde eres?", "accepted": ["Soy de Rumanía", "Soy de {país}"]},
+    {"text": "¡Qué bien! ¡Hasta luego!"}
+  ]
+}

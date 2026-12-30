@@ -16,5 +16,5 @@ Pages that exist only in production are kept and listed, and pictures or audio r
 ## Folders
 
 - `a1/`: one file per lesson, plus `TRACKER.md` (generated; notes by hand)
-- `art/`: picture kit and scenes; `IMAGES.md` lists the picture library (generated)
+- `art/`: picture kit and scenes (`node content/art/characters.mjs` redraws the characters of the face-to-face scenes for the website); `IMAGES.md` lists the picture library (generated)
 - `lib/`: the format, the checks (limits come from `front-end/src/lib`) and the database access

@@ -19,7 +19,7 @@ import java.util.UUID;
  * {@code backImageId} (with their versions); their stored {@code content} never holds the ids.
  * BUTTON, FLIP_CARD, TEXT, IMAGE and TEXT_INPUT blocks may reference a library audio clip (specs 081 and
  * 097, {@code audioId} and {@code audioVersion}); like the pictures, the id lives in a column, never in the stored {@code content}.
- * A CHAT block (spec 098) may use several clips, so their ids do live in its {@code content};
+ * A CHAT (spec 098) or SCENE (spec 099) block may use several clips, so their ids do live in its {@code content};
  * {@code chatAudioVersions} maps each to its version (null for every other type).
  */
 public record PageBlock(UUID id, UUID lessonPageId, String type, JsonNode content,
@@ -33,7 +33,7 @@ public record PageBlock(UUID id, UUID lessonPageId, String type, JsonNode conten
 
     private static final ObjectMapper MAPPER = new ObjectMapper();
 
-    /** Every type but CHAT. */
+    /** Every type but CHAT and SCENE. */
     public PageBlock(UUID id, UUID lessonPageId, String type, JsonNode content,
                      int displayOrder, Instant createdAt, Instant updatedAt,
                      UUID imageId, Integer imageVersion, int rowIndex, UUID parentBlockId,
@@ -67,13 +67,13 @@ public record PageBlock(UUID id, UUID lessonPageId, String type, JsonNode conten
     /**
      * Content for non-teacher callers (the only accessor allowed on public paths): like
      * {@link #viewContent()}, but an ACTIVITY, FILL_ANSWER or DRAG_DROP_LINKED keeps just
-     * {@code prompt} (a MULTI_BLANK, a MATCHING, a SORT, a CLASSIFY, a FIND_ERRORS and a CHAT likewise) — never the correct answer(s) or the explanation.
+     * {@code prompt} (a MULTI_BLANK, a MATCHING, a SORT, a CLASSIFY, a FIND_ERRORS, a CHAT and a SCENE likewise) — never the correct answer(s) or the explanation.
      */
     public JsonNode publicContent() {
         if (!"ACTIVITY".equals(type) && !"FILL_ANSWER".equals(type)
                 && !"DRAG_DROP_LINKED".equals(type) && !"MULTI_BLANK".equals(type)
                 && !"MATCHING".equals(type) && !"SORT".equals(type) && !"CLASSIFY".equals(type)
-                && !"FIND_ERRORS".equals(type) && !"CHAT".equals(type)) {
+                && !"FIND_ERRORS".equals(type) && !"CHAT".equals(type) && !"SCENE".equals(type)) {
             return viewContent();
         }
         ObjectNode node = MAPPER.createObjectNode();
@@ -87,7 +87,7 @@ public record PageBlock(UUID id, UUID lessonPageId, String type, JsonNode conten
     /**
      * Content as clients see it: IMAGE blocks add {@code imageId} and {@code version}; a FLIP_CARD
      * adds them to each side whose kind is IMAGE. A BUTTON, FLIP_CARD, TEXT, IMAGE or TEXT_INPUT
-     * with a clip adds {@code audioId} and {@code audioVersion} (specs 081, 097; not secret); a CHAT adds {@code audioVersion} to each audio message.
+     * with a clip adds {@code audioId} and {@code audioVersion} (specs 081, 097; not secret); a CHAT or SCENE adds {@code audioVersion} to each audio message.
      */
     public JsonNode viewContent() {
         if ("FLIP_CARD".equals(type)) {
@@ -96,7 +96,7 @@ public record PageBlock(UUID id, UUID lessonPageId, String type, JsonNode conten
         if ("BUTTON".equals(type) || "TEXT".equals(type) || "TEXT_INPUT".equals(type)) {
             return withAudio(content);
         }
-        if ("CHAT".equals(type)) {
+        if ("CHAT".equals(type) || "SCENE".equals(type)) {
             return chatView();
         }
         if (!"IMAGE".equals(type)) {

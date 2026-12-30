@@ -58,6 +58,7 @@ public final class ActivityImport {
         kinds.put("CLASSIFY", "CLASSIFY");
         kinds.put("FIND_ERRORS", "FIND_ERRORS");
         kinds.put("CHAT", "CHAT");
+        kinds.put("SCENE", "SCENE");
         KINDS = Collections.unmodifiableMap(kinds);
     }
 
@@ -218,8 +219,8 @@ public final class ActivityImport {
 
         readHeader(root, p);
         String kind = readKind(root, p);
-        // Spec 098: a conversation has no blocks, so only it may leave the list out.
-        boolean noBlocks = "CHAT".equals(kind) && (root.get("blocks") == null || root.get("blocks").isNull());
+        // Specs 098, 099: a conversation has no blocks, so only it may leave the list out.
+        boolean noBlocks = ChatContent.isConversation(kind) && (root.get("blocks") == null || root.get("blocks").isNull());
         Map<String, Local> blocks = noBlocks ? Map.of() : readBlocks(root.get("blocks"), p);
         int blockCount = 1;
         for (Local b : blocks.values()) {
@@ -633,6 +634,15 @@ public final class ActivityImport {
                 ArrayNode messages = c.putArray("messages");
                 forEach(root, "messages", p, (n, path) -> messages.add(readChatMessage(n, path, p)));
             }
+            case "SCENE" -> {
+                c.set("character", root.get("character"));
+                if (!SceneContent.isCharacter(root.get("character"))) {
+                    p.add("character", SceneContent.CHARACTER_REQUIRED);
+                    c.put("character", SceneContent.CHARACTERS.get(0)); // so the rest is checked too
+                }
+                ArrayNode messages = c.putArray("messages");
+                forEach(root, "messages", p, (n, path) -> messages.add(readChatMessage(n, path, p)));
+            }
             default -> throw new IllegalStateException(kind);
         }
         return new Activity(c, first, second, own);
@@ -764,6 +774,7 @@ public final class ActivityImport {
             case "CLASSIFY" -> ClassifyContent.normalize(content);
             case "FIND_ERRORS" -> FindErrorsContent.normalize(content);
             case "CHAT" -> ChatContent.normalize(content);
+            case "SCENE" -> SceneContent.normalize(content);
             default -> throw new IllegalStateException(type);
         };
     }
@@ -838,8 +849,9 @@ public final class ActivityImport {
                             + " elementos, con al menos un error y un elemento correcto.");
                 }
             }
-            case "CHAT" -> {
-                for (ChatContent.Problem problem : ChatContent.problems(content)) {
+            case "CHAT", "SCENE" -> {
+                for (ChatContent.Problem problem : "SCENE".equals(type)
+                        ? SceneContent.problems(content) : ChatContent.problems(content)) {
                     p.add(problem.message() < 0 ? "messages" : "messages[" + problem.message() + "]",
                             switch (problem.code()) {
                                 case CONTACT -> "Falta el nombre del contacto.";

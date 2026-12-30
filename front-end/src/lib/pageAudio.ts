@@ -3,8 +3,8 @@
 import type { PageBlock } from "@/lib/pageBlocks";
 
 function blockHasAudio(block: PageBlock): boolean {
-  // A chat (spec 098) may bring its first clip only later on; the server says so from the start.
-  if (block.type === "CHAT") {
+  // A chat (spec 098) or a scene (spec 099) may bring its first clip only later on; the server says so from the start.
+  if (block.type === "CHAT" || block.type === "SCENE") {
     return (
       block.content.hasAudio ??
       (block.content.messages ?? []).some((m) => m.audioId)

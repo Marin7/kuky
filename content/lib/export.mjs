@@ -12,8 +12,8 @@ export function exportSql(lessons, history, { force = false } = {}) {
   const pages = rows(`SELECT p.id, p.title, p.lesson_id, p.published_at IS NOT NULL AS published, p.has_unpublished_changes AS pending, ${DRAFT_HASH} AS hash FROM lesson_pages p WHERE p.lesson_id IN (${list(lessonIds)}) ORDER BY p.display_order`);
   const ofPages = `lesson_page_id IN (${list(pages.map((p) => p.id))})`;
   const media = (cols) => ["lesson_page_blocks", "lesson_page_published_blocks"].flatMap((t) => cols.map((c) => `SELECT ${c} FROM ${t} WHERE ${ofPages}`)).join(" UNION ");
-  // A chat names its clips in its content.
-  const chatClips = ["lesson_page_blocks", "lesson_page_published_blocks"].map((t) => `SELECT CAST(m ->> 'audioId' AS uuid) FROM ${t}, jsonb_array_elements(content -> 'messages') m WHERE type = 'CHAT' AND ${ofPages}`).join(" UNION ");
+  // A chat or a scene names its clips in its content.
+  const chatClips = ["lesson_page_blocks", "lesson_page_published_blocks"].map((t) => `SELECT CAST(m ->> 'audioId' AS uuid) FROM ${t}, jsonb_array_elements(content -> 'messages') m WHERE type IN ('CHAT', 'SCENE') AND ${ofPages}`).join(" UNION ");
   const where = {
     units: `id IN (SELECT unit_id FROM lessons WHERE id IN (${list(lessonIds)}))`,
     lessons: `id IN (${list(lessonIds)})`,

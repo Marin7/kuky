@@ -22,7 +22,7 @@ public class ActivityImportInstructions {
     /** Example files, in the order the kinds are listed (each must import as-is; see the integration test). */
     public static final List<String> EXAMPLES = List.of(
             "question", "fill-answer", "multi-blank", "drag-drop", "matching", "sort", "classify", "find-errors",
-            "chat");
+            "chat", "scene");
 
     private final String text;
 
@@ -79,6 +79,7 @@ public class ActivityImportInstructions {
         values.put("FIND_MAX", FindErrorsContent.MAX_ITEMS);
         values.put("CORRECTION_LENGTH", FindErrorsContent.MAX_CORRECTION_LENGTH);
         values.put("CHAT_CONTACT", ChatContent.MAX_CONTACT_LENGTH);
+        values.put("SCENE_CHARACTERS", String.join(", ", SceneContent.CHARACTERS));
         values.put("CHAT_MESSAGES", ChatContent.MAX_MESSAGES);
         values.put("CHAT_MESSAGE_LENGTH", ChatContent.MAX_MESSAGE_LENGTH);
         values.put("CHAT_OPTIONS", ChatContent.OPTIONS);

@@ -35,6 +35,7 @@ import { ClassifyCategoryFrame } from "./ClassifyCategoryFrame";
 import { ClassifyItem } from "./ClassifyItem";
 import { ClassifyProvider, useHasClassifyProvider } from "./ClassifyContext";
 import { ChatBlockView } from "./ChatBlockView";
+import { SceneBlockView } from "./SceneBlockView";
 import { FindErrorsBlockView } from "./FindErrorsBlockView";
 import { FindErrorsItem } from "./FindErrorsItem";
 import {
@@ -440,6 +441,9 @@ export function BlockView({ block }: { block: PageBlock }) {
   }
   if (block.type === "CHAT") {
     return <ChatBlockView activityId={block.id} content={block.content} />;
+  }
+  if (block.type === "SCENE") {
+    return <SceneBlockView activityId={block.id} content={block.content} />;
   }
   if (block.type === "DRAG_DROP_LINKED") {
     return (

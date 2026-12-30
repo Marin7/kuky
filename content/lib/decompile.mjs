@@ -50,7 +50,8 @@ export function pageSource(page, names) {
       case "SORT": return act("sort", b, [`items: ${L(c.itemIds)}`, c.arrows && "arrows: true"]);
       case "CLASSIFY": return act("classify", b, [`categories: [${c.categoryIds.map((g) => L([g, ...c.items.filter((i) => i.categoryId === g).map((i) => i.id)])).join(", ")}]`]);
       case "FIND_ERRORS": return act("findErrors", b, [`items: ${L(c.items.map((i) => i.id))}`, `errors: { ${c.items.filter((i) => i.wrong).map((i) => `${R(i.id)}: ${J(i.correction)}`).join(", ")} }`]);
-      case "CHAT": return act("chat", b, [c.contact && `contact: ${J(c.contact)}`, `messages: [${c.messages.map((m) => {
+      case "CHAT":
+      case "SCENE": return act(b.type === "CHAT" ? "chat" : "scene", b, [c.contact && `contact: ${J(c.contact)}`, c.character && `character: ${J(c.character)}`, `messages: [${c.messages.map((m) => {
         const r = m.reply, f = { ...(m.audioId ? { audio: names.audio.get(m.audioId) ?? m.audioId } : { text: m.text }), ...(r?.kind === "OPTIONS" && { options: r.options, ...(r.correct !== null && { correct: r.options[r.correct] }) }), ...(r?.kind === "TEXT" && { answers: r.answers }) };
         return `{ ${Object.entries(f).map(([k, v]) => `${k}: ${J(v)}`).join(", ")} }`;
       }).join(", ")}]`]);

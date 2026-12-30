@@ -16,8 +16,8 @@ import java.util.UUID;
 /**
  * The shared audio library (spec 081). Never selects {@code data} except in {@link #findFile}: list and
  * usage queries stay light. A clip is in use while a block of a page's draft or published version
- * references it (each block id counted once), in its {@code audio_id} column or, for a CHAT (spec 098), in one
- * of the messages of its {@code content}. Chats have no foreign key, hence {@link #lockForUse} and
+ * references it (each block id counted once), in its {@code audio_id} column or, for a CHAT or SCENE (specs 098, 099), in one
+ * of the messages of its {@code content}. They have no foreign key, hence {@link #lockForUse} and
  * {@link #lockForDelete}.
  */
 @Repository
@@ -31,7 +31,7 @@ public class LessonAudioRepository {
 
     /** SQL: whether the block uses the clip {@code id} (a uuid expression). */
     private static String uses(String block, String id) {
-        return "(" + block + ".audio_id = " + id + " OR (" + block + ".type = 'CHAT' AND " + block
+        return "(" + block + ".audio_id = " + id + " OR (" + block + ".type IN ('CHAT', 'SCENE') AND " + block
                 + ".content @> jsonb_build_object('messages', jsonb_build_array("
                 + "jsonb_build_object('audioId', CAST(" + id + " AS text))))))";
     }

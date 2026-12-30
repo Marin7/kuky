@@ -22,6 +22,8 @@ import java.util.UUID;
  * visitors. Visitors get the conversation in segments: the opening with the page, and each next one only with the
  * right reply (or its reveal), because later messages often give the answer away.
  *
+ * <p>A SCENE (spec 099, {@link SceneContent}) keeps its messages in the same shape and shares every rule about them.
+ *
  * <p>The limits, the problems and the segments are mirrored in {@code front-end/src/lib/pageBlocks.ts}
  * ({@code CHAT_*}) and {@code front-end/src/lib/chatActivity.ts} — keep them identical.
  */
@@ -37,9 +39,17 @@ public final class ChatContent {
     public static final int MAX_ANSWERS = 5;
     public static final int MAX_ANSWER_LENGTH = 100;
 
+    /** Ends an accepted reply that takes any country. */
+    private static final String COUNTRY = "{país}";
+
     private static final ObjectMapper MAPPER = new ObjectMapper();
 
     private ChatContent() {}
+
+    /** Whether blocks of this type hold a conversation: {@code messages} in the shape above. */
+    public static boolean isConversation(String type) {
+        return "CHAT".equals(type) || "SCENE".equals(type);
+    }
 
     /** What an unfinished conversation is missing. */
     public enum ProblemCode { CONTACT, NO_REPLY, EMPTY_MESSAGE, OPTIONS, CORRECT, ANSWERS }
@@ -51,6 +61,15 @@ public final class ChatContent {
 
     /** Returns exactly the stored shape; anything invalid is a 422 (too many messages, a 409). */
     public static ObjectNode normalize(JsonNode content) {
+        ObjectNode node = normalizeTexts(content);
+        node.put("contact", limited(text(content, "contact", "El nombre del contacto"), MAX_CONTACT_LENGTH,
+                "El nombre del contacto"));
+        node.set("messages", normalizeMessages(content));
+        return node;
+    }
+
+    /** {@code {prompt, explanation}}, the start of every conversation. */
+    static ObjectNode normalizeTexts(JsonNode content) {
         if (content == null || !content.isObject()) {
             throw new IllegalArgumentException("El contenido de la conversación no es válido.");
         }
@@ -58,9 +77,12 @@ public final class ChatContent {
         node.put("prompt", limited(text(content, "prompt", "La instrucción"), MAX_PROMPT_LENGTH, "La instrucción"));
         node.put("explanation",
                 limited(text(content, "explanation", "La explicación"), MAX_EXPLANATION_LENGTH, "La explicación"));
-        node.put("contact", limited(text(content, "contact", "El nombre del contacto"), MAX_CONTACT_LENGTH,
-                "El nombre del contacto"));
-        ArrayNode messages = node.putArray("messages");
+        return node;
+    }
+
+    /** The conversation's messages in their stored shape. */
+    static ArrayNode normalizeMessages(JsonNode content) {
+        ArrayNode messages = MAPPER.createArrayNode();
         JsonNode raw = content.get("messages");
         if (raw != null && !raw.isNull()) {
             if (!raw.isArray()) {
@@ -71,7 +93,7 @@ public final class ChatContent {
             }
             raw.forEach(m -> messages.add(normalizeMessage(m)));
         }
-        return node;
+        return messages;
     }
 
     /** One message in its stored shape: {@code {text, audioId, reply}}. */
@@ -167,10 +189,17 @@ public final class ChatContent {
     /** Everything that keeps the conversation hidden from visitors: its own problems first, then per message. */
     public static List<Problem> problems(JsonNode stored) {
         List<Problem> out = new ArrayList<>();
-        JsonNode messages = stored.path("messages");
         if (stored.path("contact").asText("").isEmpty()) {
             out.add(new Problem(ProblemCode.CONTACT, -1));
         }
+        out.addAll(messageProblems(stored));
+        return out;
+    }
+
+    /** The problems of the messages alone, whoever says them. */
+    static List<Problem> messageProblems(JsonNode stored) {
+        List<Problem> out = new ArrayList<>();
+        JsonNode messages = stored.path("messages");
         boolean asks = false;
         for (JsonNode m : messages) {
             asks |= expectsReply(m);
@@ -216,9 +245,13 @@ public final class ChatContent {
         ObjectNode node = MAPPER.createObjectNode();
         node.put("prompt", view.path("prompt").asText(""));
         node.put("contact", view.path("contact").asText(""));
+        putOpening(node, view);
+        return node;
+    }
+
+    static void putOpening(ObjectNode node, JsonNode view) {
         node.put("hasAudio", !audioIds(view).isEmpty());
         node.set("opening", MAPPER.valueToTree(next(view, -1)));
-        return node;
     }
 
     /** The messages after {@code step}, up to and including the next one that expects a reply (−1: the opening). */
@@ -298,8 +331,16 @@ public final class ChatContent {
         return false;
     }
 
-    /** The whole text; or, when the accepted reply ends in "…" ("Me llamo…"), that start and at least a letter more. */
+    /**
+     * The whole text; or, when the accepted reply ends in "…" ("Me llamo…"), that start and at least a letter more;
+     * or, when it ends in "{país}" ("Soy de {país}"), that start and a country, with or without a full stop.
+     */
     private static boolean matches(String typed, String accepted) {
+        if (accepted.endsWith(COUNTRY)) {
+            String before = accepted.substring(0, accepted.length() - COUNTRY.length());
+            return Countries.follows(typed, before)
+                    || typed.endsWith(".") && Countries.follows(typed.substring(0, typed.length() - 1), before);
+        }
         String start = accepted.replaceFirst("\\s*(…|\\.{3})$", "");
         if (start.isEmpty() || start.equals(accepted)) {
             return typed.equals(accepted);

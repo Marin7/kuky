@@ -125,6 +125,13 @@ final class PublicPageAssembler {
                 } else {
                     hiddenActivities.add(b.id());
                 }
+            } else if ("SCENE".equals(b.type())) {
+                // Spec 099: like a chat.
+                if (SceneContent.isPlayable(b.content())) {
+                    linkedPublic.put(b.id(), SceneContent.publicView(b.viewContent()));
+                } else {
+                    hiddenActivities.add(b.id());
+                }
             } else if ("CLASSIFY".equals(b.type())) {
                 // Spec 087: category groups and items are tagged with their role; the assignments never leave.
                 List<PageBlock> samePage = samePage(all, b);

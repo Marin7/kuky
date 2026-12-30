@@ -1,17 +1,21 @@
-// Chat activity rules (spec 098) shared by the learner view, the builder and the lesson tool in content/ (which
-// loads this file with Node, so only type syntax that can be stripped). Mirrors the server's ChatContent.java — keep
+// Rules of the chat (spec 098) and the face-to-face scene (spec 099), shared by the learner view, the builder and the lesson tool in content/ (which
+// loads this file with Node, so only type syntax that can be stripped). Mirrors the server's ChatContent.java and SceneContent.java — keep
 // the problems, the segments and the check identical.
 import {
   checkChat,
   normalizeAnswer,
   revealChat,
   type ChatMessage,
-  type ChatPublicContent,
   type ChatPublicMessage,
   type ChatReplyInput,
   type ChatResult,
   type ChatReveal,
+  type ConversationContent,
 } from "@/lib/pageBlocks";
+import { countryFollows } from "@/lib/countries";
+
+/** Ends an accepted reply that takes any country. */
+const COUNTRY = "{país}";
 
 export type ChatProblemCode =
   | "CONTACT"
@@ -34,6 +38,14 @@ export function chatProblems(content: {
 }): ChatProblem[] {
   const out: ChatProblem[] = [];
   if (content.contact.trim() === "") out.push({ code: "CONTACT", message: -1 });
+  return [...out, ...sceneProblems(content)];
+}
+
+/** The same for a scene, whose character is always known: only its messages can be unfinished. */
+export function sceneProblems(content: {
+  messages: ChatMessage[];
+}): ChatProblem[] {
+  const out: ChatProblem[] = [];
   if (!content.messages.some((m) => m.reply))
     out.push({ code: "NO_REPLY", message: -1 });
   content.messages.forEach((m, message) => {
@@ -77,11 +89,19 @@ export function nextChatMessages(
 
 /**
  * Whether a written reply is an accepted one: the whole text; or, when the accepted reply ends in "…"
- * ("Me llamo…"), that start and at least a letter more.
+ * ("Me llamo…"), that start and at least a letter more; or, when it ends in "{país}" ("Soy de {país}"), that start
+ * and a country, with or without a full stop.
  */
 export function chatAnswerMatches(typed: string, accepted: string): boolean {
   const text = normalizeAnswer(typed);
   const whole = normalizeAnswer(accepted);
+  if (whole.endsWith(COUNTRY)) {
+    const before = whole.slice(0, -COUNTRY.length);
+    return (
+      countryFollows(text, before) ||
+      (text.endsWith(".") && countryFollows(text.slice(0, -1), before))
+    );
+  }
   const start = whole.replace(/\s*(…|\.{3})$/, "");
   if (start === "" || start === whole) return text !== "" && text === whole;
   return (
@@ -96,12 +116,12 @@ export interface ChatActions {
 }
 
 /**
- * What a chat needs to be played: against the server for public content, or locally when the content carries
+ * What a chat or a scene needs to be played: against the server for public content, or locally when the content carries
  * `messages` (the teacher's own content — no request is made).
  */
 export function chatActions(
   blockId: string,
-  content: ChatPublicContent,
+  content: ConversationContent,
 ): ChatActions {
   const messages = content.messages;
   if (!messages) {

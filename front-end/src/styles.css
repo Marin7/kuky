@@ -142,6 +142,17 @@
 }
 
 /* Spec 093: a word of "¿El o la?" flying in from above, and the flash of a box after a sort. */
+/* A character of a face-to-face scene while its clip plays (spec 099). */
+@keyframes scene-speak {
+  0%,
+  100% {
+    transform: rotate(-1.2deg);
+  }
+  50% {
+    transform: rotate(1.2deg);
+  }
+}
+
 @keyframes gender-fly-in {
   from {
     opacity: 0;

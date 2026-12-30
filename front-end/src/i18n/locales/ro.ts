@@ -1452,6 +1452,7 @@ export const roDict = {
       CLASSIFY: "Clasificare",
       FIND_ERRORS: "Găsește greșelile",
       CHAT: "Conversație",
+      SCENE: "Scenă față în față",
     },
   },
   pageBlocks: {
@@ -1767,7 +1768,7 @@ export const roDict = {
     chatOption: "Răspunsul {{n}}",
     chatOptionCorrect: "Răspunsul {{n}} este cel corect",
     chatAnswersHelp:
-      "Majusculele și spațiile în plus nu contează; accentele și punctuația contează. Termină cu „…” ca să accepți orice începe așa: „Me llamo…”. „Arată răspunsul” îl arată pe primul.",
+      "Majusculele și spațiile în plus nu contează; accentele și punctuația contează. Termină cu „…” ca să accepți orice începe așa: „Me llamo…”, sau cu „{país}” ca să accepți orice țară, în spaniolă: „Soy de {país}”. „Arată răspunsul” îl arată pe primul.",
     chatEqualOptions: "Mesajul {{n}} are două răspunsuri identice.",
     chatFull: "O conversație poate avea cel mult {{max}} mesaje.",
     chatExplanationLabel: "Explicație (opțional)",
@@ -1791,6 +1792,15 @@ export const roDict = {
     chatWrongTag: "Greșit",
     chatAudioFrom: "mesaj audio de la {{name}}",
     chatDone: "Conversația s-a încheiat.",
+    addScene: "Adaugă scenă față în față",
+    deleteSceneBody:
+      "Scena și toate mesajele ei vor fi șterse. Acțiunea nu poate fi anulată.",
+    sceneLabel: "Scenă față în față · {{count}}/{{max}} mesaje",
+    sceneCharacterLabel: "Cu cine vorbește elevul?",
+    sceneContinue: "Continuă",
+    sceneConversation: "Conversația completă",
+    sceneSpeaking: "Vorbește…",
+    sceneAudio: "mesaj audio",
     addMultiBlank: "Adaugă activitate cu spații goale",
     deleteMultiBlankTitle: "Ștergi această activitate?",
     multiBlankLabel: "Spații goale · {{count}}/{{max}} casete de text",

@@ -31,6 +31,7 @@ import {
   Brackets,
   ArrowDownUp,
   MessagesSquare,
+  Speech,
   ScanSearch,
   Shapes,
   ArrowLeftRight,
@@ -61,9 +62,13 @@ import {
   createClassifyBlock,
   createChatBlock,
   updateChatBlock,
+  createSceneBlock,
+  updateSceneBlock,
   CHAT_MAX_MESSAGES,
   type AdminChatBlock,
+  type AdminSceneBlock,
   type ChatContent,
+  type SceneContent,
   createFindErrorsBlock,
   updateFindErrorsBlock,
   FIND_ERRORS_MAX_ITEMS,
@@ -200,6 +205,7 @@ import { ClassifyPreview } from "./ClassifyPreview";
 import { ChatBlockCard } from "./ChatBlockCard";
 import { ChatEditor } from "./ChatEditor";
 import { ChatPreview } from "./ChatPreview";
+import { SceneEditor } from "./SceneEditor";
 import { FindErrorsBlockCard } from "./FindErrorsBlockCard";
 import { FindErrorsEditor } from "./FindErrorsEditor";
 import { FindErrorsPreview } from "./FindErrorsPreview";
@@ -561,6 +567,8 @@ export function PageContentEditor({
     addBlock(() => createFindErrorsBlock(pageId), true);
   /** Appends an empty chat and opens it for editing. */
   const addChat = () => addBlock(() => createChatBlock(pageId), true);
+  /** Appends an empty face-to-face scene and opens it for editing. */
+  const addScene = () => addBlock(() => createSceneBlock(pageId), true);
 
   const addGroup = () => addBlock(() => createGroupBlock(pageId), false);
 
@@ -708,12 +716,13 @@ export function PageContentEditor({
     }
   };
 
-  const saveChat = async (value: ChatContent) => {
+  /** A chat or a scene. */
+  const saveConversation = async (update: (id: string) => Promise<unknown>) => {
     if (!editing || editing === NEW) return;
     setSaving(true);
     setSaveError(null);
     try {
-      await updateChatBlock(editing, value);
+      await update(editing);
       await load();
       stopEditing();
     } catch (e) {
@@ -727,6 +736,11 @@ export function PageContentEditor({
       setSaving(false);
     }
   };
+
+  const saveChat = (value: ChatContent) =>
+    saveConversation((id) => updateChatBlock(id, value));
+  const saveScene = (value: SceneContent) =>
+    saveConversation((id) => updateSceneBlock(id, value));
 
   const saveClassify = async (value: ClassifyContent) => {
     if (!editing || editing === NEW) return;
@@ -825,6 +839,7 @@ export function PageContentEditor({
             b.type === "CLASSIFY" ||
             b.type === "FIND_ERRORS" ||
             b.type === "CHAT" ||
+            b.type === "SCENE" ||
             b.type === "DRAG_DROP_LINKED",
         )
         .map((b) => b.id),
@@ -1149,6 +1164,7 @@ export function PageContentEditor({
       block.type === "CLASSIFY" ||
       block.type === "FIND_ERRORS" ||
       block.type === "CHAT" ||
+      block.type === "SCENE" ||
       block.type === "DRAG_DROP_LINKED"
         ? []
         : [
@@ -1741,6 +1757,32 @@ export function PageContentEditor({
     />
   );
 
+  const renderScene = (block: AdminSceneBlock) => (
+    <ChatBlockCard
+      content={block.content}
+      details={
+        editing === block.id ? (
+          <SceneEditor
+            activityId={block.id}
+            initial={block.content}
+            saving={saving}
+            error={saveError}
+            onSave={saveScene}
+            onCancel={cancelEditing}
+            onDirtyChange={handleDirty}
+          />
+        ) : undefined
+      }
+      preview={
+        <ChatPreview
+          key={JSON.stringify(block.content)}
+          activityId={block.id}
+          content={block.content}
+        />
+      }
+    />
+  );
+
   const renderClassify = (block: AdminClassifyBlock) => {
     const placed = flattenBlocks(blocks as AnyPageBlock[]);
     const byId = new Map(pageItemBlocks.map((b) => [b.id, b] as const));
@@ -1977,6 +2019,14 @@ export function PageContentEditor({
               </Button>
               <Button
                 variant="outline"
+                onClick={() => void addScene()}
+                disabled={busy || atLimit}
+              >
+                <Speech className="mr-2 h-4 w-4" />
+                {t("pageBlocks.addScene")}
+              </Button>
+              <Button
+                variant="outline"
                 onClick={() => void addLinkedDragDrop()}
                 disabled={busy || atLimit}
               >
@@ -2097,9 +2147,11 @@ export function PageContentEditor({
                                         ? renderFindErrors(block)
                                         : block.type === "CHAT"
                                           ? renderChat(block)
-                                          : block.type === "DRAG_DROP_LINKED"
-                                            ? renderLinkedDragDrop(block)
-                                            : renderLeafBody(block)}
+                                          : block.type === "SCENE"
+                                            ? renderScene(block)
+                                            : block.type === "DRAG_DROP_LINKED"
+                                              ? renderLinkedDragDrop(block)
+                                              : renderLeafBody(block)}
                       </div>
                     ))}
                   </div>
@@ -2175,7 +2227,8 @@ export function PageContentEditor({
                           toDelete?.type === "SORT" ||
                           toDelete?.type === "CLASSIFY" ||
                           toDelete?.type === "FIND_ERRORS" ||
-                          toDelete?.type === "CHAT"
+                          toDelete?.type === "CHAT" ||
+                          toDelete?.type === "SCENE"
                         ? t("pageBlocks.deleteMultiBlankTitle")
                         : toDelete?.type === "DRAG_DROP_LINKED"
                           ? t("pageBlocks.deleteLinkedDragDropTitle")
@@ -2196,11 +2249,13 @@ export function PageContentEditor({
                           ? t("pageBlocks.deleteFindErrorsBody")
                           : toDelete?.type === "CHAT"
                             ? t("pageBlocks.deleteChatBody")
-                            : toDelete?.type === "CLASSIFY"
-                              ? t("pageBlocks.deleteClassifyBody")
-                              : toDelete?.type === "DRAG_DROP_LINKED"
-                                ? t("pageBlocks.deleteLinkedDragDropBody")
-                                : t("pageBlocks.deleteBody")}
+                            : toDelete?.type === "SCENE"
+                              ? t("pageBlocks.deleteSceneBody")
+                              : toDelete?.type === "CLASSIFY"
+                                ? t("pageBlocks.deleteClassifyBody")
+                                : toDelete?.type === "DRAG_DROP_LINKED"
+                                  ? t("pageBlocks.deleteLinkedDragDropBody")
+                                  : t("pageBlocks.deleteBody")}
               </AlertDialogDescription>
             </AlertDialogHeader>
             <AlertDialogFooter>

@@ -9,7 +9,7 @@ export const uuid = (...parts) => {
 };
 const isUuid = (s) => /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/.test(s ?? "");
 export const pageIdOf = (lessonId, page) => page.id ?? uuid(lessonId, page.key);
-const ACTIVITIES = new Set(["ACTIVITY", "FILL_ANSWER", "MULTI_BLANK", "DRAG_DROP_LINKED", "MATCHING", "SORT", "CLASSIFY", "FIND_ERRORS", "CHAT"]);
+const ACTIVITIES = new Set(["ACTIVITY", "FILL_ANSWER", "MULTI_BLANK", "DRAG_DROP_LINKED", "MATCHING", "SORT", "CLASSIFY", "FIND_ERRORS", "CHAT", "SCENE"]);
 const THEORY = new Set(["TEXT", "IMAGE", "FLIP_CARD", "GROUP"]);
 const ITEM = ["BUTTON", "TEXT", "IMAGE"];
 const TEXT_WARN = 350; // beginners: keep pages light
@@ -220,12 +220,14 @@ export function compilePage(lessonId, page, library, { theory = false } = {}) {
       max(items.length, app.FIND_ERRORS_MAX_ITEMS, "items");
       c = { ...base, items };
       missing = app.findErrorsProblems(items, tree);
-    } else if (a.type === "CHAT") {
+    } else if (a.type === "CHAT" || a.type === "SCENE") {
+      const isScene = a.type === "SCENE";
+      if (isScene && !app.SCENE_CHARACTERS.includes(s.character)) bad(`character must be one of ${app.SCENE_CHARACTERS.join(", ")}`);
       max((s.messages ?? []).length, app.CHAT_MAX_MESSAGES, "messages");
-      c = { ...base, contact: clean(s.contact, app.CHAT_CONTACT_MAX_LENGTH, "contact"), messages: (s.messages ?? []).map((m, i) => chatMessage(m ?? {}, (x) => bad(`message ${i + 1}: ${x}`))) };
+      c = { ...base, ...(isScene ? { character: s.character } : { contact: clean(s.contact, app.CHAT_CONTACT_MAX_LENGTH, "contact") }), messages: (s.messages ?? []).map((m, i) => chatMessage(m ?? {}, (x) => bad(`message ${i + 1}: ${x}`))) };
       // Kept, unlike the others: a chat has nothing on the page that would look broken without it.
       const why = { CONTACT: "no contact", NO_REPLY: "no message expects a reply", EMPTY_MESSAGE: "no text or audio", OPTIONS: "an option is empty", CORRECT: "no correct option", ANSWERS: "no accepted answers" };
-      const todo = app.chatProblems(c).map((p) => (p.message < 0 ? "" : `message ${p.message + 1}: `) + why[p.code]);
+      const todo = (isScene ? app.sceneProblems : app.chatProblems)(c).map((p) => (p.message < 0 ? "" : `message ${p.message + 1}: `) + why[p.code]);
       if (todo.length) warnings.push(`${name}: incomplete, learners will not see it: ${todo.join(", ")}`);
     }
     if (missing.length) bad(`incomplete, learners would not see it: ${missing.join(", ")}`);

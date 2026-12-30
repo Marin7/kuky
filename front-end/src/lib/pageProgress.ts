@@ -7,6 +7,7 @@
 // Spec 087: so does a classify activity.
 // Spec 089: and a find-the-errors activity.
 // Spec 098: and a chat (every reply sent or revealed, every message on screen).
+// Spec 099: and a face-to-face scene, in the same way.
 import type { PageBlock } from "@/lib/pageBlocks";
 
 export const ACTIVITY_BLOCK_TYPES: ReadonlySet<PageBlock["type"]> = new Set([
@@ -18,6 +19,7 @@ export const ACTIVITY_BLOCK_TYPES: ReadonlySet<PageBlock["type"]> = new Set([
   "CLASSIFY",
   "FIND_ERRORS",
   "CHAT",
+  "SCENE",
   "DRAG_DROP_LINKED",
 ]);
 

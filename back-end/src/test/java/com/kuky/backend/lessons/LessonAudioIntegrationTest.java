@@ -264,17 +264,26 @@ class LessonAudioIntegrationTest extends AbstractIntegrationTest {
         assertEquals(0, audioRows());
     }
 
-    /** Spec 098: a chat keeps its clips in its content, with no foreign key behind the refusal. */
     @Test
     void clipsOfAChatAreProtected_inTheDraftThePublishedVersionAndAfterADiscard() throws Exception {
+        clipsOfAConversationAreProtected("CHAT", "\"contact\":\"L\"");
+    }
+
+    @Test
+    void clipsOfASceneAreProtected_inTheDraftThePublishedVersionAndAfterADiscard() throws Exception {
+        clipsOfAConversationAreProtected("SCENE", "\"character\":\"Chica\"");
+    }
+
+    /** Specs 098, 099: a conversation keeps its clips in its content, with no foreign key behind the refusal. */
+    private void clipsOfAConversationAreProtected(String type, String speaker) throws Exception {
         String page = createPage("Chats", "Página 1");
         String id = upload(mp3(32), "a.mp3", null);
         String url = "/api/v1/admin/lesson-audio/" + id;
-        String with = "{\"contact\":\"L\",\"messages\":[{\"audioId\":\"" + id + "\",\"reply\":{\"kind\":\"TEXT\","
+        String with = "{" + speaker + ",\"messages\":[{\"audioId\":\"" + id + "\",\"reply\":{\"kind\":\"TEXT\","
                 + "\"answers\":[\"sí\"]}},{\"audioId\":\"" + id + "\"}]}";
-        String without = "{\"contact\":\"L\",\"messages\":[{\"text\":\"a\"}]}";
+        String without = "{" + speaker + ",\"messages\":[{\"text\":\"a\"}]}";
         String block = JsonPath.read(mvc.perform(post("/api/v1/admin/lesson-pages/" + page + "/blocks").with(admin)
-                        .contentType(MediaType.APPLICATION_JSON).content("{\"type\":\"CHAT\",\"content\":" + with + "}"))
+                        .contentType(MediaType.APPLICATION_JSON).content("{\"type\":\"" + type + "\",\"content\":" + with + "}"))
                 .andExpect(status().isCreated()).andReturn().getResponse().getContentAsString(), "$.id");
 
         // Draft only. Two messages with the same clip are one use.

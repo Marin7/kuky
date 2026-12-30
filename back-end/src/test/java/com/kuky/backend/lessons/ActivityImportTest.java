@@ -304,6 +304,32 @@ class ActivityImportTest {
         assertTrue(has(parse("{\"version\":1,\"kind\":\"SORT\",\"order\":[]}"), "blocks", "Falta"));
     }
 
+    // ---- SCENE (spec 099) ----------------------------------------------------------------------------
+
+    private static String scene(String messages) {
+        return chat(messages).replace("\"CHAT\"", "\"SCENE\"").replace("\"contact\":\"Lucía\"", "\"character\":\"Martin\"");
+    }
+
+    @Test
+    void scene_storedShape_withoutBlocks() {
+        ActivityImport.Plan plan = ok(scene("{\"text\":\"Hola\"}," + ASKS));
+        assertEquals("SCENE", plan.activityType());
+        assertEquals(1, plan.blockCount());
+        assertEquals(List.of(List.of(plan.activityId())), plan.rows());
+        JsonNode c = plan.activityContent(realIds(plan));
+        assertEquals("Martin", c.path("character").asText());
+        assertEquals(1, c.path("messages").get(1).path("reply").path("correct").asInt());
+    }
+
+    @Test
+    void scene_problems() {
+        assertTrue(has(parse(scene(ASKS).replace("Martin", "Lucía")), "character", "Paula, Martin o Chica"));
+        assertTrue(has(parse(scene(ASKS).replace("\"character\":\"Martin\",", "")), "character", "Paula, Martin o Chica"));
+        assertTrue(has(parse(scene("{\"audio\":\"clip\",\"accepted\":[\"b\"]}")), "messages[0]", "no admite audio"));
+        assertTrue(has(parse(scene("{\"text\":\"Hola\"}")), "messages", "Al menos un mensaje"));
+        assertTrue(has(parse(scene(ASKS.replace("\"correct\":\"Ana\"", "\"correct\":\"Eva\""))), "messages[0].correct", "«Eva»"));
+    }
+
     @Test
     void activityContentNeverKeepsProvisionalIds() {
         ActivityImport.Plan plan = ok(ActivityImportInstructions.example("matching"));

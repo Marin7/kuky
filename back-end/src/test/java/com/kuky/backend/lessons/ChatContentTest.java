@@ -8,9 +8,12 @@ import com.kuky.backend.lessons.service.ChatContent.Problem;
 import com.kuky.backend.lessons.service.ChatContent.ProblemCode;
 import org.junit.jupiter.api.Test;
 
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.Collections;
 import java.util.List;
 import java.util.UUID;
+import java.util.regex.Pattern;
 
 import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -199,7 +202,7 @@ class ChatContentTest {
     @Test
     void anAnswerEndingInDotsAcceptsAnythingThatStartsWithIt() throws Exception {
         for (String accepted : new String[] {"Me llamo…", "Me llamo ...", "me llamo …"}) {
-            JsonNode reply = new com.fasterxml.jackson.databind.ObjectMapper()
+            JsonNode reply = new ObjectMapper()
                     .readTree("{\"kind\":\"TEXT\",\"answers\":[\"" + accepted + "\"]}");
             for (String right : new String[] {"Me llamo Ana", " me  LLAMO Ștefan Popescu. ", "Me llamo Ana, ¿y tú?"}) {
                 assertTrue(ChatContent.isRight(reply, null, right), accepted + " / " + right);
@@ -209,5 +212,37 @@ class ChatContentTest {
                 assertFalse(ChatContent.isRight(reply, null, wrong), accepted + " / " + wrong);
             }
         }
+    }
+
+    @Test
+    void anAnswerEndingInPaisAcceptsOnlyCountries() throws Exception {
+        JsonNode reply = new ObjectMapper()
+                .readTree("{\"kind\":\"TEXT\",\"answers\":[\"Soy de {país}\"]}");
+        for (String right : new String[] {"Soy de Rumanía", "soy de  rumania.", "Soy de España", "Soy de la India",
+                "Soy de India", "Soy del Perú", "Soy de Perú", "Soy de los Estados Unidos", "Soy de EE. UU.",
+                "Soy de El Salvador", "Soy del Vaticano", "Soy de la República de Moldavia"}) {
+            assertTrue(ChatContent.isRight(reply, null, right), right);
+        }
+        for (String wrong : new String[] {"Soy de", "Soy de Bucarest", "Soy de Espana", "Soy de mesa", "España",
+                "Soy España", "Soy del Salvador", "Soy de el Perú", "Soy de el Vaticano", "Soy del España", "Soy de la España", "Soy de España y Francia",
+                "Soy de {país}", ""}) {
+            assertFalse(ChatContent.isRight(reply, null, wrong), wrong);
+        }
+    }
+
+    @Test
+    void theFrontEndHasTheSameCountries() throws Exception {
+        String ts = Files.readString(Path.of("../front-end/src/lib/countries.ts"));
+        String java = Files.readString(Path.of(
+                "src/main/java/com/kuky/backend/lessons/service/Countries.java"));
+        assertEquals(names(java, "List.of(", ");"), names(ts, "COUNTRIES = [", "];"));
+    }
+
+    private static List<String> names(String source, String from, String to) {
+        int start = source.indexOf(from) + from.length();
+        List<String> names = Pattern.compile("\"([^\"]+)\"")
+                .matcher(source.substring(start, source.indexOf(to, start))).results().map(m -> m.group(1)).toList();
+        assertTrue(names.size() > 190);
+        return names;
     }
 }
