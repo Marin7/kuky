@@ -73,6 +73,12 @@ Use the name in `img("name", "alt")`. Written by `node content/lesson.mjs tracke
 - `casas-rojo` — Tres casas
 - `casas-verde` [unused]
 - `charla-cafe` — Paula y Martin en una mesa con dos cafés
+- `charla-encantada` — Paula dice: «¡Encantada!»
+- `charla-encantado` — Martin dice: «¡Encantado!»
+- `charla-hola` — Paula dice: «¡Hola!»
+- `charla-llamas` — Martin pregunta: «¿Cómo te llamas?»
+- `charla-martin` — Martin dice: «Me llamo Martin.»
+- `charla-paula` — Paula dice: «Me llamo Paula. ¿Y tú?»
 - `chica-bano` — Chica, la gata. Una ducha y un espejo
 - `chica-bufanda` — Chica con una cosa roja en el cuello
 - `chica-cocina` — Chica, una nevera y un horno
@@ -215,6 +221,17 @@ Use the name in `img("name", "alt")`. Written by `node content/lesson.mjs tracke
 - `dialogo-perdon-q` — Martin, nervioso, choca con una mujer y habla
 - `dialogo-perdon` — Martin, nervioso, choca con una mujer: ¡Perdón!
 - `dialogo-tallas` — Tres camisetas: S, M y L
+- `dibujo-adios` — Paula y Martin se despiden con la mano; al lado, una maleta y un avión
+- `dibujo-de-nada` [unused]
+- `dibujo-dias` — Paula y Martin toman café por la mañana; por la ventana sale el sol
+- `dibujo-encantado` — Martin y una mujer se dan la mano por primera vez
+- `dibujo-gracias` [unused]
+- `dibujo-hola` — Paula y Martin se saludan con la mano
+- `dibujo-luego` — Paula sale por la puerta y se despide de Chica; en la pared, un reloj
+- `dibujo-noches` — Paula y Martin duermen; Chica, la gata, los mira; por la ventana, la luna
+- `dibujo-por-favor` [unused]
+- `dibujo-que-tal` — Paula pregunta a Martin; en su bocadillo, una cara contenta, una normal y una triste
+- `dibujo-tardes` — Paula saluda a sus alumnos en clase; por la ventana, el sol de la tarde
 - `digital-10-40` — Un reloj digital: 10:40
 - `digital-12-55` — Un reloj digital: 12:55
 - `digital-2-30` — Un reloj digital: 2:30
@@ -426,9 +443,9 @@ Use the name in `img("name", "alt")`. Written by `node content/lesson.mjs tracke
 - `maletas-marron` [unused]
 - `maletas-morado` — Tres maletas
 - `maletas-negro` — Tres maletas
-- `manana-q` — Paula y Martin toman café por la mañana; por la ventana sale el sol
-- `f4646bda-2237-4661-af50-7a68e8b9c9d2` (manana.png) [unused]
+- `manana-q` [unused]
 - `9deb65bc-0750-4893-84f0-e04df32c5fe8` (manana.png) [unused]
+- `f4646bda-2237-4661-af50-7a68e8b9c9d2` (manana.png) [unused]
 - `mano-bici-nueva` — Una bici roja y perfecta: 200 €
 - `mano-bici-usada` — Una bici con años y con marcas: 50 €
 - `mano-mercadillo` — Paula y Martin en la calle con cosas usadas: chaqueta 12 €, vestido 8 €, bici 45 €, bolso 10 €, zapatos 15 €
@@ -473,6 +490,9 @@ Use the name in `img("name", "alt")`. Written by `node content/lesson.mjs tracke
 - `minutos-y-cuarto` — Un reloj. Aguja larga: en el 3
 - `minutos-y-diez` — Un reloj. Aguja larga: en el 2
 - `minutos-y-veinte` — Un reloj. Aguja larga: en el 4
+- `momento-manana` — Un pueblo por la mañana: sale el sol y el reloj marca las nueve
+- `momento-noche` — El mismo pueblo por la noche: hay luna y estrellas y el reloj marca las diez
+- `momento-tarde` — El mismo pueblo por la tarde: el cielo es naranja y el reloj marca las cinco
 - `mucha-musica` — Nueve notas
 - `mucha-paella` — Nueve platos de arroz con gambas
 - `muchas-maletas` — Nueve cosas de colores para viajar
@@ -509,9 +529,9 @@ Use the name in `img("name", "alt")`. Written by `node content/lesson.mjs tracke
 - `muertos-pan` — Comida redonda con azúcar
 - `muertos-papel` — Adornos de colores con caras
 - `muertos-vela` — Una cosa blanca con fuego
-- `noche-q` — Paula y Martin duermen; Chica, la gata, habla; por la ventana, la luna
-- `e7b6d1c1-55c8-4fcc-8a81-67a74b32f76e` (noche.png) [unused]
+- `noche-q` — Paula y Martin duermen; por la ventana, la luna
 - `5addac93-c069-4985-bbc1-74eb13f90497` (noche.png) [unused]
+- `e7b6d1c1-55c8-4fcc-8a81-67a74b32f76e` (noche.png) [unused]
 - `noreflexivo-lavar-coche` — Martin con un coche rojo, agua y jabón
 - `noreflexivo-mirar-mapa` — Paula con un mapa
 - `noreflexivo-peinar-gata` — Paula con un peine rojo y Chica
@@ -645,11 +665,11 @@ Use the name in `img("name", "alt")`. Written by `node content/lesson.mjs tracke
 - `posicion-enfrente` — Un hotel, una calle y una casa
 - `posicion-entre` — Una maleta roja, Chica y una maleta azul
 - `pregunta-anos` — Una tarta de cumpleaños con las velas 3 y 1
-- `pregunta-dedicas` — Paula delante de una pizarra
+- `pregunta-dedicas` — Paula, la profesora, delante de una pizarra
 - `pregunta-dondeeres` — Un globo terráqueo con una marca roja sobre Europa y un pasaporte
-- `pregunta-llamas` — Paula saluda; al lado, una etiqueta con su nombre
+- `pregunta-llamas` — Paula saluda; al lado, una etiqueta que dice «Hola, me llamo Paula»
 - `pregunta-quetal` — Paula dice «¡Bien, gracias!» y una cara contenta
-- `pregunta-vives` — Una calle de Bucarest con una marca roja de mapa sobre una casa
+- `pregunta-vives` — Una calle con casas y una marca roja de mapa sobre una de ellas
 - `presentar-tu` — Martin pregunta a Ana: «¿Cómo te llamas?»
 - `presentar-usted` — Martin pregunta a una mujer mayor: «¿Cómo se llama?»
 - `presentar` — Paula dice: «Te presento a Ana». Martin dice: «Encantado». Ana dice: «Encantada»
@@ -735,12 +755,12 @@ Use the name in `img("name", "alt")`. Written by `node content/lesson.mjs tracke
 - `saludar-ascensor` — Paula y una mujer mayor en el ascensor
 - `saludar-besos` — Paula y Ana, muy cerca; dos corazones
 - `saludar-mano` — Martin y un hombre con gafas en la oficina
-- `saludo-adios` — Paula y Martin se despiden con la mano y dicen «¡Adiós!»; al lado, una maleta y en el cielo, un avión
-- `saludo-dias` — Paula y Martin en la cocina con una taza de café; por la ventana sale el sol
-- `saludo-hola` — Paula saluda con la mano y dice «¡Hola!»; Martin también saluda
-- `saludo-luego` — Paula sale por la puerta y dice «¡Hasta luego!» a Chica, la gata; en la pared, un reloj
-- `saludo-noches` — Paula y Martin duermen en la cama; Chica, la gata, dice «¡Buenas noches!»
-- `saludo-tardes` — Paula, la profesora, saluda a sus alumnos en clase y dice «¡Buenas tardes!»; por la ventana, el sol de la tarde
+- `saludo-adios` [unused]
+- `saludo-dias` [unused]
+- `saludo-hola` [unused]
+- `saludo-luego` [unused]
+- `saludo-noches` [unused]
+- `saludo-tardes` [unused]
 - `saludo` [unused]
 - `semana-1` — Una semana con un día marcado
 - `semana-2` — Una semana con dos días marcados
@@ -764,9 +784,9 @@ Use the name in `img("name", "alt")`. Written by `node content/lesson.mjs tracke
 - `siesta-larga` — Un reloj: 3 horas. Martin está muy cansado
 - `siesta-martin` — Martin en la playa con los ojos cerrados
 - `siesta-paula` — Paula en el sofá con los ojos cerrados. Son las tres de la tarde
-- `tarde-q` — Paula saluda a sus alumnos en clase; por la ventana, el sol de la tarde
-- `51de8eb2-bbc6-4ec9-bf0b-0134983cc7db` (tarde.png) [unused]
+- `tarde-q` [unused]
 - `308bb834-b829-4dac-89cb-f00cf3ea3271` (tarde.png) [unused]
+- `51de8eb2-bbc6-4ec9-bf0b-0134983cc7db` (tarde.png) [unused]
 - `tener-gata` — Paula y Chica, la gata, con un corazón
 - `termometro-20` — Un termómetro: 20 grados
 - `termometro-35` — Un termómetro: 35 grados

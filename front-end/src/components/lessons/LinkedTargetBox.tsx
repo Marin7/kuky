@@ -1,6 +1,6 @@
 import { useId } from "react";
 import { useTranslation } from "react-i18next";
-import { Check } from "lucide-react";
+import { Check, X } from "lucide-react";
 import { useDroppable } from "@dnd-kit/core";
 import type { TextInputBlockContent } from "@/lib/pageBlocks";
 import { cn } from "@/lib/utils";
@@ -59,6 +59,7 @@ export function LinkedTargetBox({
             : "border-dashed border-muted-foreground/50 text-muted-foreground",
           (isOver || (target?.armed && !word)) && "border-primary bg-primary/5",
           target?.correct && "border-green-600 ring-2 ring-green-500",
+          target?.wrong && "border-red-600 ring-2 ring-red-500",
         )}
       >
         <span className="break-words">
@@ -69,6 +70,9 @@ export function LinkedTargetBox({
             className="h-4 w-4 shrink-0 text-green-700"
             aria-hidden="true"
           />
+        )}
+        {target?.wrong && (
+          <X className="h-4 w-4 shrink-0 text-red-700" aria-hidden="true" />
         )}
       </button>
     </div>

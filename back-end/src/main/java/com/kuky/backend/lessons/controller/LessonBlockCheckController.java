@@ -2,6 +2,7 @@ package com.kuky.backend.lessons.controller;
 
 import com.kuky.backend.lessons.dto.CheckAnswerRequest;
 import com.kuky.backend.lessons.dto.CheckAnswerResponse;
+import com.kuky.backend.lessons.dto.RevealAnswerRequest;
 import com.kuky.backend.lessons.dto.RevealAnswerResponse;
 import com.kuky.backend.lessons.service.PageBlockService;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -27,12 +28,13 @@ public class LessonBlockCheckController {
     public CheckAnswerResponse check(@PathVariable UUID blockId,
                                      @RequestBody CheckAnswerRequest request) {
         return service.check(blockId, request.answerId(), request.buttonId(), request.answer(), request.placements(), request.answers(),
-                request.pairs(), request.order(), request.assignments(), request.selected());
+                request.pairs(), request.order(), request.assignments(), request.selected(), request.step(), request.option());
     }
 
-    /** Spec 070: the solution of a fill-in activity (the "3 wrong tries" gate lives in the page). */
+    /** Spec 070: the solution of an activity (the "3 wrong tries" gate lives in the page). Only a chat sends a body. */
     @PostMapping("/{blockId}/reveal")
-    public RevealAnswerResponse reveal(@PathVariable UUID blockId) {
-        return service.reveal(blockId);
+    public RevealAnswerResponse reveal(@PathVariable UUID blockId,
+                                       @RequestBody(required = false) RevealAnswerRequest request) {
+        return service.reveal(blockId, request == null ? null : request.step());
     }
 }

@@ -73,6 +73,7 @@ public class LessonAudioService {
 
     public void delete(UUID id) {
         audio.findById(id).orElseThrow(LessonAudioNotFoundException::new);
+        audio.lockForDelete(id); // chats have no foreign key: wait for one being saved, then look
         List<String> usages = audio.findUsages(id, USAGES_SHOWN);
         if (!usages.isEmpty()) {
             throw new LessonAudioInUseException(usages);

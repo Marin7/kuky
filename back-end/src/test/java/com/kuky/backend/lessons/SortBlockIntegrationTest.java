@@ -250,6 +250,19 @@ class SortBlockIntegrationTest extends AbstractIntegrationTest {
     }
 
     @Test
+    void arrowsReachTheVisitor() throws Exception {
+        String[] lp = firstPage();
+        String a = button(lp[1], "Yo");
+        String b = button(lp[1], "me");
+        String block = id(create(blocksUrl(lp[1]),
+                sort("{\"prompt\":\"\",\"explanation\":\"\",\"itemIds\":" + ids(a, b) + ",\"arrows\":true}")));
+        publishAll();
+        List<Boolean> arrows = JsonPath.read(lessonJson(lp[0]),
+                "$.pages[0].blocks[?(@.id=='" + block + "')].content.arrows");
+        assertEquals(List.of(true), arrows);
+    }
+
+    @Test
     void check_rightWrongDuplicatesAndErrors() throws Exception {
         String[] p = playable(firstPage()[1]);
         String right = check(p[0], "{\"order\":" + ids(p[1], p[2], p[3], p[4]) + "}");

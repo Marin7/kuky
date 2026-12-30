@@ -89,7 +89,8 @@ export type ImportKind =
   | "MATCHING"
   | "SORT"
   | "CLASSIFY"
-  | "FIND_ERRORS";
+  | "FIND_ERRORS"
+  | "CHAT";
 
 export interface ImportSummary {
   kind: ImportKind;
@@ -194,6 +195,18 @@ export function summarizeImport(text: string): ImportSummary | null {
             : `✓ ${name(it.block)}`,
         );
       }
+      break;
+    case "CHAT":
+      if (str(doc.contact)) lines.push(`${str(doc.contact)}:`);
+      list(doc.messages).forEach((raw, i) => {
+        const m = obj(raw);
+        lines.push(`${i + 1}. ${str(m.text)}`);
+        for (const o of list(m.options))
+          lines.push(
+            `${str(o).trim() === str(m.correct).trim() ? "✓" : "✗"} ${str(o)}`,
+          );
+        if (m.accepted) lines.push(`→ ${answers(m.accepted)}`);
+      });
       break;
     default:
       return null;

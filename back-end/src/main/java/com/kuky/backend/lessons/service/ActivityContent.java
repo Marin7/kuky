@@ -17,7 +17,8 @@ import java.util.UUID;
 /**
  * Whitelist normalizer for ACTIVITY block content:
  * {@code {prompt, explanation, answerIds, correctButtonId}} ({@code prompt} is optional: the
- * question may live in text blocks above).
+ * question may live in text blocks above), plus {@code soundOnCorrect: true}, stored only when on: the
+ * answers show no sound icon and the right one plays its clip when it is chosen.
  * An activity owns no blocks: {@code answerIds} links up to {@link #MAX_ANSWERS} existing BUTTON
  * blocks (spec 074) or IMAGE blocks (spec 088) of the same page, mixed freely, in answer order;
  * {@code correctButtonId} names the linked answer that is right, button or image (or null while the
@@ -108,6 +109,9 @@ public final class ActivityContent {
         } else {
             node.put("correctButtonId", correct);
         }
+        if (isSoundOnCorrect(content)) {
+            node.put("soundOnCorrect", true);
+        }
         return node;
     }
 
@@ -115,6 +119,11 @@ public final class ActivityContent {
     public static UUID correctButtonId(JsonNode stored) {
         JsonNode v = stored == null ? null : stored.get("correctButtonId");
         return v == null || !v.isTextual() ? null : UUID.fromString(v.asText());
+    }
+
+    /** Whether the right answer plays its clip when it is chosen (and no answer shows a sound icon). */
+    public static boolean isSoundOnCorrect(JsonNode stored) {
+        return stored.path("soundOnCorrect").asBoolean(false);
     }
 
     /** The stored explanation, or {@code ""}. */

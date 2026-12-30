@@ -6,6 +6,7 @@
 // Spec 086: a sort activity gates it like the other activities (right or revealed).
 // Spec 087: so does a classify activity.
 // Spec 089: and a find-the-errors activity.
+// Spec 098: and a chat (every reply sent or revealed, every message on screen).
 import type { PageBlock } from "@/lib/pageBlocks";
 
 export const ACTIVITY_BLOCK_TYPES: ReadonlySet<PageBlock["type"]> = new Set([
@@ -16,6 +17,7 @@ export const ACTIVITY_BLOCK_TYPES: ReadonlySet<PageBlock["type"]> = new Set([
   "SORT",
   "CLASSIFY",
   "FIND_ERRORS",
+  "CHAT",
   "DRAG_DROP_LINKED",
 ]);
 

@@ -13,9 +13,9 @@ import { audioOf } from "@/lib/lessonAudio";
 /**
  * Audio of one lesson page (spec 081). A single, lazily created audio element plays every clip of the
  * page, so at most one clip is ever audible. Buttons and sound icons (spec 097) `toggle` their clip (a second click while it plays
- * stops it); flip cards `play` theirs from the start on every turn. Muting stops playback at once and
- * makes both no-ops. Nothing starts by itself: `play()` is only ever called from a click/key handler
- * (which also satisfies Safari/iOS's user-gesture rule). Mount it keyed by the shown page so every page,
+ * stops it); flip cards `play` theirs from the start when turned to the back. Muting stops playback at once and
+ * makes both no-ops. Nothing starts by itself: `play()` is only ever called from a click/key handler,
+ * or right after the check of an item just placed in an instant drag-and-drop activity (which also satisfies Safari/iOS's user-gesture rule). Mount it keyed by the shown page so every page,
  * revisit and reload starts unmuted; unmounting stops whatever plays. Nothing is stored.
  */
 interface PageAudioValue {
@@ -26,6 +26,8 @@ interface PageAudioValue {
   failedKey: string | null;
   toggle: (key: string, url: string) => void;
   play: (key: string, url: string) => void;
+  /** Loads a clip that a click or drop may play in a moment, once its answer is known. */
+  prepare: (url: string) => void;
   stop: () => void;
   setMuted: (muted: boolean) => void;
 }
@@ -113,6 +115,19 @@ export function PageAudioProvider({ children }: { children: ReactNode }) {
     [start],
   );
 
+  // Called inside the gesture itself: it readies the element for Safari/iOS and avoids a delay later.
+  const prepare = useCallback(
+    (url: string) => {
+      if (mutedRef.current || srcRef.current === url) return;
+      const audio = element();
+      stop();
+      srcRef.current = url;
+      audio.src = url;
+      audio.load();
+    },
+    [element, stop],
+  );
+
   const setMuted = useCallback(
     (next: boolean) => {
       mutedRef.current = next;
@@ -148,10 +163,11 @@ export function PageAudioProvider({ children }: { children: ReactNode }) {
       failedKey,
       toggle,
       play,
+      prepare,
       stop,
       setMuted,
     }),
-    [muted, playingKey, failedKey, toggle, play, stop, setMuted],
+    [muted, playingKey, failedKey, toggle, play, prepare, stop, setMuted],
   );
 
   return (

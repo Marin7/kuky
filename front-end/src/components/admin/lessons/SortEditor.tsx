@@ -42,10 +42,12 @@ export function SortEditor({
   const [prompt, setPrompt] = useState(initial.prompt);
   const [explanation, setExplanation] = useState(initial.explanation);
   const [itemIds, setItemIds] = useState(initial.itemIds);
+  const [arrows, setArrows] = useState(initial.arrows ?? false);
 
   const dirty =
     prompt !== initial.prompt ||
     explanation !== initial.explanation ||
+    arrows !== (initial.arrows ?? false) ||
     itemIds.join(",") !== initial.itemIds.join(",");
 
   useEffect(() => {
@@ -91,6 +93,16 @@ export function SortEditor({
         </p>
       </div>
 
+      <label className="flex items-center gap-2 text-sm font-medium">
+        <input
+          type="checkbox"
+          className="h-4 w-4 accent-primary"
+          checked={arrows}
+          onChange={(e) => setArrows(e.target.checked)}
+        />
+        {t("pageBlocks.sortArrows")}
+      </label>
+
       <p className="text-sm text-muted-foreground">
         {t("pageBlocks.sortOrderHelp")}
       </p>
@@ -113,7 +125,14 @@ export function SortEditor({
       <div className="flex gap-2">
         <Button
           disabled={saving}
-          onClick={() => onSave({ prompt, explanation, itemIds })}
+          onClick={() =>
+            onSave({
+              prompt,
+              explanation,
+              itemIds,
+              ...(arrows && { arrows }),
+            })
+          }
         >
           {saving ? t("pageBlocks.saving") : t("pageBlocks.save")}
         </Button>

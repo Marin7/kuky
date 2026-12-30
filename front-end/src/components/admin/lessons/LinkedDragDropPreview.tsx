@@ -3,6 +3,7 @@ import type {
   LinkedDragDropContent,
   TextInputBlockContent,
 } from "@/lib/pageBlocks";
+import { audioOf } from "@/lib/lessonAudio";
 import { LinkedDragDropBlockView } from "@/components/lessons/LinkedDragDropBlockView";
 import { LinkedDragDropProvider } from "@/components/lessons/LinkedDragDropContext";
 import { LinkedItemButton } from "@/components/lessons/LinkedItemButton";
@@ -28,7 +29,12 @@ export function LinkedDragDropPreview({
   targets,
 }: Props) {
   const labels: Record<string, string> = {};
-  items.forEach((i) => (labels[i.id] = i.content.label));
+  const clips: Record<string, string> = {};
+  items.forEach((i) => {
+    labels[i.id] = i.content.label;
+    const clip = audioOf(i.content);
+    if (clip) clips[i.id] = clip.url;
+  });
   targets.forEach((t) => (labels[t.id] = t.content.label));
   const existing = new Set(targets.map((t) => t.id));
   const local: LinkedDragDropContent = {
@@ -37,7 +43,11 @@ export function LinkedDragDropPreview({
     targetIds: targets.map((t) => t.id),
   };
   return (
-    <LinkedDragDropProvider labels={labels}>
+    <LinkedDragDropProvider
+      labels={labels}
+      clips={clips}
+      instantIds={new Set(content.instant ? [activityId] : [])}
+    >
       <div className="space-y-2">
         <LinkedDragDropBlockView activityId={activityId} content={local} />
         <div className="flex flex-wrap items-center justify-center gap-3">

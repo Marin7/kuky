@@ -11,6 +11,7 @@ import {
   isActivityGone,
   type ActivityAnswerResult,
 } from "@/lib/pageBlocks";
+import { usePageAudio } from "./PageAudioContext";
 
 /** What a visitor has done in one activity. Client state only: a reload resets it. */
 export type ActivityStatus =
@@ -33,7 +34,12 @@ type Check = (
   answerId: string,
 ) => Promise<ActivityAnswerResult>;
 
+const NO_IDS: ReadonlySet<string> = new Set();
+const NO_CLIPS: Record<string, string> = {};
+
 interface ContextValue {
+  /** Activities whose right answer plays its clip when chosen. */
+  soundIds: ReadonlySet<string>;
   states: Record<string, ActivityState>;
   choose: (activityId: string, answerId: string) => Promise<void>;
 }
@@ -44,15 +50,23 @@ const ActivityContext = createContext<ContextValue | null>(null);
  * Page-level state of the activities (spec 074): an activity's answer buttons are ordinary blocks
  * anywhere on the page, so the clicked answer and the feedback live here, keyed by activity id.
  * `check` is the server on the public page (default) or a local comparison in the builder.
+ * In the activities of `soundIds` the right answer plays its clip (`clips`: answer id → URL) when chosen.
  */
 export function ActivityProvider({
   check = checkActivityAnswer,
+  soundIds = NO_IDS,
+  clips = NO_CLIPS,
   children,
 }: {
   check?: Check;
+  soundIds?: ReadonlySet<string>;
+  clips?: Record<string, string>;
   children: ReactNode;
 }) {
   const [states, setStates] = useState<Record<string, ActivityState>>({});
+  const audio = usePageAudio();
+  const play = audio?.play;
+  const prepare = audio?.prepare;
 
   const choose = useCallback(
     async (activityId: string, answerId: string) => {
@@ -66,8 +80,11 @@ export function ActivityProvider({
       const set = (next: ActivityState) =>
         setStates((all) => ({ ...all, [activityId]: next }));
       set({ status: { kind: "checking", id: answerId }, failed: false });
+      const clip = soundIds.has(activityId) ? clips[answerId] : undefined;
+      if (clip) prepare?.(clip);
       try {
         const result = await check(activityId, answerId);
+        if (result.correct && clip) play?.(answerId, clip);
         set({
           status: result.correct
             ? { kind: "correct", id: answerId, explanation: result.explanation }
@@ -78,10 +95,13 @@ export function ActivityProvider({
         set({ status: current.status, failed: true, stale: isActivityGone(e) });
       }
     },
-    [states, check],
+    [states, check, soundIds, clips, play, prepare],
   );
 
-  const value = useMemo(() => ({ states, choose }), [states, choose]);
+  const value = useMemo(
+    () => ({ states, choose, soundIds }),
+    [states, choose, soundIds],
+  );
   return (
     <ActivityContext.Provider value={value}>
       {children}
@@ -97,6 +117,8 @@ export function useActivity(activityId: string) {
   return {
     ...state,
     locked: state.status.kind === "correct" || state.status.kind === "checking",
+    /** The answers show no sound icon: the right one plays when chosen. */
+    soundOnCorrect: ctx.soundIds.has(activityId),
     choose: (answerId: string) => ctx.choose(activityId, answerId),
   };
 }

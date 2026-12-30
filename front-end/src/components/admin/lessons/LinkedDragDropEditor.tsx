@@ -52,10 +52,12 @@ export function LinkedDragDropEditor({
   const [explanation, setExplanation] = useState(initial.explanation);
   const [itemIds, setItemIds] = useState(initial.itemIds);
   const [targets, setTargets] = useState(initial.targets);
+  const [instant, setInstant] = useState(initial.instant ?? false);
 
   const dirty =
     prompt !== initial.prompt ||
     explanation !== initial.explanation ||
+    instant !== (initial.instant ?? false) ||
     itemIds.join(",") !== initial.itemIds.join(",") ||
     targetsKey(targets) !== targetsKey(initial.targets);
 
@@ -154,6 +156,21 @@ export function LinkedDragDropEditor({
         </p>
       </div>
 
+      <div className="space-y-1">
+        <label className="flex items-center gap-2 text-sm font-medium">
+          <input
+            type="checkbox"
+            className="h-4 w-4 accent-primary"
+            checked={instant}
+            onChange={(e) => setInstant(e.target.checked)}
+          />
+          {t("pageBlocks.linkedDragDropInstant")}
+        </label>
+        <p className="text-xs text-muted-foreground">
+          {t("pageBlocks.linkedDragDropInstantHelp")}
+        </p>
+      </div>
+
       <LinkedBlocksPicker
         activityId={activityId}
         title={t("pageBlocks.linkedDragDropItemsTitle", {
@@ -227,7 +244,15 @@ export function LinkedDragDropEditor({
       <div className="flex gap-2">
         <Button
           disabled={saving}
-          onClick={() => onSave({ prompt, explanation, itemIds, targets })}
+          onClick={() =>
+            onSave({
+              prompt,
+              explanation,
+              itemIds,
+              targets,
+              ...(instant && { instant }),
+            })
+          }
         >
           {saving ? t("pageBlocks.saving") : t("pageBlocks.save")}
         </Button>

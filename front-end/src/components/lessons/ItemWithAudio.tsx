@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import { createContext, useContext, type ReactNode } from "react";
 import type { BlockAudioRef } from "@/lib/pageBlocks";
 import { cn } from "@/lib/utils";
 import { ItemAudioButton } from "./ItemAudioButton";
@@ -18,6 +18,12 @@ const LAYOUTS = {
 } as const;
 
 /**
+ * Inside a group: the id of the block whose sound icon goes in the frame's top-right corner, over the
+ * group's picture, instead of beside the block (see `cornerIconBlock` in BlockRenderer).
+ */
+export const CornerIconContext = createContext<string | null>(null);
+
+/**
  * An activity item with its sound icon beside it (spec 097). The icon is a sibling of the item, never
  * inside it: items are buttons and drag handles themselves. Without a clip (or outside a
  * PageAudioProvider) only the item is rendered, unchanged — unless `keepRow` is set.
@@ -32,6 +38,7 @@ export function ItemWithAudio({
   layout,
   className,
   keepRow = false,
+  hideIcon = false,
   children,
 }: {
   blockId: string;
@@ -42,10 +49,23 @@ export function ItemWithAudio({
   className?: string;
   /** Keep the row even without a clip, so a place whose item changes does not remount (and lose focus). */
   keepRow?: boolean;
+  /** The activity plays the clip itself, on a right answer: only the item is rendered. */
+  hideIcon?: boolean;
   children: ReactNode;
 }) {
   const { hasAudio } = useBlockAudio(blockId, content);
-  if (!hasAudio && !keepRow) return <>{children}</>;
+  const inCorner = useContext(CornerIconContext) === blockId;
+  if (hideIcon || (!hasAudio && !keepRow)) return <>{children}</>;
+  if (inCorner) {
+    return (
+      <>
+        {children}
+        <div className="absolute right-2 top-2">
+          <ItemAudioButton blockId={blockId} content={content} name={name} />
+        </div>
+      </>
+    );
+  }
   const { row, item } = LAYOUTS[layout];
   return (
     <div className={cn("flex flex-wrap gap-x-3 gap-y-1", row, className)}>

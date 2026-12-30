@@ -16,15 +16,25 @@ import java.util.UUID;
 /**
  * The shared audio library (spec 081). Never selects {@code data} except in {@link #findFile}: list and
  * usage queries stay light. A clip is in use while a block of a page's draft or published version
- * references it (each block id counted once).
+ * references it (each block id counted once), in its {@code audio_id} column or, for a CHAT (spec 098), in one
+ * of the messages of its {@code content}. Chats have no foreign key, hence {@link #lockForUse} and
+ * {@link #lockForDelete}.
  */
 @Repository
 public class LessonAudioRepository {
 
     private static final String META_COLUMNS = "a.id, a.name, a.file_name, a.content_type, a.byte_size, "
             + "a.duration_ms, a.version, a.created_at, a.updated_at, "
-            + "(SELECT count(*) FROM (SELECT b.id FROM lesson_page_blocks b WHERE b.audio_id = a.id "
-            + "UNION SELECT pb.id FROM lesson_page_published_blocks pb WHERE pb.audio_id = a.id) u) AS usage_count";
+            + "(SELECT count(*) FROM (SELECT b.id FROM lesson_page_blocks b WHERE " + uses("b", "a.id")
+            + " UNION SELECT pb.id FROM lesson_page_published_blocks pb WHERE " + uses("pb", "a.id")
+            + ") u) AS usage_count";
+
+    /** SQL: whether the block uses the clip {@code id} (a uuid expression). */
+    private static String uses(String block, String id) {
+        return "(" + block + ".audio_id = " + id + " OR (" + block + ".type = 'CHAT' AND " + block
+                + ".content @> jsonb_build_object('messages', jsonb_build_array("
+                + "jsonb_build_object('audioId', CAST(" + id + " AS text))))))";
+    }
 
     private static final RowMapper<LessonAudio> MAPPER = (rs, n) -> new LessonAudio(
             rs.getObject("id", UUID.class),
@@ -104,6 +114,20 @@ public class LessonAudioRepository {
         return rows == 0 ? Optional.empty() : findById(id);
     }
 
+    /**
+     * Holds the clip until the transaction ends so it cannot be deleted while a chat starts using it; false when
+     * it does not exist.
+     */
+    public boolean lockForUse(UUID id) {
+        return !jdbc.queryForList("SELECT id FROM lesson_audio WHERE id = :id FOR KEY SHARE", Map.of("id", id),
+                UUID.class).isEmpty();
+    }
+
+    /** Waits for whoever is attaching the clip ({@link #lockForUse}); uses must be looked up after this. */
+    public void lockForDelete(UUID id) {
+        jdbc.queryForList("SELECT id FROM lesson_audio WHERE id = :id FOR UPDATE", Map.of("id", id), UUID.class);
+    }
+
     public void deleteById(UUID id) {
         jdbc.update("DELETE FROM lesson_audio WHERE id = :id", Map.of("id", id));
     }
@@ -116,9 +140,9 @@ public class LessonAudioRepository {
         return jdbc.query("SELECT l.title AS lesson_title, p.title AS page_title "
                         + "FROM lesson_pages p "
                         + "JOIN lessons l ON l.id = p.lesson_id "
-                        + "WHERE p.id IN (SELECT b.lesson_page_id FROM lesson_page_blocks b WHERE b.audio_id = :id "
-                        + "UNION SELECT pb.lesson_page_id FROM lesson_page_published_blocks pb "
-                        + "WHERE pb.audio_id = :id) "
+                        + "WHERE p.id IN (SELECT b.lesson_page_id FROM lesson_page_blocks b WHERE " + uses("b", "CAST(:id AS uuid)")
+                        + " UNION SELECT pb.lesson_page_id FROM lesson_page_published_blocks pb "
+                        + "WHERE " + uses("pb", "CAST(:id AS uuid)") + ") "
                         + "ORDER BY l.title, p.display_order LIMIT :lim",
                 new MapSqlParameterSource().addValue("id", id).addValue("lim", limit),
                 (rs, n) -> rs.getString("lesson_title") + " › " + rs.getString("page_title"));

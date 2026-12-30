@@ -73,12 +73,62 @@ export interface ImageBlock {
 
 // Button blocks. Color and size ids mirror the server's ButtonContent.java — keep identical.
 export const BUTTON_LABEL_MAX_LENGTH = 40;
+// "primary" (the site's colour), then one row per tone (pale, faded, bright, dark), each with the
+// same BUTTON_COLOR_HUES hues in the same order: the picker shows them as a grid.
+export const BUTTON_COLOR_HUES = 13;
 export const BUTTON_COLORS = [
   "primary",
-  "blue",
-  "green",
+  "red-pale",
+  "orange-pale",
+  "amber-pale",
+  "yellow-pale",
+  "lime-pale",
+  "green-pale",
+  "turquoise-pale",
+  "sky-pale",
+  "blue-pale",
+  "violet-pale",
+  "pink-pale",
+  "coral-pale",
+  "slate-pale",
+  "red-faded",
+  "orange-faded",
+  "amber-faded",
+  "yellow-faded",
+  "lime-faded",
+  "green-faded",
+  "turquoise-faded",
+  "sky-faded",
+  "blue-faded",
+  "violet-faded",
+  "pink-faded",
+  "coral-faded",
+  "slate-faded",
+  "red-bright",
+  "orange",
   "amber",
+  "yellow",
+  "lime",
+  "green-bright",
+  "turquoise",
+  "sky",
+  "blue-bright",
+  "violet-bright",
+  "pink-bright",
+  "coral",
+  "slate-bright",
   "red",
+  "orange-dark",
+  "amber-dark",
+  "yellow-dark",
+  "lime-dark",
+  "green",
+  "turquoise-dark",
+  "sky-dark",
+  "blue",
+  "violet",
+  "pink",
+  "coral-dark",
   "slate",
 ] as const;
 export const BUTTON_SIZES = ["SMALL", "MEDIUM", "LARGE"] as const;
@@ -230,6 +280,8 @@ export const ACTIVITY_MAX_ANSWERS = 4;
 
 export interface ActivityPublicContent {
   prompt: string;
+  /** The right answer plays its clip when chosen; no answer shows a sound icon. */
+  soundOnCorrect?: boolean;
   /** Admin only — never present in public lesson data. */
   explanation?: string;
   /** Admin only — the linked answers (buttons or images), in order; never present in public lesson data. */
@@ -360,6 +412,8 @@ export interface LinkedDragDropTarget {
 
 export interface LinkedDragDropPublicContent {
   prompt: string;
+  /** Every item is checked as soon as it is placed, and its clip plays when it is right. */
+  instant?: boolean;
   /** Public only — the existing targets in placement order. */
   targetIds?: string[];
   /** Admin only — never present in public lesson data. */
@@ -562,6 +616,8 @@ export interface SortPublicContent {
   prompt: string;
   /** Public (and preview): the item shown in each position as first delivered, in position order. */
   slotIds?: string[];
+  /** Each item also shows arrows that swap it with the previous or next one. */
+  arrows?: boolean;
   /** Admin only — the linked items in correct order; never present in public lesson data. */
   itemIds?: string[];
   /** Admin only — never present in public lesson data. */
@@ -695,7 +751,83 @@ export interface FindErrorsBlock {
   content: FindErrorsPublicContent;
 }
 
+// Chat blocks (spec 098): a top-level, childless activity that links nothing — the whole conversation is its content.
+// The public lesson JSON carries `prompt`, `contact`, `hasAudio` and `opening` (the messages up to the first one that
+// expects a reply); the following ones arrive with each right reply, never earlier. A message is told by its `step`,
+// its 0-based position. The limits mirror the server's ChatContent.java — keep identical.
+export const CHAT_PROMPT_MAX_LENGTH = 300;
+export const CHAT_EXPLANATION_MAX_LENGTH = 300;
+export const CHAT_CONTACT_MAX_LENGTH = 40;
+export const CHAT_MAX_MESSAGES = 10;
+export const CHAT_MESSAGE_MAX_LENGTH = 300;
+export const CHAT_OPTIONS = 3;
+export const CHAT_OPTION_MAX_LENGTH = 100;
+export const CHAT_MAX_ANSWERS = 5;
+export const CHAT_ANSWER_MAX_LENGTH = 100;
+/** Wrong tries at one written reply before "Mostrar respuesta" appears. Page behaviour only. */
+export const CHAT_WRONG_TRIES_TO_REVEAL = 3;
+
+/** A message as learners get it: a text or a clip. */
+export interface ChatPublicMessage {
+  step: number;
+  text?: string;
+  audioId?: string;
+  audioVersion?: number;
+  reply: { kind: "OPTIONS"; options: string[] } | { kind: "TEXT" } | null;
+}
+
+export type ChatReply =
+  | {
+      kind: "OPTIONS";
+      options: string[];
+      /** 0-based; null = not chosen yet. */
+      correct: number | null;
+    }
+  | { kind: "TEXT"; answers: string[] };
+
+/** A message as the teacher writes it. `text` is "" for an audio message. */
+export interface ChatMessage {
+  text: string;
+  audioId: string | null;
+  audioVersion?: number;
+  reply: ChatReply | null;
+}
+
+export interface ChatPublicContent {
+  prompt: string;
+  contact?: string;
+  /** Public (and preview): some message, maybe a later one, is audio. */
+  hasAudio?: boolean;
+  /** Public (and preview). */
+  opening?: ChatPublicMessage[];
+  /** Admin only — never present in public lesson data. */
+  messages?: ChatMessage[];
+  /** Admin only — never present in public lesson data. */
+  explanation?: string;
+}
+
+export interface ChatContent extends ChatPublicContent {
+  contact: string;
+  messages: ChatMessage[];
+  explanation: string;
+}
+
+export const DEFAULT_CHAT: ChatContent = {
+  prompt: "",
+  explanation: "",
+  contact: "",
+  messages: [],
+};
+
+export interface ChatBlock {
+  id: string;
+  type: "CHAT";
+  row: number;
+  content: ChatPublicContent;
+}
+
 export type PageBlock =
+  | ChatBlock
   | FindErrorsBlock
   | SortBlock
   | ClassifyBlock
@@ -744,7 +876,10 @@ export type AdminClassifyBlock = Omit<ClassifyBlock, "content"> &
   AdminBlockFields & { content: ClassifyContent };
 export type AdminFindErrorsBlock = Omit<FindErrorsBlock, "content"> &
   AdminBlockFields & { content: FindErrorsContent };
+export type AdminChatBlock = Omit<ChatBlock, "content"> &
+  AdminBlockFields & { content: ChatContent };
 export type AdminPageBlock =
+  | AdminChatBlock
   | AdminFindErrorsBlock
   | AdminSortBlock
   | AdminClassifyBlock
@@ -908,6 +1043,8 @@ export const updateActivityBlock = (id: string, content: ActivityContent) =>
 
 export interface ActivityAnswerResult {
   correct: boolean;
+  /** Right/wrong per target; only for an instant linked drag-and-drop activity. */
+  results?: boolean[];
   /** Present only for a correct answer, and only when the teacher wrote one. */
   explanation?: string;
 }
@@ -1115,17 +1252,22 @@ export function linkedDragDropChecker(
   }
   const explanation = content.explanation ?? "";
   const withExplanation = explanation ? { explanation } : {};
-  return (placements) =>
-    Promise.resolve(
-      placements.length === targets.length &&
-        new Set(placements).size === placements.length &&
-        targets.every((t, i) => {
-          const placed = placements[i];
-          return placed !== null && t.acceptedIds.includes(placed);
-        })
-        ? { correct: true, ...withExplanation }
-        : { correct: false },
+  return (placements) => {
+    const results = targets.map((t, i) => {
+      const placed = placements[i] ?? null;
+      return (
+        placed !== null &&
+        t.acceptedIds.includes(placed) &&
+        placements.indexOf(placed) === i
+      );
+    });
+    const perTarget = content.instant ? { results } : {};
+    return Promise.resolve(
+      placements.length === targets.length && !results.includes(false)
+        ? { correct: true, ...perTarget, ...withExplanation }
+        : { correct: false, ...perTarget },
     );
+  };
 }
 
 /** Appends a multi-blank activity (an empty draft with nothing linked — visitors do not see it). */
@@ -1361,6 +1503,55 @@ export const checkFindErrors = (blockId: string, selected: string[]) =>
 export const revealFindErrors = (blockId: string) =>
   apiCall<FindErrorsReveal>(`/lesson-page-blocks/${blockId}/reveal`, {
     method: "POST",
+  });
+
+/** Appends a chat (an empty draft — visitors do not see it). */
+export const createChatBlock = (
+  pageId: string,
+  content: ChatContent = DEFAULT_CHAT,
+) =>
+  apiCall<AdminChatBlock>(`/admin/lesson-pages/${pageId}/blocks`, {
+    method: "POST",
+    body: JSON.stringify({ type: "CHAT", content }),
+  });
+
+export const updateChatBlock = (id: string, content: ChatContent) =>
+  apiCall<AdminChatBlock>(`/admin/lesson-page-blocks/${id}`, {
+    method: "PUT",
+    body: JSON.stringify({ content }),
+  });
+
+export type ChatReplyInput = { option: number } | { answer: string };
+
+export interface ChatResult {
+  correct: boolean;
+  /** Only for a right reply: the messages that follow it, possibly none. */
+  next?: ChatPublicMessage[];
+  /** Only once nothing more is asked, and only when the teacher wrote one. */
+  explanation?: string;
+}
+
+export interface ChatReveal {
+  answer: string;
+  next?: ChatPublicMessage[];
+  explanation?: string;
+}
+
+/** Asks the server whether this is the right reply to the message at `step`. */
+export const checkChat = (
+  blockId: string,
+  step: number,
+  reply: ChatReplyInput,
+) =>
+  apiCall<ChatResult>(`/lesson-page-blocks/${blockId}/check`, {
+    method: "POST",
+    body: JSON.stringify({ step, ...reply }),
+  });
+
+export const revealChat = (blockId: string, step: number) =>
+  apiCall<ChatReveal>(`/lesson-page-blocks/${blockId}/reveal`, {
+    method: "POST",
+    body: JSON.stringify({ step }),
   });
 
 /** Appends a classify activity (an empty draft with nothing linked — visitors do not see it). */

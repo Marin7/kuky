@@ -272,6 +272,20 @@ class ActivityBlockIntegrationTest extends AbstractIntegrationTest {
     }
 
     @Test
+    void deletingAnAnswer_keepsSoundOnCorrect() throws Exception {
+        String page = firstPage()[1];
+        String b1 = button(page, "uno");
+        String b2 = button(page, "dos");
+        String act = id(create(blocksUrl(page),
+                activityBody(b1, b1, b2).replaceFirst("\"prompt\"", "\"soundOnCorrect\":true,\"prompt\"")));
+        mvc.perform(delete("/api/v1/admin/lesson-page-blocks/" + b2).with(admin))
+                .andExpect(status().isNoContent());
+        mvc.perform(get(blocksUrl(page)).with(admin))
+                .andExpect(jsonPath("$[?(@.id=='" + act + "')].content.answerIds.length()").value(1))
+                .andExpect(jsonPath("$[?(@.id=='" + act + "')].content.soundOnCorrect").value(true));
+    }
+
+    @Test
     void deletingAGroup_unlinksItsLinkedButtons() throws Exception {
         String page = firstPage()[1];
         String group = id(create(blocksUrl(page), "{\"type\":\"GROUP\",\"content\":{}}"));

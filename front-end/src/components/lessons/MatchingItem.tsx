@@ -92,7 +92,9 @@ export function MatchingItem({
         ? "ring-red-600"
         : PAIR_RING[colour];
   const frame = cn(
-    "relative rounded-lg p-2 transition-shadow",
+    "relative rounded-lg transition-shadow",
+    // Buttons sit close together in a word bank; their outlines may overlap a little.
+    block.type !== "BUTTON" && "p-2",
     item.selected && "ring-4 ring-primary ring-offset-2",
     !item.selected && n !== null && cn("ring-2 ring-offset-2", ringColour),
   );
@@ -125,9 +127,7 @@ export function MatchingItem({
     return withIcon(
       <div className={frame}>
         {badge}
-        <div
-          className={cn("flex justify-center py-1", item.found && "grayscale")}
-        >
+        <div className={cn("flex justify-center", item.found && "grayscale")}>
           <ButtonBlockView
             bare
             content={block.content}

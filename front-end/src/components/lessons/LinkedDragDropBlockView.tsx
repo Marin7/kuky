@@ -15,7 +15,8 @@ import { useReportActivityDone } from "./PageCompletionContext";
  * explanation. The draggable buttons and the drop targets are ordinary blocks placed anywhere on the
  * page and wired through the page-level LinkedDragDropProvider. Comprobar is enabled once every
  * target is filled; the server decides. A wrong arrangement can be changed and re-checked; the right
- * one locks the activity. Nothing is stored: a reload resets it.
+ * one locks the activity. Nothing is stored: a reload resets it. An `instant` activity has no Comprobar:
+ * every item is checked when it is placed.
  */
 export function LinkedDragDropBlockView({
   activityId,
@@ -35,15 +36,19 @@ export function LinkedDragDropBlockView({
   const failed = activity?.failed ?? false;
   const complete = activity?.complete ?? false;
   const locked = activity?.locked ?? false;
-  const merged = useMergedCheck(
+  const instant = content.instant ?? false;
+  const pageButton = useMergedCheck(
     activityId,
     {
       ready: activity !== null && complete,
-      done: status.kind === "correct",
+      // An instant activity has nothing for the page's button to check.
+      done: instant || status.kind === "correct",
       busy: status.kind === "checking",
     },
     () => activity?.runCheck(),
   );
+
+  const merged = instant || pageButton;
 
   const message = failed
     ? activity?.stale

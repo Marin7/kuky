@@ -17,7 +17,15 @@ public final class ButtonContent {
 
     public static final int MAX_LABEL_LENGTH = 40;
     public static final List<String> COLORS =
-            List.of("primary", "blue", "green", "amber", "red", "slate");
+            List.of("primary",
+                    "red-pale", "orange-pale", "amber-pale", "yellow-pale", "lime-pale", "green-pale", "turquoise-pale",
+                    "sky-pale", "blue-pale", "violet-pale", "pink-pale", "coral-pale", "slate-pale",
+                    "red-faded", "orange-faded", "amber-faded", "yellow-faded", "lime-faded", "green-faded", "turquoise-faded",
+                    "sky-faded", "blue-faded", "violet-faded", "pink-faded", "coral-faded", "slate-faded",
+                    "red-bright", "orange", "amber", "yellow", "lime", "green-bright", "turquoise",
+                    "sky", "blue-bright", "violet-bright", "pink-bright", "coral", "slate-bright",
+                    "red", "orange-dark", "amber-dark", "yellow-dark", "lime-dark", "green", "turquoise-dark",
+                    "sky-dark", "blue", "violet", "pink", "coral-dark", "slate");
     public static final List<String> SIZES = List.of("SMALL", "MEDIUM", "LARGE");
 
     private static final ObjectMapper MAPPER = new ObjectMapper();

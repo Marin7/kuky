@@ -22,7 +22,8 @@ import java.util.UUID;
  * {@code itemIds} links up to {@link #MAX_ITEMS} existing BUTTON blocks of the same page (the
  * draggable items) and {@code targets} up to {@link #MAX_TARGETS} existing TEXT_INPUT blocks (the
  * drop targets, in placement order), each with the items it accepts. Pure (no Spring); that the ids
- * are really blocks of this page, unlinked elsewhere, is checked by the service.
+ * are really blocks of this page, unlinked elsewhere, is checked by the service. An optional
+ * {@code instant: true} (stored only when on) checks each item as soon as it is placed.
  *
  * <p>The limits are mirrored in {@code front-end/src/lib/pageBlocks.ts} ({@code LINKED_DRAG_DROP_*})
  * — keep them identical.
@@ -136,6 +137,9 @@ public final class LinkedDragDropContent {
             ArrayNode a = t.putArray("acceptedIds");
             accepted.forEach(a::add);
         });
+        if (isInstant(content)) {
+            node.put("instant", true);
+        }
         return node;
     }
 
@@ -160,7 +164,15 @@ public final class LinkedDragDropContent {
             acceptedIds(stored, target).stream().filter(a -> !removed.contains(a))
                     .forEach(a -> accepted.add(a.toString()));
         }
+        if (isInstant(stored)) {
+            node.put("instant", true);
+        }
         return node;
+    }
+
+    /** Whether every item is checked as soon as it is placed (its clip then plays when it is right). */
+    public static boolean isInstant(JsonNode stored) {
+        return stored.path("instant").asBoolean(false);
     }
 
     /** The stored explanation, or {@code ""}. */
@@ -259,31 +271,38 @@ public final class LinkedDragDropContent {
      * caller checks the length); an empty or unknown entry is simply wrong.
      */
     public static boolean matches(JsonNode stored, Collection<PageBlock> pageBlocks, List<String> placements) {
+        return !results(stored, pageBlocks, placements).contains(false);
+    }
+
+    /** Right/wrong per existing target, by the rules of {@link #matches}; of a repeated item only the first use counts. */
+    public static List<Boolean> results(JsonNode stored, Collection<PageBlock> pageBlocks, List<String> placements) {
         List<UUID> targets = existingTargets(stored, pageBlocks);
         List<UUID> items = existingItems(stored, pageBlocks);
         Set<UUID> used = new HashSet<>();
+        List<Boolean> out = new ArrayList<>();
         for (int i = 0; i < targets.size(); i++) {
             String raw = placements.get(i);
             UUID placed;
             try {
                 placed = raw == null ? null : UUID.fromString(raw);
             } catch (IllegalArgumentException e) {
-                return false;
+                placed = null;
             }
-            if (placed == null || !items.contains(placed) || !used.add(placed)
-                    || !acceptedIds(stored, targets.get(i)).contains(placed)) {
-                return false;
-            }
+            out.add(placed != null && items.contains(placed) && used.add(placed)
+                    && acceptedIds(stored, targets.get(i)).contains(placed));
         }
-        return true;
+        return out;
     }
 
-    /** Public content, built from scratch: the instruction and the existing target ids in order. */
+    /** Public content, built from scratch: the instruction, the existing target ids in order and {@code instant} when on. */
     public static JsonNode publicView(JsonNode stored, Collection<PageBlock> pageBlocks) {
         ObjectNode node = MAPPER.createObjectNode();
         node.put("prompt", stored.path("prompt").asText(""));
         ArrayNode ids = node.putArray("targetIds");
         existingTargets(stored, pageBlocks).forEach(t -> ids.add(t.toString()));
+        if (isInstant(stored)) {
+            node.put("instant", true);
+        }
         return node;
     }
 

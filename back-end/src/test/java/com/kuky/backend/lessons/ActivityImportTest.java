@@ -258,6 +258,52 @@ class ActivityImportTest {
         assertEquals("tengo", c.path("items").get(1).path("correction").asText());
     }
 
+    // ---- CHAT (spec 098) -----------------------------------------------------------------------------
+
+    private static String chat(String messages) {
+        return "{\"version\":1,\"kind\":\"CHAT\",\"contact\":\"Lucía\",\"messages\":[" + messages + "]}";
+    }
+
+    private static final String ASKS = "{\"text\":\"¿Qué tal?\",\"options\":[\"Bien\",\"Ana\",\"Azul\"],\"correct\":\"Ana\"}";
+
+    @Test
+    void chat_storedShape_withoutBlocks() {
+        ActivityImport.Plan plan = ok(chat(ASKS + ",{\"text\":\"¿Y tú?\",\"accepted\":[\"Bien\"]},{\"text\":\"Adiós\"}"));
+        assertEquals("CHAT", plan.activityType());
+        assertEquals(1, plan.blockCount());
+        assertEquals(List.of(List.of(plan.activityId())), plan.rows());
+        JsonNode m = plan.activityContent(realIds(plan)).path("messages");
+        assertEquals(1, m.get(0).path("reply").path("correct").asInt());
+        assertEquals("Bien", m.get(1).path("reply").path("answers").get(0).asText());
+        assertTrue(m.get(2).path("reply").isNull());
+        ok(chat(ASKS).replace("\"version\":1,", "\"version\":1,\"blocks\":[],"));
+    }
+
+    @Test
+    void chat_problemsNameTheirMessage() {
+        assertTrue(has(parse(chat(ASKS + "," + ASKS.replace("\"correct\":\"Ana\"", "\"correct\":\"Eva\""))),
+                "messages[1].correct", "«Eva»"));
+        assertTrue(has(parse(chat(ASKS.replace(",\"correct\":\"Ana\"", ""))), "messages[0].correct", "Falta"));
+        assertTrue(has(parse(chat(ASKS.replace("\"Bien\",", ""))), "messages[0]", "exactamente 3"));
+        assertTrue(has(parse(chat(ASKS.replace("\"Bien\"", "\"Azul\""))), "messages[0]", "distintas"));
+        assertTrue(has(parse(chat(ASKS.replace("\"Bien\"", "\"\""))), "messages[0].options[0]", "vacía"));
+        assertTrue(has(parse(chat(ASKS.replace("¿Qué tal?", " "))), "messages[0].text", "Falta"));
+        assertTrue(has(parse(chat("{\"text\":\"a\",\"accepted\":[]}")), "messages[0].accepted", "al menos una"));
+        assertTrue(has(parse(chat("{\"text\":\"a\",\"accepted\":[\"b\"],\"options\":[]}")), "messages[0]", "no las dos"));
+        assertTrue(has(parse(chat("{\"audio\":\"clip\",\"accepted\":[\"b\"]}")), "messages[0]", "no admite audio"));
+        assertTrue(has(parse(chat("{\"text\":\"Hola\"}")), "messages", "Al menos un mensaje"));
+        assertTrue(has(parse(chat(ASKS).replace("\"contact\":\"Lucía\",", "")), "contact", "Falta"));
+        assertTrue(has(parse(chat(String.join(",", java.util.Collections.nCopies(11, ASKS)))), "activity", "10 mensajes"));
+        assertTrue(has(parse("{\"version\":1,\"kind\":\"CHAT\",\"contact\":\"L\"}"), "messages", "Falta"));
+    }
+
+    @Test
+    void chat_takesNoBlocks_andTheOtherKindsStillNeedThem() {
+        assertTrue(has(parse(doc("CHAT", button("a", "Sí"), "\"contact\":\"L\",\"messages\":[" + ASKS + "]")),
+                "blocks[0]", "no forma parte"));
+        assertTrue(has(parse("{\"version\":1,\"kind\":\"SORT\",\"order\":[]}"), "blocks", "Falta"));
+    }
+
     @Test
     void activityContentNeverKeepsProvisionalIds() {
         ActivityImport.Plan plan = ok(ActivityImportInstructions.example("matching"));

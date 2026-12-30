@@ -42,10 +42,14 @@ export function ActivityDetailsEditor({
   const [explanation, setExplanation] = useState(initial.explanation);
   const [answerIds, setAnswerIds] = useState(initial.answerIds);
   const [correct, setCorrect] = useState(initial.correctButtonId);
+  const [soundOnCorrect, setSoundOnCorrect] = useState(
+    initial.soundOnCorrect ?? false,
+  );
 
   const dirty =
     prompt !== initial.prompt ||
     explanation !== initial.explanation ||
+    soundOnCorrect !== (initial.soundOnCorrect ?? false) ||
     correct !== initial.correctButtonId ||
     answerIds.join(",") !== initial.answerIds.join(",");
 
@@ -93,6 +97,20 @@ export function ActivityDetailsEditor({
           })}
         </p>
       </div>
+      <div className="space-y-1">
+        <label className="flex items-center gap-2 text-sm font-medium">
+          <input
+            type="checkbox"
+            className="h-4 w-4 accent-primary"
+            checked={soundOnCorrect}
+            onChange={(e) => setSoundOnCorrect(e.target.checked)}
+          />
+          {t("pageBlocks.activitySoundOnCorrect")}
+        </label>
+        <p className="text-xs text-muted-foreground">
+          {t("pageBlocks.activitySoundOnCorrectHelp")}
+        </p>
+      </div>
       <ActivityAnswersPicker
         activityId={activityId}
         options={options}
@@ -113,6 +131,7 @@ export function ActivityDetailsEditor({
               explanation,
               answerIds,
               correctButtonId: correct,
+              ...(soundOnCorrect && { soundOnCorrect }),
             })
           }
         >

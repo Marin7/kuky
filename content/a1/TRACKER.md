@@ -16,8 +16,11 @@ Written by `node content/lesson.mjs tracker` from the local database. Only the n
 8. Encuentra la pregunta — drag
 9. ¿Mañana, tarde o noche? — sort
 10. ¿Saludo o despedida? — classify
+11. Escucha y escribe — blanks
+12. Ordena la conversación — sort
+13. Mensajes de Paula [draft] — chat
 
-Vocabulary: llamarse · tener · trabajar · ¡Hola! · Buenos días · Buenas tardes · Buenas noches · ¡Hasta luego! · ¡Adiós!
+Vocabulary: llamarse · tener · trabajar · ¡Hola! · ¡Buenos días! · ¡Buenas tardes! · ¡Buenas noches! · ¿Qué tal? · ¡Encantado! / ¡Encantada! · ¡Hasta luego! · ¡Adiós! · Por favor · ¡Gracias! · ¡De nada! · ¿Y tú? · el mensaje · responder
 
 ### a1.1.2 El alfabeto y la pronunciación (Somos familia)
 

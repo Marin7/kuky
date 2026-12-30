@@ -115,6 +115,18 @@ class SortContentTest {
     }
 
     @Test
+    void arrowsAreKeptOnlyWhenTrue() {
+        String items = "\"itemIds\":[\"" + A + "\",\"" + B + "\"]";
+        JsonNode on = SortContent.normalize(json("{" + items + ",\"arrows\":true}"));
+        assertEquals(json("true"), on.get("arrows"));
+        assertEquals(json("true"), SortContent.without(on, Set.of(B)).get("arrows"));
+        assertEquals(json("true"), SortContent.publicView(on, List.of(B, A)).get("arrows"));
+        JsonNode off = SortContent.normalize(json("{" + items + ",\"arrows\":false}"));
+        assertFalse(off.has("arrows"));
+        assertFalse(SortContent.publicView(off, List.of(B, A)).has("arrows"));
+    }
+
+    @Test
     void elevenItemsIsFull() {
         List<String> ids = new ArrayList<>();
         for (int i = 0; i < 11; i++) {

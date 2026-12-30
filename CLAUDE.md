@@ -66,7 +66,7 @@ Detailed design notes live in `.claude/rules/*.md`. Each loads by itself when yo
 | `exams.md` | University exam registration |
 | `courses-progress.md` | Courses, Units, Lessons, Course progress, Guest progress |
 | `lesson-pages.md` | Lesson pages, Page content blocks, Lesson page images, Page buttons, Page text inputs, Flip cards, Lesson page audio, Page vocabulary, Slide pages, Page groups, Page layout (rows), Theory lessons, Page draft/publish |
-| `lesson-activities.md` | Page activities, Fill-in-the-answer activity, Linked drag-and-drop activity, Multi-blank activity, Matching activity, Sort activity, Classify activity, Find-the-errors activity, Activity import |
+| `lesson-activities.md` | Page activities, Fill-in-the-answer activity, Linked drag-and-drop activity, Multi-blank activity, Matching activity, Sort activity, Classify activity, Find-the-errors activity, Chat activity, Activity import |
 | `games.md` | Games |
 | `api-errors.md` | Error responses |
 | `site-pages.md` | Every public and admin route and what it shows |
@@ -92,5 +92,5 @@ Detailed design notes live in `.claude/rules/*.md`. Each loads by itself when yo
 <!-- SPECKIT START -->
 For additional context about technologies to be used, project structure,
 shell commands, and other important information, read the current plan at
-`specs/097-activity-item-audio/plan.md`
+`specs/098-chat-conversation-activity/plan.md`
 <!-- SPECKIT END -->

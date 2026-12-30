@@ -50,7 +50,8 @@ function Picture({ side }: { side: FlipCardPicture }) {
  * (signed-in learners' Continuar); turning it back never undoes that. Outside a completion
  * provider (builder, signed-out pages, preview) nothing is reported. Nothing is stored: a reload or
  * a new visit starts on the front again. Unknown colour/size fall back to the defaults. A card with a
- * clip (spec 081) plays it from the start on every turn, in either direction, inside a PageAudioProvider.
+ * clip (spec 081) plays it from the start when turned to its back, inside a PageAudioProvider; turning it
+ * to its front again plays nothing and stops the clip if it is still playing.
  */
 export function FlipCardBlockView({
   id,
@@ -78,8 +79,9 @@ export function FlipCardBlockView({
   const backText = back.kind === "TEXT" ? back.text : back.alt;
 
   const turn = () => {
-    audio.play();
-    setShowingBack((b) => !b);
+    if (!showingBack) audio.play();
+    else if (audio.playing) audio.toggle();
+    setShowingBack(!showingBack);
     setTurnedOnce(true);
   };
 

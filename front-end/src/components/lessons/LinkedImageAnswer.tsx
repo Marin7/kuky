@@ -14,7 +14,8 @@ import { ItemWithAudio } from "./ItemWithAudio";
  * zoom). The result shows as a green/red ring plus an icon, never colour alone. A `<figure>` may
  * not sit inside a `<button>`, so this is a `role="button"` wrapper; it carries the accessible name
  * (the alt text, or "Respuesta N" for a decorative picture) and the inner `<img>` goes silent.
- * Outside an ActivityProvider it is an ordinary image. Its clip, if any, plays from the icon beside it (spec 097).
+ * Outside an ActivityProvider it is an ordinary image. Its clip, if any, plays from the icon beside it (spec 097),
+ * or only when it is the right answer (`soundOnCorrect`).
  */
 export function LinkedImageAnswer({
   activityId,
@@ -72,6 +73,7 @@ export function LinkedImageAnswer({
         content={content}
         name={content.alt || answerLabel}
         layout="center"
+        hideIcon={activity.soundOnCorrect}
       >
         <div
           role="button"

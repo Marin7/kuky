@@ -9,7 +9,7 @@ export const uuid = (...parts) => {
 };
 const isUuid = (s) => /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/.test(s ?? "");
 export const pageIdOf = (lessonId, page) => page.id ?? uuid(lessonId, page.key);
-const ACTIVITIES = new Set(["ACTIVITY", "FILL_ANSWER", "MULTI_BLANK", "DRAG_DROP_LINKED", "MATCHING", "SORT", "CLASSIFY", "FIND_ERRORS"]);
+const ACTIVITIES = new Set(["ACTIVITY", "FILL_ANSWER", "MULTI_BLANK", "DRAG_DROP_LINKED", "MATCHING", "SORT", "CLASSIFY", "FIND_ERRORS", "CHAT"]);
 const THEORY = new Set(["TEXT", "IMAGE", "FLIP_CARD", "GROUP"]);
 const ITEM = ["BUTTON", "TEXT", "IMAGE"];
 const TEXT_WARN = 350; // beginners: keep pages light
@@ -117,6 +117,29 @@ export function compilePage(lessonId, page, library, { theory = false } = {}) {
   const shown = out.map((b) => ({ id: b.id, type: b.type, content: { ...b.content, ...(b.type === "IMAGE" && { imageId: b.image }), ...(b.audio && { audioId: b.audio }) }, parent: b.parent }));
   const tree = shown.filter((b) => !b.parent).map((b) => (b.type === "GROUP" ? { ...b, children: shown.filter((c) => c.parent === b.id) } : b));
   const ids = (...types) => new Set(out.filter((b) => types.includes(b.type)).map((b) => b.id));
+  const chatMessage = (m, bad) => {
+    const unknown = Object.keys(m).filter((k) => !["text", "audio", "options", "correct", "answers"].includes(k));
+    if (unknown.length) bad(`unknown field ${unknown.join(", ")}`);
+    const text = clean(m.text, app.CHAT_MESSAGE_MAX_LENGTH, "chat message");
+    if (text && m.audio) bad("text or audio, not both");
+    if (m.options && m.answers) bad("options or answers, not both");
+    let reply = null;
+    if (m.options) {
+      const options = m.options.map((o) => clean(o, app.CHAT_OPTION_MAX_LENGTH, "chat option")), filled = options.filter(Boolean);
+      if (options.length !== app.CHAT_OPTIONS) bad(`needs exactly ${app.CHAT_OPTIONS} options`);
+      if (new Set(filled).size < filled.length) bad("two options are equal");
+      const right = clean(m.correct, app.CHAT_OPTION_MAX_LENGTH, "correct"), at = right ? options.indexOf(right) : -1;
+      if (right && at < 0) bad(`correct "${right}" is not one of the options`);
+      reply = { kind: "OPTIONS", options, correct: at < 0 ? null : at };
+    } else if (m.answers) {
+      const keep = new Map();
+      for (const x of [m.answers].flat()) { const t = clean(x, app.CHAT_ANSWER_MAX_LENGTH, "chat answer"); if (t && !keep.has(app.normalizeAnswer(t))) keep.set(app.normalizeAnswer(t), t); }
+      if (keep.size > app.CHAT_MAX_ANSWERS) bad(`${keep.size} answers, max ${app.CHAT_MAX_ANSWERS}`);
+      reply = { kind: "TEXT", answers: [...keep.values()] };
+    }
+    if (m.correct && !m.options) bad("correct without options");
+    return { text, audioId: m.audio ? find("audio", m.audio) : null, reply };
+  };
   for (const a of out.filter((b) => ACTIVITIES.has(b.type))) {
     const s = a.spec, name = `${a.type} "${String(s.prompt ?? "").slice(0, 40)}"`;
     const bad = (m) => err(`${name}: ${m}`);
@@ -151,7 +174,7 @@ export function compilePage(lessonId, page, library, { theory = false } = {}) {
       if (answers.length < app.ACTIVITY_MIN_ANSWERS) bad("needs at least 2 answers");
       const correct = s.correct == null ? null : ref(s.correct, ["BUTTON", "IMAGE"], true);
       if (!answers.includes(correct)) bad("correct must be one of the answers");
-      c = { ...base, answerIds: answers, correctButtonId: correct };
+      c = { ...base, answerIds: answers, correctButtonId: correct, ...(s.soundOnCorrect && { soundOnCorrect: true }) };
     } else if (a.type === "FILL_ANSWER") {
       c = { ...base, inputId: ref(s.box, ["TEXT_INPUT"]), answers: accepted(s.answers ?? [], app.FILL_ANSWER_MAX_ANSWERS) };
       missing = app.fillAnswerMissing(c, ids("TEXT_INPUT"));
@@ -167,7 +190,7 @@ export function compilePage(lessonId, page, library, { theory = false } = {}) {
       if (targets.some((t) => t.acceptedIds.some((i) => !items.includes(i)))) bad("a target accepts something that is not in items");
       const only = targets.filter((t) => t.acceptedIds.length === 1).map((t) => t.acceptedIds[0]);
       if (new Set(only).size < only.length) bad("two targets accept only the same item, so it cannot be solved");
-      c = { ...base, itemIds: items, targets };
+      c = { ...base, itemIds: items, targets, ...(s.instant && { instant: true }) };
       missing = app.linkedDragDropMissing(c, ids("BUTTON"), ids("TEXT_INPUT"));
     } else if (a.type === "MATCHING") {
       const pairs = (s.pairs ?? []).map(([l, r]) => ({ leftId: ref(l, ITEM), rightId: ref(r, ITEM) }));
@@ -177,7 +200,7 @@ export function compilePage(lessonId, page, library, { theory = false } = {}) {
       c = { ...base, leftIds: pairs.map((p) => p.leftId), rightIds: rights.sort((x, y) => pos(x) - pos(y)), pairs };
       missing = app.matchingMissing(c, ids(...ITEM));
     } else if (a.type === "SORT") {
-      c = { ...base, itemIds: (s.items ?? []).map((r) => ref(r, ITEM)) };
+      c = { ...base, itemIds: (s.items ?? []).map((r) => ref(r, ITEM)), ...(s.arrows && { arrows: true }) };
       max(c.itemIds.length, app.SORT_MAX_ITEMS, "items");
       missing = app.sortMissing(c.itemIds, new Map(shown.map((b) => [b.id, b])));
     } else if (a.type === "CLASSIFY") {
@@ -197,6 +220,13 @@ export function compilePage(lessonId, page, library, { theory = false } = {}) {
       max(items.length, app.FIND_ERRORS_MAX_ITEMS, "items");
       c = { ...base, items };
       missing = app.findErrorsProblems(items, tree);
+    } else if (a.type === "CHAT") {
+      max((s.messages ?? []).length, app.CHAT_MAX_MESSAGES, "messages");
+      c = { ...base, contact: clean(s.contact, app.CHAT_CONTACT_MAX_LENGTH, "contact"), messages: (s.messages ?? []).map((m, i) => chatMessage(m ?? {}, (x) => bad(`message ${i + 1}: ${x}`))) };
+      // Kept, unlike the others: a chat has nothing on the page that would look broken without it.
+      const why = { CONTACT: "no contact", NO_REPLY: "no message expects a reply", EMPTY_MESSAGE: "no text or audio", OPTIONS: "an option is empty", CORRECT: "no correct option", ANSWERS: "no accepted answers" };
+      const todo = app.chatProblems(c).map((p) => (p.message < 0 ? "" : `message ${p.message + 1}: `) + why[p.code]);
+      if (todo.length) warnings.push(`${name}: incomplete, learners will not see it: ${todo.join(", ")}`);
     }
     if (missing.length) bad(`incomplete, learners would not see it: ${missing.join(", ")}`);
     a.content = c;

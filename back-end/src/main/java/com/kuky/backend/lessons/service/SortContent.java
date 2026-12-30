@@ -88,6 +88,7 @@ public final class SortContent {
         node.put("explanation", explanation);
         ArrayNode arr = node.putArray("itemIds");
         items.forEach(arr::add);
+        copyArrows(content, node);
         return node;
     }
 
@@ -98,7 +99,15 @@ public final class SortContent {
         node.put("explanation", stored.path("explanation").asText(""));
         ArrayNode arr = node.putArray("itemIds");
         itemIds(stored).stream().filter(i -> !removed.contains(i)).forEach(i -> arr.add(i.toString()));
+        copyArrows(stored, node);
         return node;
+    }
+
+    /** Whether the items also show arrows that move them one position; stored and sent only when true. */
+    private static void copyArrows(JsonNode from, ObjectNode to) {
+        if (from.path("arrows").asBoolean(false)) {
+            to.put("arrows", true);
+        }
     }
 
     public static String explanation(JsonNode stored) {
@@ -233,6 +242,7 @@ public final class SortContent {
         node.put("prompt", stored.path("prompt").asText(""));
         ArrayNode arr = node.putArray("slotIds");
         slotIds.forEach(i -> arr.add(i.toString()));
+        copyArrows(stored, node);
         return node;
     }
 

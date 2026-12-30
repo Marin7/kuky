@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { audioOf } from "@/lib/lessonAudio";
 import { getLessonPage } from "@/lib/lessonPages";
 import { useTranslation } from "react-i18next";
 import {
@@ -29,6 +30,7 @@ import {
   ListChecks,
   Brackets,
   ArrowDownUp,
+  MessagesSquare,
   ScanSearch,
   Shapes,
   ArrowLeftRight,
@@ -57,6 +59,11 @@ import {
   createSortBlock,
   updateSortBlock,
   createClassifyBlock,
+  createChatBlock,
+  updateChatBlock,
+  CHAT_MAX_MESSAGES,
+  type AdminChatBlock,
+  type ChatContent,
   createFindErrorsBlock,
   updateFindErrorsBlock,
   FIND_ERRORS_MAX_ITEMS,
@@ -190,6 +197,9 @@ import { sortMissing } from "@/lib/sortActivity";
 import { ClassifyBlockCard } from "./ClassifyBlockCard";
 import { ClassifyEditor } from "./ClassifyEditor";
 import { ClassifyPreview } from "./ClassifyPreview";
+import { ChatBlockCard } from "./ChatBlockCard";
+import { ChatEditor } from "./ChatEditor";
+import { ChatPreview } from "./ChatPreview";
 import { FindErrorsBlockCard } from "./FindErrorsBlockCard";
 import { FindErrorsEditor } from "./FindErrorsEditor";
 import { FindErrorsPreview } from "./FindErrorsPreview";
@@ -549,6 +559,8 @@ export function PageContentEditor({
   /** Appends an empty find-the-errors activity (nothing linked yet) and opens it for editing. */
   const addFindErrors = () =>
     addBlock(() => createFindErrorsBlock(pageId), true);
+  /** Appends an empty chat and opens it for editing. */
+  const addChat = () => addBlock(() => createChatBlock(pageId), true);
 
   const addGroup = () => addBlock(() => createGroupBlock(pageId), false);
 
@@ -696,6 +708,26 @@ export function PageContentEditor({
     }
   };
 
+  const saveChat = async (value: ChatContent) => {
+    if (!editing || editing === NEW) return;
+    setSaving(true);
+    setSaveError(null);
+    try {
+      await updateChatBlock(editing, value);
+      await load();
+      stopEditing();
+    } catch (e) {
+      const err = e as ApiError | undefined;
+      setSaveError(
+        err?.error === "ACTIVITY_FULL"
+          ? t("pageBlocks.chatFull", { max: CHAT_MAX_MESSAGES })
+          : errorMessage(e, t("pageBlocks.saveError")),
+      );
+    } finally {
+      setSaving(false);
+    }
+  };
+
   const saveClassify = async (value: ClassifyContent) => {
     if (!editing || editing === NEW) return;
     setSaving(true);
@@ -792,6 +824,7 @@ export function PageContentEditor({
             b.type === "SORT" ||
             b.type === "CLASSIFY" ||
             b.type === "FIND_ERRORS" ||
+            b.type === "CHAT" ||
             b.type === "DRAG_DROP_LINKED",
         )
         .map((b) => b.id),
@@ -1115,6 +1148,7 @@ export function PageContentEditor({
       block.type === "SORT" ||
       block.type === "CLASSIFY" ||
       block.type === "FIND_ERRORS" ||
+      block.type === "CHAT" ||
       block.type === "DRAG_DROP_LINKED"
         ? []
         : [
@@ -1383,6 +1417,15 @@ export function PageContentEditor({
               check={(id, answerId) =>
                 activityChecker(id, activity.content)(answerId)
               }
+              soundIds={
+                new Set(activity.content.soundOnCorrect ? [activity.id] : [])
+              }
+              clips={Object.fromEntries(
+                linked.flatMap((c) => {
+                  const clip = audioOf(c.content);
+                  return clip ? [[c.id, clip.url]] : [];
+                }),
+              )}
             >
               <ActivityBlockView
                 activityId={activity.id}
@@ -1672,6 +1715,32 @@ export function PageContentEditor({
     );
   };
 
+  const renderChat = (block: AdminChatBlock) => (
+    <ChatBlockCard
+      content={block.content}
+      details={
+        editing === block.id ? (
+          <ChatEditor
+            activityId={block.id}
+            initial={block.content}
+            saving={saving}
+            error={saveError}
+            onSave={saveChat}
+            onCancel={cancelEditing}
+            onDirtyChange={handleDirty}
+          />
+        ) : undefined
+      }
+      preview={
+        <ChatPreview
+          key={JSON.stringify(block.content)}
+          activityId={block.id}
+          content={block.content}
+        />
+      }
+    />
+  );
+
   const renderClassify = (block: AdminClassifyBlock) => {
     const placed = flattenBlocks(blocks as AnyPageBlock[]);
     const byId = new Map(pageItemBlocks.map((b) => [b.id, b] as const));
@@ -1900,6 +1969,14 @@ export function PageContentEditor({
               </Button>
               <Button
                 variant="outline"
+                onClick={() => void addChat()}
+                disabled={busy || atLimit}
+              >
+                <MessagesSquare className="mr-2 h-4 w-4" />
+                {t("pageBlocks.addChat")}
+              </Button>
+              <Button
+                variant="outline"
                 onClick={() => void addLinkedDragDrop()}
                 disabled={busy || atLimit}
               >
@@ -2018,9 +2095,11 @@ export function PageContentEditor({
                                       ? renderClassify(block)
                                       : block.type === "FIND_ERRORS"
                                         ? renderFindErrors(block)
-                                        : block.type === "DRAG_DROP_LINKED"
-                                          ? renderLinkedDragDrop(block)
-                                          : renderLeafBody(block)}
+                                        : block.type === "CHAT"
+                                          ? renderChat(block)
+                                          : block.type === "DRAG_DROP_LINKED"
+                                            ? renderLinkedDragDrop(block)
+                                            : renderLeafBody(block)}
                       </div>
                     ))}
                   </div>
@@ -2095,7 +2174,8 @@ export function PageContentEditor({
                           toDelete?.type === "MATCHING" ||
                           toDelete?.type === "SORT" ||
                           toDelete?.type === "CLASSIFY" ||
-                          toDelete?.type === "FIND_ERRORS"
+                          toDelete?.type === "FIND_ERRORS" ||
+                          toDelete?.type === "CHAT"
                         ? t("pageBlocks.deleteMultiBlankTitle")
                         : toDelete?.type === "DRAG_DROP_LINKED"
                           ? t("pageBlocks.deleteLinkedDragDropTitle")
@@ -2114,11 +2194,13 @@ export function PageContentEditor({
                         ? t("pageBlocks.deleteSortBody")
                         : toDelete?.type === "FIND_ERRORS"
                           ? t("pageBlocks.deleteFindErrorsBody")
-                          : toDelete?.type === "CLASSIFY"
-                            ? t("pageBlocks.deleteClassifyBody")
-                            : toDelete?.type === "DRAG_DROP_LINKED"
-                              ? t("pageBlocks.deleteLinkedDragDropBody")
-                              : t("pageBlocks.deleteBody")}
+                          : toDelete?.type === "CHAT"
+                            ? t("pageBlocks.deleteChatBody")
+                            : toDelete?.type === "CLASSIFY"
+                              ? t("pageBlocks.deleteClassifyBody")
+                              : toDelete?.type === "DRAG_DROP_LINKED"
+                                ? t("pageBlocks.deleteLinkedDragDropBody")
+                                : t("pageBlocks.deleteBody")}
               </AlertDialogDescription>
             </AlertDialogHeader>
             <AlertDialogFooter>

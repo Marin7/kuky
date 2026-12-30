@@ -77,7 +77,7 @@ class FlipCardContentTest {
         bad("{'front':{'kind':'EMOJI'},'back':{'kind':'TEXT','text':'x'}}");
         bad("{'front':{'kind':'ICON'},'back':{'kind':'VIDEO'}}");
         bad("{'front':{'kind':'ICON','icon':'rocket'},'back':{'kind':'TEXT','text':'x'}}");
-        bad("{'front':{'kind':'ICON'},'back':{'kind':'TEXT','text':'x'},'color':'pink'}");
+        bad("{'front':{'kind':'ICON'},'back':{'kind':'TEXT','text':'x'},'color':'purple'}");
         bad("{'front':{'kind':'ICON'},'back':{'kind':'TEXT','text':'x'},'size':'HUGE'}");
         bad("{'front':{'kind':'ICON'}}");
         bad("{'back':{'kind':'TEXT','text':'x'}}");

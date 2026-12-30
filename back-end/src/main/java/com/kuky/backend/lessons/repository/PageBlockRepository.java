@@ -10,6 +10,7 @@ import org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate;
 import org.springframework.stereotype.Repository;
 
 import java.time.OffsetDateTime;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -29,7 +30,11 @@ public class PageBlockRepository {
     /** Blocks of the given version joined with their library images' (IMAGE, FLIP_CARD) and audio clip's (spec 081) versions. */
     private static String selectBlock(BlockSet set) {
         return "SELECT b.*, i.version AS image_version, fi.version AS front_image_version, "
-                + "bi.version AS back_image_version, a.version AS audio_version "
+                + "bi.version AS back_image_version, a.version AS audio_version, "
+                // Spec 098: a chat keeps its clips in its content.
+                + "CASE WHEN b.type = 'CHAT' THEN (SELECT jsonb_object_agg(c.id, c.version) FROM lesson_audio c "
+                + "WHERE c.id IN (SELECT CAST(m ->> 'audioId' AS uuid) "
+                + "FROM jsonb_array_elements(b.content -> 'messages') m)) END AS chat_audio_versions "
                 + "FROM " + set.table() + " b LEFT JOIN lesson_images i ON i.id = b.image_id "
                 + "LEFT JOIN lesson_images fi ON fi.id = b.front_image_id "
                 + "LEFT JOIN lesson_images bi ON bi.id = b.back_image_id "
@@ -55,7 +60,8 @@ public class PageBlockRepository {
             rs.getObject("back_image_id", UUID.class),
             (Integer) rs.getObject("back_image_version"),
             rs.getObject("audio_id", UUID.class),
-            (Integer) rs.getObject("audio_version"));
+            (Integer) rs.getObject("audio_version"),
+            readVersions(rs.getString("chat_audio_versions")));
 
     /** Every block of the page's draft: top-level ones first (in order), then children by group and position. */
     public List<PageBlock> findByPage(UUID pageId) {
@@ -209,6 +215,15 @@ public class PageBlockRepository {
 
     public void deleteById(UUID id) {
         jdbc.update("DELETE FROM lesson_page_blocks WHERE id = :id", Map.of("id", id));
+    }
+
+    private static Map<String, Integer> readVersions(String json) {
+        if (json == null) {
+            return null;
+        }
+        Map<String, Integer> versions = new HashMap<>();
+        readJson(json).properties().forEach(e -> versions.put(e.getKey(), e.getValue().asInt()));
+        return versions;
     }
 
     private static JsonNode readJson(String json) {

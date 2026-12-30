@@ -161,6 +161,26 @@ class LinkedDragDropBlockIntegrationTest extends AbstractIntegrationTest {
                 .andReturn().getResponse().getContentAsString();
     }
 
+    // ---- Instant mode: every item is checked when it is placed ----------------------------
+
+    @Test
+    void instantActivity_answersPerTarget_andOthersDoNot() throws Exception {
+        String page = firstPage()[1];
+        Setup s = playable(page);
+        String half = "{\"placements\":[" + q(s.el()) + ",null]}";
+        assertFalse(check(s.act(), half).contains("results"));
+
+        String on = content(List.of(s.el(), s.la(), s.los()), target(s.t1(), s.el()), target(s.t2(), s.la(), s.los()));
+        putContent(s.act(), on.replaceFirst("\\{", "{\"instant\":true,"), 200);
+        String answer = check(s.act(), half);
+        assertEquals(List.of(true, false), JsonPath.read(answer, "$.results"));
+        assertEquals(false, JsonPath.read(answer, "$.correct"));
+        assertFalse(answer.contains("porque"));
+        String full = check(s.act(), "{\"placements\":[" + q(s.el()) + "," + q(s.la()) + "]}");
+        assertEquals(true, JsonPath.read(full, "$.correct"));
+        assertEquals("porque", JsonPath.read(full, "$.explanation"));
+    }
+
     // ---- US1: linking --------------------------------------------------------------------
 
     @Test

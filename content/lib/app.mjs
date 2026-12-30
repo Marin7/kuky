@@ -22,6 +22,6 @@ const load = (f) => import(pathToFileURL(path.join(SRC, "lib", f)).href);
 export const app = Object.assign(
   {},
   ...(await Promise.all(
-    ["pageBlocks.ts", "pageLayout.ts", "vocabulary.ts", "classifyActivity.ts", "findErrorsActivity.ts", "sortActivity.ts"].map(load),
+    ["pageBlocks.ts", "pageLayout.ts", "vocabulary.ts", "classifyActivity.ts", "findErrorsActivity.ts", "chatActivity.ts", "sortActivity.ts"].map(load),
   )),
 );

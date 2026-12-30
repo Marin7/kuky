@@ -8,6 +8,8 @@ import {
   richTextPlain,
   type PageBlock,
 } from "@/lib/pageBlocks";
+import { audioOf } from "@/lib/lessonAudio";
+import { cn } from "@/lib/utils";
 import { GroupBlockFrame } from "./GroupBlockView";
 import { ButtonBlockView } from "./ButtonBlockView";
 import { ActivityBlockView, ActivityFeedback } from "./ActivityBlockView";
@@ -32,6 +34,7 @@ import { ClassifyBlockView } from "./ClassifyBlockView";
 import { ClassifyCategoryFrame } from "./ClassifyCategoryFrame";
 import { ClassifyItem } from "./ClassifyItem";
 import { ClassifyProvider, useHasClassifyProvider } from "./ClassifyContext";
+import { ChatBlockView } from "./ChatBlockView";
 import { FindErrorsBlockView } from "./FindErrorsBlockView";
 import { FindErrorsItem } from "./FindErrorsItem";
 import {
@@ -48,7 +51,7 @@ import {
 } from "./FillAnswerContext";
 import { LinkedAnswerBox } from "./LinkedAnswerBox";
 import { ImageBlockView } from "./ImageBlockView";
-import { ItemWithAudio } from "./ItemWithAudio";
+import { CornerIconContext, ItemWithAudio } from "./ItemWithAudio";
 import { LinkedImageAnswer } from "./LinkedImageAnswer";
 import { FlipCardBlockView } from "./FlipCardBlockView";
 import { TextInputBlockView } from "./TextInputBlockView";
@@ -134,7 +137,8 @@ function LinkedImage({
 /**
  * A button linked as an answer of an activity (spec 074): clicking it checks it; the result shows
  * on the button, and the activity's last answer button also carries the feedback underneath.
- * Inert when no ActivityProvider is around. Its clip, if any, plays only from its sound icon (spec 097).
+ * Inert when no ActivityProvider is around. Its clip, if any, plays only from its sound icon (spec 097),
+ * or, with `soundOnCorrect`, only when it is the right answer.
  */
 function LinkedButton({
   activityId,
@@ -150,6 +154,7 @@ function LinkedButton({
     <ButtonWithIcon
       block={block}
       disabled={activity?.locked}
+      hideIcon={activity?.soundOnCorrect}
       state={
         status &&
         (status.kind === "correct" || status.kind === "wrong") &&
@@ -172,9 +177,11 @@ function LinkedButton({
 /** A button that belongs to an activity: clicking it never plays its clip, the icon beside it does. */
 function ButtonWithIcon({
   block,
+  hideIcon,
   ...props
 }: {
   block: Extract<PageBlock, { type: "BUTTON" }>;
+  hideIcon?: boolean;
 } & Pick<
   ComponentProps<typeof ButtonBlockView>,
   "disabled" | "state" | "onClick"
@@ -186,6 +193,7 @@ function ButtonWithIcon({
       name={block.content.label}
       layout="center"
       className="my-6"
+      hideIcon={hideIcon}
     >
       <ButtonBlockView content={block.content} {...props} />
     </ItemWithAudio>
@@ -430,6 +438,9 @@ export function BlockView({ block }: { block: PageBlock }) {
       <FindErrorsBlockView activityId={block.id} content={block.content} />
     );
   }
+  if (block.type === "CHAT") {
+    return <ChatBlockView activityId={block.id} content={block.content} />;
+  }
   if (block.type === "DRAG_DROP_LINKED") {
     return (
       <LinkedDragDropBlockView activityId={block.id} content={block.content} />
@@ -441,12 +452,42 @@ export function BlockView({ block }: { block: PageBlock }) {
     // Inside the frame the blocks drop their own vertical margins (frame > row > cell > block):
     // the frame's padding and its gap between rows are the only spacing, so groups stay compact.
     return (
-      <GroupBlockFrame className="[&>*>*>*]:my-0">
-        <GroupRows blocks={block.children} />
+      <GroupBlockFrame
+        className={cn(
+          "relative [&>*>*>*]:my-0",
+          isWordBank(block.children) && "space-y-2! [&>.grid]:gap-y-2!",
+        )}
+      >
+        <CornerIconContext.Provider value={cornerIconBlock(block.children)}>
+          <GroupRows blocks={block.children} />
+        </CornerIconContext.Provider>
       </GroupBlockFrame>
     );
   }
   return null;
+}
+
+/** Only buttons that are pieces of an activity (to drag, pair, order…): its rows sit closer together. */
+function isWordBank(blocks: PageBlock[]): boolean {
+  return blocks.every((b) => b.type === "BUTTON" && !!b.activityRole);
+}
+
+/**
+ * A group that opens with a picture and has one narrated text or picture (a character's card, say) shows
+ * that sound icon in its top-right corner. With several clips, or a first row that is not just a picture,
+ * null: each icon stays beside its own block. Activity items always keep theirs beside them.
+ */
+function cornerIconBlock(blocks: PageBlock[]): string | null {
+  const firstRow = groupIntoRows(blocks)[0] ?? [];
+  if (firstRow.length !== 1 || firstRow[0].type !== "IMAGE") return null;
+  const narrated = blocks.filter(
+    (b) =>
+      (b.type === "TEXT" || b.type === "IMAGE" || b.type === "TEXT_INPUT") &&
+      b.content.audioId,
+  );
+  const [only] = narrated;
+  if (narrated.length !== 1 || only.type === "TEXT_INPUT") return null;
+  return "activityId" in only && only.activityId ? null : only.id;
 }
 
 /** A group's children in their rows (shared by plain groups and classify categories). */
@@ -481,6 +522,29 @@ function blockLabels(blocks: PageBlock[]): Record<string, string> {
 }
 
 /**
+ * The activities of the page that play a clip on a right answer (instant drag-and-drop, and choice
+ * activities with `soundOnCorrect`), and the clip URL of every button and picture that has one.
+ */
+function soundOnRight(blocks: PageBlock[]) {
+  const instantIds = new Set<string>();
+  const choiceIds = new Set<string>();
+  const clips: Record<string, string> = {};
+  const visit = (b: PageBlock) => {
+    if (b.type === "DRAG_DROP_LINKED" && b.content.instant)
+      instantIds.add(b.id);
+    else if (b.type === "ACTIVITY" && b.content.soundOnCorrect)
+      choiceIds.add(b.id);
+    else if (b.type === "GROUP") b.children.forEach(visit);
+    else if (b.type === "BUTTON" || b.type === "IMAGE") {
+      const clip = audioOf(b.content);
+      if (clip) clips[b.id] = clip.url;
+    }
+  };
+  blocks.forEach(visit);
+  return { instantIds, choiceIds, clips };
+}
+
+/**
  * A page's content blocks as rows. Renders nothing when there are none.
  *
  * `localChecks` (spec 079, the teacher's draft preview): the blocks carry admin content, so every
@@ -496,6 +560,7 @@ export function BlockRenderer({
   localChecks?: boolean;
 }) {
   const labels = useMemo(() => blockLabels(blocks), [blocks]);
+  const sounds = useMemo(() => soundOnRight(blocks), [blocks]);
   const anchors = useMemo(() => feedbackAnchors(blocks), [blocks]);
   const positions = useMemo(() => answerPositions(blocks), [blocks]);
   const localActivityCheck = useMemo(() => {
@@ -514,13 +579,21 @@ export function BlockRenderer({
   }, [blocks, localChecks]);
   if (blocks.length === 0) return null;
   return (
-    <ActivityProvider check={localActivityCheck}>
+    <ActivityProvider
+      check={localActivityCheck}
+      soundIds={sounds.choiceIds}
+      clips={sounds.clips}
+    >
       <FeedbackAnchors.Provider value={anchors}>
         <AnswerPositions.Provider value={positions}>
           <FillAnswerProvider>
             <MultiBlankProvider>
               <MatchingProvider>
-                <LinkedDragDropProvider labels={labels}>
+                <LinkedDragDropProvider
+                  labels={labels}
+                  instantIds={sounds.instantIds}
+                  clips={sounds.clips}
+                >
                   {/* Inside the drag-and-drop provider: sort items use its DndContext. */}
                   <SortProvider blocks={blocks}>
                     <ClassifyProvider blocks={blocks}>

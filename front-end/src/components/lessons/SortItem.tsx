@@ -6,6 +6,7 @@ import { blockClip, sortItemLabel } from "@/lib/sortActivity";
 import { cn } from "@/lib/utils";
 import { sortDragId, useSortSlot } from "./SortContext";
 import { ItemWithAudio } from "./ItemWithAudio";
+import { SortArrows } from "./SortArrows";
 import { SortItemContent } from "./SortItemContent";
 
 /**
@@ -97,7 +98,7 @@ export function SortItem({
     slot.mark === true ? "correct" : slot.mark === false ? "wrong" : null;
 
   // The icon sits outside the draggable frame and follows the item wherever it goes (spec 097).
-  const withIcon = (node: ReactNode) => (
+  const withAudio = (node: ReactNode) => (
     <ItemWithAudio
       blockId={slot.block.id}
       content={blockClip(slot.block)}
@@ -108,6 +109,21 @@ export function SortItem({
       {node}
     </ItemWithAudio>
   );
+  const withIcon = (node: ReactNode) =>
+    slot.arrows ? (
+      <SortArrows
+        activityId={activityId}
+        index={slot.index}
+        total={slot.total}
+        disabled={slot.locked}
+        name={plain}
+        onMove={slot.move}
+      >
+        {withAudio(node)}
+      </SortArrows>
+    ) : (
+      withAudio(node)
+    );
 
   if (slot.block.type === "BUTTON") {
     // The button itself is the focusable control.

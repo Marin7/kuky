@@ -35,6 +35,9 @@ export const sort = (s) => b("SORT", s);
 export const classify = (s) => b("CLASSIFY", s);
 /** {items: [btn/img/text ×2-20], errors: {item: "correction" | ""}}; at least one right item */
 export const findErrors = (s) => b("FIND_ERRORS", s);
+/** {contact, messages: [{text | audio (library name), options: [3], correct: "its text" | answers: [accepted ×1-5] | neither}, …1-10]}.
+ *  A phone chat: the learner answers each message. It has no other blocks. Accents and punctuation of `answers` count. */
+export const chat = (s) => b("CHAT", s);
 
 /** Shortcut: two rows, the question and its buttons. Mark the right one with "*": ...choice("¿…?", ["*Hola", "Adiós"], "why") */
 export function choice(prompt, labels, explanation = "", o = {}) {

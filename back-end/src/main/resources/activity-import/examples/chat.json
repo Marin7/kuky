@@ -1,0 +1,13 @@
+{
+  "format": "kuky-activity",
+  "version": 1,
+  "kind": "CHAT",
+  "prompt": "Responde a los mensajes de Lucía.",
+  "explanation": "«Soy de» indica el origen: Soy de Rumanía.",
+  "contact": "Lucía",
+  "messages": [
+    {"text": "¡Hola! ¿Cómo te llamas?", "options": ["Soy Rumanía", "Me llamo Ana", "Tengo Ana"], "correct": "Me llamo Ana"},
+    {"text": "¡Encantada, Ana! ¿De dónde eres?", "accepted": ["Soy de Rumanía", "De Rumanía"]},
+    {"text": "¡Qué bien! ¡Hasta luego! 👋"}
+  ]
+}

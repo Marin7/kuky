@@ -13,7 +13,7 @@ Vas a crear **una** actividad interactiva para una página de lección de españ
   "kind": "<tipo>",
   "prompt": "<instrucción para el alumno, opcional, máx. {{PROMPT}} caracteres>",
   "explanation": "<explicación tras acertar, opcional, máx. {{EXPLANATION}} caracteres>",
-  "blocks": [ ...bloques... ],
+  "blocks": [ ...bloques... ],   (todos los tipos menos CHAT)
   ...campos del tipo...,
   "layout": { "rows": [[...], ...] }   (opcional)
 }
@@ -44,6 +44,12 @@ Cada BUTTON y TEXT_INPUT debe formar parte de la actividad. Un TEXT que no forma
 - `SORT`: ordenar. `order`: de {{SORT_MIN}} a {{SORT_MAX}} BUTTON o TEXT **en el orden correcto** (no todos iguales); al alumno se le muestran desordenados.
 - `CLASSIFY`: clasificar en categorías. `categories`: de {{CLASSIFY_CATEGORIES_MIN}} a {{CLASSIFY_CATEGORIES_MAX}} GROUP (con `title`); `items`: de {{CLASSIFY_ITEMS_MIN}} a {{CLASSIFY_ITEMS_MAX}} objetos `{ "block": <BUTTON o TEXT>, "category": <GROUP> }`. Cada categoría con al menos un elemento; dos elementos iguales no pueden ir en categorías distintas.
 - `FIND_ERRORS`: encontrar los errores. `items`: de {{FIND_MIN}} a {{FIND_MAX}} objetos `{ "block": <BUTTON o TEXT>, "wrong": true|false, "correction": "<opcional, solo si wrong, máx. {{CORRECTION_LENGTH}}>" }`, al menos uno con error y uno correcto. Típico: una palabra por botón, en el orden de la frase.
+- `CHAT`: conversación de móvil con un contacto. **No lleva `blocks`**: todo se escribe en la propia actividad. `contact`: nombre del contacto (máx. {{CHAT_CONTACT}} caracteres); `messages`: de 1 a {{CHAT_MESSAGES}} mensajes del contacto, en orden. Cada mensaje lleva `text` (máx. {{CHAT_MESSAGE_LENGTH}}) y, según lo que haga el alumno:
+  - elegir: `options`, exactamente {{CHAT_OPTIONS}} respuestas distintas (máx. {{CHAT_OPTION_LENGTH}} cada una), y `correct`, el **texto** de la correcta, igual que en `options`. Cambia de sitio la correcta de un mensaje a otro;
+  - escribir: `accepted`, de 1 a {{CHAT_ANSWERS}} respuestas aceptadas (máx. {{CHAT_ANSWER_LENGTH}} cada una). Se comparan sin mayúsculas ni espacios de más, pero los acentos y la puntuación cuentan: usa respuestas cortas y añade las variantes posibles. Una respuesta que termina en «…» acepta todo lo que empiece así («Me llamo…» acepta «Me llamo Ana»): pon antes, la primera, una respuesta completa de ejemplo;
+  - nada: ni `options` ni `accepted`; llega el mensaje siguiente o termina la conversación (por ejemplo, la despedida).
+
+  Al menos un mensaje debe esperar respuesta.
 
 Un bloque solo puede aparecer una vez en la actividad.
 

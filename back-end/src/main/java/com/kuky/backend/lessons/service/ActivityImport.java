@@ -57,6 +57,7 @@ public final class ActivityImport {
         kinds.put("SORT", "SORT");
         kinds.put("CLASSIFY", "CLASSIFY");
         kinds.put("FIND_ERRORS", "FIND_ERRORS");
+        kinds.put("CHAT", "CHAT");
         KINDS = Collections.unmodifiableMap(kinds);
     }
 
@@ -217,7 +218,9 @@ public final class ActivityImport {
 
         readHeader(root, p);
         String kind = readKind(root, p);
-        Map<String, Local> blocks = readBlocks(root.get("blocks"), p);
+        // Spec 098: a conversation has no blocks, so only it may leave the list out.
+        boolean noBlocks = "CHAT".equals(kind) && (root.get("blocks") == null || root.get("blocks").isNull());
+        Map<String, Local> blocks = noBlocks ? Map.of() : readBlocks(root.get("blocks"), p);
         int blockCount = 1;
         for (Local b : blocks.values()) {
             blockCount += b.titleId() == null ? 1 : 2;
@@ -622,9 +625,85 @@ public final class ActivityImport {
                     }
                 });
             }
+            case "CHAT" -> {
+                c.set("contact", root.get("contact"));
+                if (isBlank(root.get("contact"))) {
+                    p.add("contact", "Falta el nombre del contacto («contact»).");
+                }
+                ArrayNode messages = c.putArray("messages");
+                forEach(root, "messages", p, (n, path) -> messages.add(readChatMessage(n, path, p)));
+            }
             default -> throw new IllegalStateException(kind);
         }
         return new Activity(c, first, second, own);
+    }
+
+    /**
+     * One message of a conversation in its stored shape: the right option is named by its text. Every problem is
+     * reported at its own path, so whoever wrote the document can find it among up to ten messages.
+     */
+    private static JsonNode readChatMessage(JsonNode n, String path, Problems p) {
+        ObjectNode message = MAPPER.createObjectNode();
+        if (!n.isObject()) {
+            p.add(path, "Cada mensaje debe ser un objeto {text, options, correct} o {text, accepted}.");
+            return message;
+        }
+        if (n.has("audio") || n.has("audioId")) {
+            p.add(path, "La importación no admite audio: añádelo después en el editor.");
+            return message;
+        }
+        if (isBlank(n.get("text"))) {
+            p.add(path + ".text", "Falta el texto del mensaje («text»).");
+        }
+        message.set("text", n.get("text"));
+        JsonNode options = n.get("options");
+        JsonNode accepted = n.get("accepted");
+        if (options != null && accepted != null) {
+            p.add(path, "Un mensaje lleva «options» o «accepted», no las dos cosas.");
+        } else if (options != null) {
+            ObjectNode reply = message.putObject("reply");
+            reply.put("kind", "OPTIONS");
+            reply.set("options", options);
+            reply.putNull("correct");
+            JsonNode correct = n.get("correct");
+            if (isBlank(correct)) {
+                p.add(path + ".correct", "Falta la respuesta correcta («correct»).");
+            } else {
+                String right = ChatContent.clean(correct.asText());
+                for (int i = 0; i < options.size(); i++) {
+                    if (right.equals(ChatContent.clean(options.get(i).asText("")))) {
+                        reply.put("correct", i);
+                    }
+                }
+                if (reply.get("correct").isNull()) {
+                    p.add(path + ".correct", "«" + correct.asText() + "» no está en «options».");
+                }
+            }
+            for (int i = 0; i < options.size(); i++) {
+                if (isBlank(options.get(i))) {
+                    p.add(path + ".options[" + i + "]", "La opción está vacía o no es un texto.");
+                }
+            }
+        } else if (accepted != null) {
+            ObjectNode reply = message.putObject("reply");
+            reply.put("kind", "TEXT");
+            reply.set("answers", accepted);
+            if (!accepted.isArray() || accepted.isEmpty()) {
+                p.add(path + ".accepted", "«accepted» debe ser una lista con al menos una respuesta.");
+            }
+        } else if (n.has("correct")) {
+            p.add(path + ".correct", "«correct» solo se usa junto con «options».");
+        }
+        try {
+            ChatContent.normalizeMessage(message);
+        } catch (IllegalArgumentException e) {
+            p.add(path, e.getMessage());
+        }
+        return message;
+    }
+
+    private static boolean isBlank(JsonNode n) {
+        return n == null || !n.isTextual() || n.asText().isBlank();
     }
 
     private static JsonNode required(JsonNode root, String field, Problems p) {
@@ -684,6 +763,7 @@ public final class ActivityImport {
             case "SORT" -> SortContent.normalize(content);
             case "CLASSIFY" -> ClassifyContent.normalize(content);
             case "FIND_ERRORS" -> FindErrorsContent.normalize(content);
+            case "CHAT" -> ChatContent.normalize(content);
             default -> throw new IllegalStateException(type);
         };
     }
@@ -756,6 +836,19 @@ public final class ActivityImport {
                 if (!FindErrorsContent.isPlayable(content, blocks)) {
                     p.add(ACTIVITY_NAME, "La actividad necesita al menos " + FindErrorsContent.MIN_ITEMS
                             + " elementos, con al menos un error y un elemento correcto.");
+                }
+            }
+            case "CHAT" -> {
+                for (ChatContent.Problem problem : ChatContent.problems(content)) {
+                    p.add(problem.message() < 0 ? "messages" : "messages[" + problem.message() + "]",
+                            switch (problem.code()) {
+                                case CONTACT -> "Falta el nombre del contacto.";
+                                case NO_REPLY -> "Al menos un mensaje debe esperar una respuesta.";
+                                case EMPTY_MESSAGE -> "Falta el texto del mensaje.";
+                                case OPTIONS -> "Hay una opción vacía.";
+                                case CORRECT -> "Falta la respuesta correcta.";
+                                case ANSWERS -> "Falta una respuesta aceptada.";
+                            });
                 }
             }
             default -> throw new IllegalStateException(type);

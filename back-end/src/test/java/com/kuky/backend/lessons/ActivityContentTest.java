@@ -83,6 +83,17 @@ class ActivityContentTest {
     }
 
     @Test
+    void soundOnCorrect_isKeptOnlyWhenOn_andTravelsToVisitorsWithoutTheAnswer() throws Exception {
+        JsonNode on = ActivityContent.normalize(json("{\"prompt\":\"P\",\"answerIds\":[\"" + ID
+                + "\"],\"correctButtonId\":\"" + ID + "\",\"soundOnCorrect\":true}"));
+        assertTrue(on.get("soundOnCorrect").asBoolean());
+        assertFalse(ActivityContent.normalize(json("{\"soundOnCorrect\":false}")).has("soundOnCorrect"));
+        PageBlock block = new PageBlock(UUID.randomUUID(), UUID.randomUUID(), "ACTIVITY", on, 0, Instant.now(),
+                Instant.now(), null, null, 0, null);
+        assertEquals(json("{\"prompt\":\"P\",\"soundOnCorrect\":true}"), block.publicContent());
+    }
+
+    @Test
     void extraKeysAreDropped_andMarkupKeptVerbatim() throws Exception {
         JsonNode out = ActivityContent.normalize(
                 json("{\"prompt\":\"<b>x</b>\",\"options\":[\"a\"],\"correctIndex\":1,\"x\":1}"));

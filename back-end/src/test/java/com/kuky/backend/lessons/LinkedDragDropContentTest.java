@@ -178,6 +178,25 @@ class LinkedDragDropContentTest {
     }
 
     @Test
+    void instant_isKeptOnlyWhenOn_andTravelsToVisitors() throws Exception {
+        JsonNode on = LinkedDragDropContent.normalize(json(FULL.replaceFirst("\\{", "{\"instant\":true,")));
+        assertTrue(on.get("instant").asBoolean());
+        assertTrue(LinkedDragDropContent.without(on, Set.of(I3)).get("instant").asBoolean());
+        assertTrue(LinkedDragDropContent.publicView(on, page()).get("instant").asBoolean());
+        assertFalse(LinkedDragDropContent.normalize(
+                json(FULL.replaceFirst("\\{", "{\"instant\":false,"))).has("instant"));
+    }
+
+    @Test
+    void results_areRightOrWrongPerTarget() throws Exception {
+        JsonNode stored = LinkedDragDropContent.normalize(json(FULL));
+        assertEquals(List.of(true, false), LinkedDragDropContent.results(stored, page(),
+                java.util.Arrays.asList(I1.toString(), null)));
+        assertEquals(List.of(false, true), LinkedDragDropContent.results(stored, page(),
+                List.of("nope", I3.toString())));
+    }
+
+    @Test
     void publicView_hasOnlyPromptAndTargetIds() throws Exception {
         JsonNode view = LinkedDragDropContent.publicView(LinkedDragDropContent.normalize(json(FULL)), page());
         assertEquals(json("{\"prompt\":\"Arrastra\",\"targetIds\":[" + q(T1) + "," + q(T2) + "]}"), view);

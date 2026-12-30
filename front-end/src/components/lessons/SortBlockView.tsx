@@ -73,7 +73,11 @@ export function SortBlockView({ activityId, content }: Props) {
       {prompt !== "" && <p className="font-medium">{prompt}</p>}
       {!locked && !bare && (
         <p className="text-center text-xs text-muted-foreground">
-          {t("pageBlocks.sortHelp")}
+          {t(
+            content.arrows
+              ? "pageBlocks.sortHelpArrows"
+              : "pageBlocks.sortHelp",
+          )}
         </p>
       )}
       {(!merged || canReveal) && (

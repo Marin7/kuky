@@ -83,6 +83,10 @@ interface ContextValue {
   register: (activityId: string, actions: SortActions) => void;
   select: (activityId: string, index: number) => void;
   clearSelection: (activityId: string) => void;
+  /** Swaps the item at `index` with the one `delta` positions away. */
+  move: (activityId: string, index: number, delta: -1 | 1) => void;
+  /** The activities whose items show arrows. */
+  arrowIds: Set<string>;
   check: (activityId: string) => Promise<void>;
   reveal: (activityId: string) => Promise<void>;
   /** The position being dragged, if any. */
@@ -148,6 +152,15 @@ function SortHost({
     }
     return out;
   }, [blocks]);
+  const arrowIds = useMemo(
+    () =>
+      new Set(
+        blocks
+          .filter((b) => b.type === "SORT" && b.content.arrows)
+          .map((b) => b.id),
+      ),
+    [blocks],
+  );
   const [states, setStates] = useState<Record<string, SortState>>({});
   const [dragging, setDragging] = useState<SortDragData | null>(null);
   const [announcement, setAnnouncement] = useState("");
@@ -212,6 +225,14 @@ function SortHost({
       if (current(id).selected !== null) patch(id, { selected: null });
     },
     [current, patch],
+  );
+
+  const move = useCallback(
+    (id: string, index: number, delta: -1 | 1) => {
+      const to = index + delta;
+      if (to >= 0 && to < current(id).arrangement.length) swap(id, index, to);
+    },
+    [current, swap],
   );
 
   const register = useCallback((id: string, a: SortActions) => {
@@ -295,6 +316,8 @@ function SortHost({
       register,
       select,
       clearSelection,
+      move,
+      arrowIds,
       check,
       reveal,
       dragging,
@@ -306,6 +329,8 @@ function SortHost({
       register,
       select,
       clearSelection,
+      move,
+      arrowIds,
       check,
       reveal,
       dragging,
@@ -391,5 +416,7 @@ export function useSortSlot(activityId: string, slotBlockId: string) {
     dragData: { sort: true, activityId, index } satisfies SortDragData,
     toggle: () => ctx.select(activityId, index),
     clear: () => ctx.clearSelection(activityId),
+    arrows: ctx.arrowIds.has(activityId),
+    move: (delta: -1 | 1) => ctx.move(activityId, index, delta),
   };
 }

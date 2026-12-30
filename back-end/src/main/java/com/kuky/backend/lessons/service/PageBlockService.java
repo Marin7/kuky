@@ -57,6 +57,7 @@ public class PageBlockService {
     static final String TYPE_CLASSIFY = "CLASSIFY";
     static final String TYPE_FIND_ERRORS = "FIND_ERRORS";
     static final String TYPE_GROUP = "GROUP";
+    static final String TYPE_CHAT = "CHAT";
     static final String TYPE_FLIP_CARD = "FLIP_CARD";
     static final int MAX_GROUP_CHILDREN = PageLayout.MAX_GROUP_CHILDREN;
     private static final ObjectMapper MAPPER = new ObjectMapper();
@@ -95,8 +96,11 @@ public class PageBlockService {
     public CheckAnswerResponse check(UUID activityId, UUID answerId, UUID buttonId, String answer,
                                       List<String> placements, List<String> typedAnswers,
                                       List<String> pairs, List<String> order, List<String> assignments,
-                                      List<String> selected) {
+                                      List<String> selected, Integer step, Integer option) {
         PageBlock activity = blocks.findById(activityId, BlockSet.PUBLISHED).orElseThrow(PageBlockNotFoundException::new);
+        if (TYPE_CHAT.equals(activity.type())) {
+            return checkChat(activity, step, option, answer);
+        }
         if (TYPE_SORT.equals(activity.type())) {
             return checkSort(activity, order);
         }
@@ -242,6 +246,38 @@ public class PageBlockService {
                 corrections.isEmpty() ? null : corrections);
     }
 
+    /** One reply of a conversation (spec 098); a right one brings the messages that follow. */
+    private CheckAnswerResponse checkChat(PageBlock block, Integer step, Integer option, String answer) {
+        JsonNode reply = chatReply(block, step);
+        if (!ChatContent.isRight(reply, option, answer)) {
+            return new CheckAnswerResponse(false, null);
+        }
+        return new CheckAnswerResponse(true, chatExplanation(block, step), null, null,
+                ChatContent.next(block.viewContent(), step));
+    }
+
+    /** The expected reply at {@code step}; not found when visitors cannot play the chat or nothing is asked there. */
+    private static JsonNode chatReply(PageBlock block, Integer step) {
+        if (!ChatContent.isPlayable(block.content())) {
+            throw new PageBlockNotFoundException();
+        }
+        if (step == null) {
+            throw new IllegalArgumentException("Falta el mensaje que se responde.");
+        }
+        JsonNode reply = ChatContent.replyAt(block.content(), step);
+        if (reply == null) {
+            // The page was republished with another conversation while this one was open.
+            throw new PageBlockNotFoundException();
+        }
+        return reply;
+    }
+
+    /** Only once nothing more is asked, and only when there is one. */
+    private static String chatExplanation(PageBlock block, int step) {
+        String explanation = block.content().path("explanation").asText("");
+        return explanation.isEmpty() || !ChatContent.endsAfter(block.content(), step) ? null : explanation;
+    }
+
     /** A sort activity (spec 086): per-position results; right when every position is. */
     private CheckAnswerResponse checkSort(PageBlock block, List<String> order) {
         List<PageBlock> page = blocks.findByPage(block.lessonPageId(), BlockSet.PUBLISHED);
@@ -264,7 +300,8 @@ public class PageBlockService {
 
     /**
      * A linked drag-and-drop activity (spec 075): right when every target holds one of its accepted
-     * items and no item sits in two targets. Not found while it is not playable.
+     * items and no item sits in two targets. Not found while it is not playable. Only an instant
+     * activity, which checks unfinished arrangements item by item, also gets right/wrong per target.
      */
     private CheckAnswerResponse checkLinkedPlacements(PageBlock block, List<String> placements) {
         List<PageBlock> page = blocks.findByPage(block.lessonPageId(), BlockSet.PUBLISHED);
@@ -275,11 +312,13 @@ public class PageBlockService {
                 || placements.size() != LinkedDragDropContent.existingTargets(block.content(), page).size()) {
             throw new IllegalArgumentException("Rellena todos los destinos de la actividad.");
         }
+        List<Boolean> results = LinkedDragDropContent.isInstant(block.content())
+                ? LinkedDragDropContent.results(block.content(), page, placements) : null;
         if (!LinkedDragDropContent.matches(block.content(), page, placements)) {
-            return new CheckAnswerResponse(false, null);
+            return new CheckAnswerResponse(false, null, results);
         }
         String explanation = LinkedDragDropContent.explanation(block.content());
-        return new CheckAnswerResponse(true, explanation.isEmpty() ? null : explanation);
+        return new CheckAnswerResponse(true, explanation.isEmpty() ? null : explanation, results);
     }
 
     /**
@@ -287,8 +326,16 @@ public class PageBlockService {
      * "Mostrar respuesta"). Not found for any other block or one visitors cannot play yet.
      */
     @Transactional(readOnly = true)
-    public RevealAnswerResponse reveal(UUID blockId) {
+    public RevealAnswerResponse reveal(UUID blockId, Integer step) {
         PageBlock block = blocks.findById(blockId, BlockSet.PUBLISHED).orElseThrow(PageBlockNotFoundException::new);
+        if (TYPE_CHAT.equals(block.type())) {
+            JsonNode reply = chatReply(block, step);
+            if (!"TEXT".equals(reply.path("kind").asText())) {
+                throw new IllegalArgumentException("Solo se muestra la respuesta de los mensajes que se escriben.");
+            }
+            return new RevealAnswerResponse(FillAnswerContent.firstAnswer(reply), chatExplanation(block, step),
+                    null, null, null, null, null, ChatContent.next(block.viewContent(), step));
+        }
         if (TYPE_SORT.equals(block.type())) {
             List<PageBlock> page = blocks.findByPage(block.lessonPageId(), BlockSet.PUBLISHED);
             if (!SortContent.isPlayable(block.content(), page)) {
@@ -385,6 +432,12 @@ public class PageBlockService {
             }
             requireLinks(pageId, null, type, normalized);
         }
+        if (TYPE_CHAT.equals(type)) {
+            if (parentId != null) {
+                throw new IllegalArgumentException("Una conversación solo puede estar en la página, no dentro de un grupo.");
+            }
+            requireChatAudio(normalized);
+        }
         if (TYPE_MULTI_BLANK.equals(type) && parentId != null) {
             throw new IllegalArgumentException("Una actividad de huecos solo puede estar en la página, no dentro de un grupo.");
         }
@@ -480,6 +533,9 @@ public class PageBlockService {
                 || TYPE_CLASSIFY.equals(block.type())
                 || TYPE_FIND_ERRORS.equals(block.type())) {
             requireLinks(block.lessonPageId(), id, block.type(), normalized);
+        }
+        if (TYPE_CHAT.equals(block.type())) {
+            requireChatAudio(normalized);
         }
         blocks.updateContent(id, normalized);
         if (BlockAudio.accepts(block.type())) {
@@ -824,6 +880,9 @@ public class PageBlockService {
             } else {
                 node.put("correctButtonId", correct.toString());
             }
+            if (ActivityContent.isSoundOnCorrect(b.content())) {
+                node.put("soundOnCorrect", true);
+            }
             blocks.updateContent(b.id(), node);
         }
     }
@@ -893,6 +952,19 @@ public class PageBlockService {
         return audioId;
     }
 
+    /**
+     * Spec 098: every clip of a conversation must exist (404 otherwise). They live in its content, without a
+     * foreign key, so they are locked until this save commits: a delete waits and then sees the new use.
+     * In id order, so two saves can never wait for each other.
+     */
+    private void requireChatAudio(JsonNode content) {
+        ChatContent.audioIds(content).stream().sorted().forEach(id -> {
+            if (!audio.lockForUse(id)) {
+                throw new LessonAudioNotFoundException();
+            }
+        });
+    }
+
     /** Stores the block's clip; a clip deleted since {@link #requireAudio} was checked is a 404. */
     private void setAudio(UUID blockId, UUID audioId) {
         try {
@@ -945,6 +1017,9 @@ public class PageBlockService {
         }
         if (TYPE_FIND_ERRORS.equals(type)) {
             return FindErrorsContent.normalize(content);
+        }
+        if (TYPE_CHAT.equals(type)) {
+            return ChatContent.normalize(content);
         }
         if (TYPE_CLASSIFY.equals(type)) {
             return ClassifyContent.normalize(content);

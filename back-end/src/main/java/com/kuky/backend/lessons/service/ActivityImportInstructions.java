@@ -21,7 +21,8 @@ public class ActivityImportInstructions {
 
     /** Example files, in the order the kinds are listed (each must import as-is; see the integration test). */
     public static final List<String> EXAMPLES = List.of(
-            "question", "fill-answer", "multi-blank", "drag-drop", "matching", "sort", "classify", "find-errors");
+            "question", "fill-answer", "multi-blank", "drag-drop", "matching", "sort", "classify", "find-errors",
+            "chat");
 
     private final String text;
 
@@ -77,6 +78,13 @@ public class ActivityImportInstructions {
         values.put("FIND_MIN", FindErrorsContent.MIN_ITEMS);
         values.put("FIND_MAX", FindErrorsContent.MAX_ITEMS);
         values.put("CORRECTION_LENGTH", FindErrorsContent.MAX_CORRECTION_LENGTH);
+        values.put("CHAT_CONTACT", ChatContent.MAX_CONTACT_LENGTH);
+        values.put("CHAT_MESSAGES", ChatContent.MAX_MESSAGES);
+        values.put("CHAT_MESSAGE_LENGTH", ChatContent.MAX_MESSAGE_LENGTH);
+        values.put("CHAT_OPTIONS", ChatContent.OPTIONS);
+        values.put("CHAT_OPTION_LENGTH", ChatContent.MAX_OPTION_LENGTH);
+        values.put("CHAT_ANSWERS", ChatContent.MAX_ANSWERS);
+        values.put("CHAT_ANSWER_LENGTH", ChatContent.MAX_ANSWER_LENGTH);
         values.put("PER_ROW", PageLayout.MAX_PER_ROW);
         values.put("PAGE_BLOCKS", PageBlockService.MAX_BLOCKS);
         values.put("KINDS", String.join(", ", ActivityImport.KINDS.keySet()));

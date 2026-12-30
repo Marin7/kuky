@@ -25,6 +25,7 @@ import {
   type DragDropPlacements,
 } from "@/lib/pageBlocks";
 import { ButtonBlockView } from "./ButtonBlockView";
+import { usePageAudio } from "./PageAudioContext";
 import { useSlideScale } from "./SlideScaleContext";
 import {
   emptyPlacements,
@@ -42,6 +43,8 @@ export type LinkedStatus =
 
 interface Arrangement {
   placements: DragDropPlacements;
+  /** Instant activities: right/wrong by target index; a filled target without one is being checked. */
+  marks: Record<number, boolean>;
   selected: string | null;
   status: LinkedStatus;
   failed: boolean;
@@ -51,7 +54,15 @@ interface Arrangement {
 
 type Check = (placements: DragDropPlacements) => Promise<ActivityAnswerResult>;
 
+/** How long a wrong item stays in its target, marked, in an instant activity. */
+const WRONG_ITEM_MS = 1000;
+
+const NO_CLIPS: Record<string, string> = {};
+const NO_IDS: ReadonlySet<string> = new Set();
+
 interface ContextValue {
+  /** Activities that check every item as soon as it is placed. */
+  instantIds: ReadonlySet<string>;
   /** Label (button text / text box label) of every block of the page, by id. */
   labels: Record<string, string>;
   targetsOf: Record<string, string[]>;
@@ -74,6 +85,7 @@ export const targetDropId = (activityId: string, targetId: string) =>
 function freshState(targetCount: number): Arrangement {
   return {
     placements: emptyPlacements(targetCount),
+    marks: {},
     selected: null,
     status: { kind: "idle" },
     failed: false,
@@ -86,12 +98,19 @@ function freshState(targetCount: number): Arrangement {
  * selected item and the feedback live here, keyed by activity id, with one drag context for the
  * whole page. Each item sits in at most one target (placing it elsewhere moves it). Nothing is
  * stored: a reload resets everything. `labels` maps block ids to the texts shown in the targets.
+ *
+ * The activities in `instantIds` have no Comprobar: each item is checked when it is placed. A right
+ * one stays for good and its clip (`clips`: item id → URL) plays; a wrong one goes back after a second.
  */
 export function LinkedDragDropProvider({
   labels,
+  instantIds = NO_IDS,
+  clips = NO_CLIPS,
   children,
 }: {
   labels: Record<string, string>;
+  instantIds?: ReadonlySet<string>;
+  clips?: Record<string, string>;
   children: ReactNode;
 }) {
   const { t } = useTranslation();
@@ -100,6 +119,14 @@ export function LinkedDragDropProvider({
   const [announcement, setAnnouncement] = useState("");
   const [dragging, setDragging] = useState<ButtonBlockContent | null>(null);
   const { inSlide, scale } = useSlideScale();
+  const audio = usePageAudio();
+  const statesRef = useRef(states);
+  statesRef.current = states;
+  const timers = useRef(new Set<number>());
+  useEffect(() => {
+    const pending = timers.current;
+    return () => pending.forEach((timer) => window.clearTimeout(timer));
+  }, []);
   const checks = useRef<Record<string, Check>>({});
   const targetsRef = useRef<Record<string, string[]>>({});
   const sensors = useSensors(
@@ -161,10 +188,118 @@ export function LinkedDragDropProvider({
     }
   };
 
+  /** Changes an instant activity from its latest state: several checks can be in flight at once. */
+  const update = (
+    activityId: string,
+    next: (arr: Arrangement) => Partial<Arrangement>,
+  ) =>
+    setStates((all) => {
+      const arr = all[activityId];
+      if (!arr) return all;
+      statesRef.current = { ...all, [activityId]: { ...arr, ...next(arr) } };
+      return statesRef.current;
+    });
+
+  /** Takes `itemId` out of target `index`, if it is still there and not right. */
+  const release = (arr: Arrangement, index: number, itemId: string) => {
+    if (arr.placements[index] !== itemId || arr.marks[index]) return {};
+    const { [index]: _released, ...marks } = arr.marks;
+    void _released;
+    return { placements: removeFromBlank(arr.placements, index), marks };
+  };
+
+  const placeInstant = async (
+    activityId: string,
+    index: number,
+    itemId: string,
+  ) => {
+    const arr = stateOf(activityId);
+    const check = checks.current[activityId];
+    const isRight = (i: number) => i >= 0 && arr.marks[i] === true;
+    if (
+      !check ||
+      isRight(index) ||
+      isRight(arr.placements.indexOf(itemId)) ||
+      (arr.placements[index] === itemId && arr.marks[index] === undefined)
+    ) {
+      return;
+    }
+    const placements = placeChip(arr.placements, index, itemId, false);
+    // A mark belongs to the item it was given for.
+    const marks = Object.fromEntries(
+      Object.entries(arr.marks).filter(
+        ([i]) => Number(i) !== index && placements[+i] === arr.placements[+i],
+      ),
+    );
+    patch(activityId, {
+      placements,
+      marks,
+      selected: null,
+      failed: false,
+      status: { kind: "idle" },
+    });
+    const clip = clips[itemId];
+    if (clip) audio?.prepare(clip);
+    try {
+      // Wrong items still on show are not part of the answer.
+      const result = await check(
+        placements.map((id, i) => (marks[i] === false ? null : id)),
+      );
+      const now = statesRef.current[activityId];
+      if (now?.placements[index] !== itemId) return; // moved meanwhile
+      const right = result.correct || (result.results?.[index] ?? false);
+      if (right && clip) audio?.play(itemId, clip);
+      update(activityId, (s) => {
+        if (s.placements[index] !== itemId) return {};
+        if (result.correct) {
+          return {
+            marks: Object.fromEntries(s.placements.map((_, i) => [i, true])),
+            selected: null,
+            status: { kind: "correct", explanation: result.explanation },
+          };
+        }
+        return {
+          marks: { ...s.marks, [index]: right },
+          status: right ? s.status : { kind: "wrong" },
+        };
+      });
+      if (right) {
+        setAnnouncement(t("pageBlocks.linkedDragDropCorrect"));
+        return;
+      }
+      const timer = window.setTimeout(() => {
+        timers.current.delete(timer);
+        update(activityId, (s) => {
+          if (s.marks[index] !== false) return {};
+          const next = release(s, index, itemId);
+          const stillWrong = Object.values(next.marks ?? s.marks).includes(
+            false,
+          );
+          return {
+            ...next,
+            ...(s.status.kind === "wrong" &&
+              !stillWrong && { status: { kind: "idle" } as const }),
+          };
+        });
+      }, WRONG_ITEM_MS);
+      timers.current.add(timer);
+    } catch (e) {
+      update(activityId, (s) => ({
+        ...release(s, index, itemId),
+        failed: true,
+        stale: isActivityGone(e),
+      }));
+    }
+  };
+
   const place = (activityId: string, targetId: string, itemId: string) => {
     const arr = stateOf(activityId);
     const index = (targetsOf[activityId] ?? []).indexOf(targetId);
     if (isLocked(arr) || index < 0) return;
+    if (instantIds.has(activityId)) {
+      void placeInstant(activityId, index, itemId);
+      return;
+    }
     patch(activityId, {
       ...rearranged(arr),
       placements: placeChip(arr.placements, index, itemId, false),
@@ -183,7 +318,7 @@ export function LinkedDragDropProvider({
     if (isLocked(arr) || index < 0) return;
     if (arr.selected) {
       place(activityId, targetId, arr.selected);
-    } else if (arr.placements[index] !== null) {
+    } else if (arr.placements[index] !== null && !instantIds.has(activityId)) {
       patch(activityId, {
         ...rearranged(arr),
         placements: removeFromBlank(arr.placements, index),
@@ -240,6 +375,7 @@ export function LinkedDragDropProvider({
 
   // Rebuilt on every render on purpose: the actions close over the current state.
   const value: ContextValue = {
+    instantIds,
     labels,
     targetsOf,
     states,
@@ -351,10 +487,16 @@ export function useLinkedItem(activityId: string, itemId: string) {
   const ctx = useContext(LinkedContext);
   if (!ctx) return null;
   const arr = ctx.states[activityId];
+  const at = arr?.placements.indexOf(itemId) ?? -1;
   return {
     selected: arr?.selected === itemId,
-    placed: arr?.placements.includes(itemId) ?? false,
-    locked: arr?.status.kind === "correct" || arr?.status.kind === "checking",
+    placed: at >= 0,
+    locked:
+      arr?.status.kind === "correct" ||
+      arr?.status.kind === "checking" ||
+      arr?.marks[at] === true,
+    /** Its clip plays when it is placed right, so it shows no sound icon. */
+    instant: ctx.instantIds.has(activityId),
     toggle: () => ctx.select(activityId, itemId),
   };
 }
@@ -370,8 +512,12 @@ export function useLinkedTarget(activityId: string, targetId: string) {
     index,
     itemLabel: placed ? (ctx.labels[placed] ?? "") : null,
     armed: arr?.selected != null,
-    correct: arr?.status.kind === "correct",
-    locked: arr?.status.kind === "correct" || arr?.status.kind === "checking",
+    correct: arr?.status.kind === "correct" || arr?.marks[index] === true,
+    wrong: arr?.marks[index] === false,
+    locked:
+      arr?.status.kind === "correct" ||
+      arr?.status.kind === "checking" ||
+      arr?.marks[index] === true,
     activate: () => ctx.activate(activityId, targetId),
   };
 }

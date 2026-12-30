@@ -264,6 +264,84 @@ class LessonAudioIntegrationTest extends AbstractIntegrationTest {
         assertEquals(0, audioRows());
     }
 
+    /** Spec 098: a chat keeps its clips in its content, with no foreign key behind the refusal. */
+    @Test
+    void clipsOfAChatAreProtected_inTheDraftThePublishedVersionAndAfterADiscard() throws Exception {
+        String page = createPage("Chats", "Página 1");
+        String id = upload(mp3(32), "a.mp3", null);
+        String url = "/api/v1/admin/lesson-audio/" + id;
+        String with = "{\"contact\":\"L\",\"messages\":[{\"audioId\":\"" + id + "\",\"reply\":{\"kind\":\"TEXT\","
+                + "\"answers\":[\"sí\"]}},{\"audioId\":\"" + id + "\"}]}";
+        String without = "{\"contact\":\"L\",\"messages\":[{\"text\":\"a\"}]}";
+        String block = JsonPath.read(mvc.perform(post("/api/v1/admin/lesson-pages/" + page + "/blocks").with(admin)
+                        .contentType(MediaType.APPLICATION_JSON).content("{\"type\":\"CHAT\",\"content\":" + with + "}"))
+                .andExpect(status().isCreated()).andReturn().getResponse().getContentAsString(), "$.id");
+
+        // Draft only. Two messages with the same clip are one use.
+        mvc.perform(get("/api/v1/admin/lesson-audio").with(admin))
+                .andExpect(jsonPath("$.items[0].usageCount").value(1));
+        mvc.perform(delete(url).with(admin)).andExpect(status().isConflict())
+                .andExpect(jsonPath("$.error").value("LESSON_AUDIO_IN_USE"))
+                .andExpect(jsonPath("$.message").value(org.hamcrest.Matchers.containsString("Chats › Página 1")));
+
+        // Both versions, then the published one only.
+        PagePublishing.publishAll(mvc, admin, jdbc);
+        mvc.perform(delete(url).with(admin)).andExpect(status().isConflict());
+        updateChat(block, without);
+        mvc.perform(get("/api/v1/admin/lesson-audio").with(admin))
+                .andExpect(jsonPath("$.items[0].usageCount").value(1));
+        mvc.perform(delete(url).with(admin)).andExpect(status().isConflict());
+
+        // Discarding brings it back to the draft.
+        mvc.perform(post("/api/v1/admin/lesson-pages/" + page + "/discard").with(admin)).andExpect(status().isOk());
+        mvc.perform(delete(url).with(admin)).andExpect(status().isConflict());
+
+        updateChat(block, without);
+        PagePublishing.publishAll(mvc, admin, jdbc);
+        mvc.perform(delete(url).with(admin)).andExpect(status().isNoContent());
+        mvc.perform(put("/api/v1/admin/lesson-page-blocks/" + block).with(admin)
+                        .contentType(MediaType.APPLICATION_JSON).content("{\"content\":" + with + "}"))
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.error").value("LESSON_AUDIO_NOT_FOUND"));
+    }
+
+    private void updateChat(String block, String content) throws Exception {
+        mvc.perform(put("/api/v1/admin/lesson-page-blocks/" + block).with(admin)
+                        .contentType(MediaType.APPLICATION_JSON).content("{\"content\":" + content + "}"))
+                .andExpect(status().isOk());
+    }
+
+    /** The lock behind it: a delete waits for a chat being saved with the clip, and then sees the new use. */
+    @Test
+    void deletingWaitsForAChatThatIsAttachingTheClip() throws Exception {
+        String page = createPage("Carrera", "Página 1");
+        String id = upload(mp3(32), "a.mp3", null);
+        try (java.sql.Connection saving = jdbc.getDataSource().getConnection()) {
+            saving.setAutoCommit(false);
+            try (java.sql.Statement st = saving.createStatement()) {
+                st.execute("SELECT id FROM lesson_audio WHERE id = '" + id + "' FOR KEY SHARE");
+                st.execute("INSERT INTO lesson_page_blocks (lesson_page_id, type, content, display_order, row_index) VALUES ('"
+                        + page + "', 'CHAT', '{\"messages\":[{\"audioId\":\"" + id + "\"}]}', 0, 0)");
+                var deleting = java.util.concurrent.CompletableFuture.supplyAsync(() -> {
+                    try {
+                        return mvc.perform(delete("/api/v1/admin/lesson-audio/" + id).with(admin))
+                                .andReturn().getResponse().getStatus();
+                    } catch (Exception e) {
+                        throw new IllegalStateException(e);
+                    }
+                });
+                Thread.sleep(300);
+                assertEquals(false, deleting.isDone());
+                saving.commit();
+                assertEquals(409, deleting.get(10, java.util.concurrent.TimeUnit.SECONDS));
+            } finally {
+                saving.rollback();
+                saving.setAutoCommit(true);
+            }
+        }
+        assertEquals(1, audioRows());
+    }
+
     @Test
     void deletingAnUnusedClipWorksAndAnUnknownOneIs404() throws Exception {
         String id = upload(mp3(32), "a.mp3", null);

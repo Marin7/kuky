@@ -1,21 +1,13 @@
 import { useTranslation } from "react-i18next";
 import {
+  BUTTON_COLOR_HUES,
   BUTTON_COLORS,
   BUTTON_SIZES,
   type ButtonColor,
   type ButtonSize,
 } from "@/lib/pageBlocks";
 import { Button } from "@/components/ui/button";
-
-// Swatch backgrounds; mirror the colors in ButtonBlockView.
-const SWATCH: Record<ButtonColor, string> = {
-  primary: "bg-primary",
-  blue: "bg-blue-700",
-  green: "bg-green-700",
-  amber: "bg-amber-400",
-  red: "bg-red-700",
-  slate: "bg-slate-700",
-};
+import { COLOR_CLASSES } from "@/components/lessons/ButtonBlockView";
 
 interface Props {
   color: ButtonColor;
@@ -41,7 +33,14 @@ export function ColorSizePicker({
     <>
       <fieldset className="space-y-1.5">
         <legend className="text-sm font-medium">{colorLabel}</legend>
-        <div className="flex flex-wrap gap-2" role="radiogroup">
+        <div
+          className="grid max-w-md gap-1.5"
+          style={{
+            gridTemplateColumns: `repeat(${BUTTON_COLOR_HUES}, minmax(0, 1fr))`,
+          }}
+          role="radiogroup"
+          aria-label={colorLabel}
+        >
           {BUTTON_COLORS.map((c) => (
             <button
               key={c}
@@ -51,10 +50,13 @@ export function ColorSizePicker({
               aria-label={t(`pageBlocks.buttonColors.${c}`)}
               title={t(`pageBlocks.buttonColors.${c}`)}
               onClick={() => onColorChange(c)}
-              className={`h-8 w-8 rounded-full border-2 ${SWATCH[c]} ${
+              className={`w-full rounded-full border ${COLOR_CLASSES[c]} ${
+                // The site's colour has the first row to itself; the grid of hues starts below it.
+                c === "primary" ? "col-span-full mb-1 h-7" : "aspect-square"
+              } ${
                 color === c
                   ? "border-foreground ring-2 ring-ring ring-offset-2"
-                  : "border-transparent"
+                  : "border-black/10"
               }`}
             />
           ))}

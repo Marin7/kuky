@@ -42,14 +42,18 @@ export function pageSource(page, names) {
         return `card(${J(f)}, ${J(k)}${opts(look(b))})`;
       }
       case "GROUP": return `group([${rowsOf(b.id).map((r) => `[${r.map(src).join(", ")}]`).join(", ")}]${opts({ id })})`;
-      case "ACTIVITY": return act("question", b, [`answers: ${L(c.answerIds)}`, `correct: ${R(c.correctButtonId)}`]);
+      case "ACTIVITY": return act("question", b, [`answers: ${L(c.answerIds)}`, `correct: ${R(c.correctButtonId)}`, c.soundOnCorrect && "soundOnCorrect: true"]);
       case "FILL_ANSWER": return act("fill", b, [`box: ${R(c.inputId)}`, `answers: ${J(c.answers)}`]);
       case "MULTI_BLANK": return act("blanks", b, [`blanks: [${c.blanks.map((x) => `[${[R(x.inputId), ...x.acceptedAnswers.map(J)].join(", ")}]`).join(", ")}]`]);
-      case "DRAG_DROP_LINKED": return act("drag", b, [`items: ${L(c.itemIds)}`, `targets: [${c.targets.map((t) => L([t.id, ...t.acceptedIds])).join(", ")}]`]);
+      case "DRAG_DROP_LINKED": return act("drag", b, [`items: ${L(c.itemIds)}`, `targets: [${c.targets.map((t) => L([t.id, ...t.acceptedIds])).join(", ")}]`, c.instant && "instant: true"]);
       case "MATCHING": { const extra = c.rightIds.filter((r) => !c.pairs.some((p) => p.rightId === r)); return act("match", b, [`pairs: [${c.pairs.map((p) => L([p.leftId, p.rightId])).join(", ")}]`, extra.length && `extra: ${L(extra)}`]); }
-      case "SORT": return act("sort", b, [`items: ${L(c.itemIds)}`]);
+      case "SORT": return act("sort", b, [`items: ${L(c.itemIds)}`, c.arrows && "arrows: true"]);
       case "CLASSIFY": return act("classify", b, [`categories: [${c.categoryIds.map((g) => L([g, ...c.items.filter((i) => i.categoryId === g).map((i) => i.id)])).join(", ")}]`]);
       case "FIND_ERRORS": return act("findErrors", b, [`items: ${L(c.items.map((i) => i.id))}`, `errors: { ${c.items.filter((i) => i.wrong).map((i) => `${R(i.id)}: ${J(i.correction)}`).join(", ")} }`]);
+      case "CHAT": return act("chat", b, [c.contact && `contact: ${J(c.contact)}`, `messages: [${c.messages.map((m) => {
+        const r = m.reply, f = { ...(m.audioId ? { audio: names.audio.get(m.audioId) ?? m.audioId } : { text: m.text }), ...(r?.kind === "OPTIONS" && { options: r.options, ...(r.correct !== null && { correct: r.options[r.correct] }) }), ...(r?.kind === "TEXT" && { answers: r.answers }) };
+        return `{ ${Object.entries(f).map(([k, v]) => `${k}: ${J(v)}`).join(", ")} }`;
+      }).join(", ")}]`]);
       default: throw new Error(`unknown block type ${b.type}`);
     }
   };

@@ -3,6 +3,13 @@
 import type { PageBlock } from "@/lib/pageBlocks";
 
 function blockHasAudio(block: PageBlock): boolean {
+  // A chat (spec 098) may bring its first clip only later on; the server says so from the start.
+  if (block.type === "CHAT") {
+    return (
+      block.content.hasAudio ??
+      (block.content.messages ?? []).some((m) => m.audioId)
+    );
+  }
   if (
     block.type !== "BUTTON" &&
     block.type !== "FLIP_CARD" &&

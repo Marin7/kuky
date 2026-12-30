@@ -53,27 +53,28 @@ Text: one paragraph per line; `## `, `### `, `- `, `1. `, `**bold**`, `*italic*`
 | Block | Notes |
 |---|---|
 | `img(name, alt, {caption, audio, id})` | alt in Spanish, ≤ 200 |
-| `btn(label, {color, size, audio, id})` | label ≤ 40; colors primary blue green amber red slate; size SMALL MEDIUM LARGE |
+| `btn(label, {color, size, audio, id})` | label ≤ 40; colors primary, or a hue (red orange amber yellow lime green turquoise sky blue violet pink coral slate) alone or with -pale -faded -bright -dark (bare orange amber yellow lime turquoise sky coral are already the bright tone, the other bare hues the dark one: no suffix for that tone); size SMALL MEDIUM LARGE |
 | `box(label, {audio, id})` | text box; label ≤ 100 |
 | `text("markup", {audio, id})` | a text that needs a clip or an id; otherwise a plain string |
 | `group([[…row], […row]], {id})` | framed; ≤ 10 blocks, no groups or activities inside |
 | `card({icon \| img, alt, label}, "back text" \| {img, alt}, {color, size, audio})` | flip card; back ≤ 120, label ≤ 60; icons info lightbulb question book star eye message search sparkles puzzle |
 
-`audio` is the name of a clip in the audio library. Texts, pictures, boxes and the buttons of an activity then show a sound icon that only plays the clip; other buttons play it when clicked, cards when turned.
+`audio` is the name of a clip in the audio library. Texts, pictures, boxes and the buttons of an activity then show a sound icon that only plays the clip; other buttons play it when clicked, cards when turned to the back.
 
 Activities go in their own row and **link blocks placed elsewhere on the page**, by button label, box label, picture name, or an explicit `id` when that is not unique (empty boxes always need one). A block belongs to one activity. All accept `prompt` and `explanation` (≤ 300).
 
 | Activity | Use |
 |---|---|
 | `...choice(prompt, ["*right", "wrong"], explanation)` | question with its buttons, as two rows (also true/false) |
-| `question({answers: [2-4 buttons or pictures], correct})` | same, with blocks you place yourself |
+| `question({answers: [2-4 buttons or pictures], correct, soundOnCorrect: true})` | same, with blocks you place yourself. Optional `soundOnCorrect`: the answers' `audio` has no icon and only the right one plays, when chosen |
 | `fill({box, answers: [1-5]})` | type one answer; case is ignored, accents count |
 | `blanks({blanks: [[box, "accepted", "also"], …]})` | several boxes checked together, ≤ 10 |
-| `drag({items: [buttons], targets: [[box, item, …]]})` | drag buttons onto boxes; each item used once, extra items are distractors |
+| `drag({items: [buttons], targets: [[box, item, …]], instant: true})` | drag buttons onto boxes; each item used once, extra items are distractors. Optional `instant`: each item is checked when placed, no Comprobar; the `audio` of a button then has no icon and plays when it is placed right |
 | `match({pairs: [[left, right], …], extra: [right]})` | 2-10 pairs of buttons/pictures/texts; place the right side shuffled |
-| `sort({items: [in correct order]})` | 2-10; shown shuffled in the places where you put them |
+| `sort({items: [in correct order], arrows: true})` | 2-10; shown shuffled in the places where you put them. Optional `arrows`: each item also has arrows to move it (good for 2-4 items; too crowded for a row of words) |
 | `classify({categories: [[groupId, item, …], …]})` | a category is a `group` with its name as first text; items outside the groups, ≤ 10 |
 | `findErrors({items: […], errors: {item: "correction"}})` | usually one button per word of a sentence |
+| `chat({contact: "Lucía", messages: [{text: "¿Cómo te llamas?", options: [3], correct: "Me llamo Ana"}, {audio: "clip", answers: ["Soy de Rumanía"]}, {text: "¡Hasta luego!"}]})` | phone chat, for dialogues and everyday phrases; links no blocks. ≤ 10 messages, each `text` (≤ 300) or `audio`, then 3 `options` with `correct`, 1-5 typed `answers` (case is ignored, accents and punctuation count; one ending in `…` accepts anything that starts so: `["Me llamo Ana", "Me llamo…"]`, full example first because Mostrar respuesta shows it), or neither when no reply is expected |
 
 Good layouts: picture + box or buttons in a `group`, 3-4 groups per row, the activity in the last row (or first, when its prompt must be read first); the word bank of a drag in one `group` of buttons. Rows stack on phones.
 

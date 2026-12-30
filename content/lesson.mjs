@@ -60,7 +60,7 @@ const pagesOf = (lessonId) => rows(`SELECT p.id, p.title, p.description, p.prese
 async function source(x, pages) {
   const { pageSource } = await import("./lib/decompile.mjs"), { names } = library();
   const body = pages.map((p) => pageSource(p, names)).join("\n");
-  const used = ["img", "btn", "box", "group", "card", "text", "raw", "question", "fill", "blanks", "drag", "match", "sort", "classify", "findErrors"].filter((f) => new RegExp(`\\b${f}\\(`).test(body));
+  const used = ["img", "btn", "box", "group", "card", "text", "raw", "question", "fill", "blanks", "drag", "match", "sort", "classify", "findErrors", "chat"].filter((f) => new RegExp(`\\b${f}\\(`).test(body));
   return `${header(x)}\nimport { ${used.join(", ")} } from "../lib/blocks.mjs";\n\nexport default {\n  lesson: "${x.id}",\n  pages: [\n${body}\n  ],\n};\n`;
 }
 
@@ -137,7 +137,7 @@ function create(code) {
   const x = lessonByCode(code), file = fileOf(x);
   if (existsSync(file)) fail(`${rel(file)} already exists`);
   mkdirSync(path.dirname(file), { recursive: true });
-  writeFileSync(file, `${header(x)}\nimport { img, btn, box, group, card, choice, question, fill, blanks, drag, match, sort, classify, findErrors } from "../lib/blocks.mjs";\n\nexport default {\n  lesson: "${x.id}",\n  pages: [\n  ],\n};\n`);
+  writeFileSync(file, `${header(x)}\nimport { img, btn, box, group, card, choice, question, fill, blanks, drag, match, sort, classify, findErrors, chat } from "../lib/blocks.mjs";\n\nexport default {\n  lesson: "${x.id}",\n  pages: [\n  ],\n};\n`);
   console.log(`${rel(file)}${pagesOf(x.id).length ? " (this lesson already has pages: new ones are added after them)" : ""}`);
 }
 
@@ -216,7 +216,7 @@ async function tracker() {
   const lessons = rows(`SELECT x.*, (SELECT coalesce(json_agg(json_build_object('title', p.title, 'state', CASE WHEN p.published_at IS NULL THEN 'draft' WHEN p.has_unpublished_changes THEN 'changed' ELSE 'published' END, 'vocabulary', p.vocabulary,
     'acts', (SELECT coalesce(json_agg(DISTINCT b.type), '[]') FROM lesson_page_blocks b WHERE b.lesson_page_id = p.id AND b.type NOT IN ('TEXT','IMAGE','BUTTON','TEXT_INPUT','GROUP'))) ORDER BY p.display_order), '[]') FROM lesson_pages p WHERE p.lesson_id = x.id) AS pages
     FROM (${LESSON} WHERE u.course_id = 'a1') x ORDER BY x.u, x.l`);
-  const label = { ACTIVITY: "question", FILL_ANSWER: "fill", MULTI_BLANK: "blanks", DRAG_DROP_LINKED: "drag", MATCHING: "match", SORT: "sort", CLASSIFY: "classify", FIND_ERRORS: "findErrors", FLIP_CARD: "cards" };
+  const label = { ACTIVITY: "question", FILL_ANSWER: "fill", MULTI_BLANK: "blanks", DRAG_DROP_LINKED: "drag", MATCHING: "match", SORT: "sort", CLASSIFY: "classify", FIND_ERRORS: "findErrors", CHAT: "chat", FLIP_CARD: "cards" };
   const units = Map.groupBy(lessons, (l) => l.u), NOTES = "## Notes (written by hand, kept)";
   const old = existsSync(file) ? readFileSync(file, "utf8") : "";
   const notes = old.includes(NOTES) ? old.slice(old.indexOf(NOTES) + NOTES.length).trim() : "- (none yet)";

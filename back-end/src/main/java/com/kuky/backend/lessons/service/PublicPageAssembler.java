@@ -32,7 +32,7 @@ final class PublicPageAssembler {
      *                     return them (each page's top-level blocks first, then the children of its groups)
      * @param adminContent false: public content only (answers never leave the server); true (draft preview):
      *                     full content, plus the derived lists the public view adds ({@code targetIds},
-     *                     {@code blankIds}, {@code leftIds}/{@code rightIds}, {@code slotIds}, {@code errorCount}/{@code itemIds}) so the activity views work
+     *                     {@code blankIds}, {@code leftIds}/{@code rightIds}, {@code slotIds}, {@code errorCount}/{@code itemIds}, a chat's {@code opening}) so the activity views work
      *                     while checking locally
      */
     static Map<UUID, List<PageBlockResponse>> blocksByPage(List<PageBlock> all, boolean adminContent) {
@@ -115,6 +115,13 @@ final class PublicPageAssembler {
                         roleOf.putIfAbsent(i, "FIND_ITEM");
                     });
                     linkedPublic.put(b.id(), FindErrorsContent.publicView(b.content(), samePage));
+                } else {
+                    hiddenActivities.add(b.id());
+                }
+            } else if ("CHAT".equals(b.type())) {
+                // Spec 098: only the messages up to the first reply leave; the rest comes with each right one.
+                if (ChatContent.isPlayable(b.content())) {
+                    linkedPublic.put(b.id(), ChatContent.publicView(b.viewContent()));
                 } else {
                     hiddenActivities.add(b.id());
                 }
