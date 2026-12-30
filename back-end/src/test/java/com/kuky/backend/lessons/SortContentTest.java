@@ -235,4 +235,30 @@ class SortContentTest {
     private static List<String> ids(UUID... ids) {
         return Arrays.stream(ids).map(UUID::toString).toList();
     }
+
+    private static PageBlock withClip(PageBlock b, UUID clip) {
+        return new PageBlock(b.id(), b.lessonPageId(), b.type(), b.content(), b.displayOrder(), b.createdAt(),
+                b.updatedAt(), b.imageId(), b.imageVersion(), b.rowIndex(), b.parentBlockId(),
+                null, null, null, null, clip, 1);
+    }
+
+    /** Spec 097: what an item sounds like is part of what it is. */
+    @Test
+    void itemsThatLookTheSameButSoundDifferentAreDifferent() {
+        UUID clip = UUID.randomUUID();
+        String doc = "{\"type\":\"doc\",\"content\":[{\"type\":\"paragraph\",\"content\":["
+                + "{\"type\":\"text\",\"text\":\"Escucha\"}]}]}";
+        List<PageBlock> looks = List.of(text(A, doc, 0), button(A, "Escucha", 0, null), image(A, PIC, "gato", 0));
+        for (PageBlock b : looks) {
+            assertEquals(SortContent.itemKey(withClip(b, clip)), SortContent.itemKey(withClip(b, clip)));
+            assertNotEquals(SortContent.itemKey(withClip(b, clip)), SortContent.itemKey(withClip(b, UUID.randomUUID())));
+            assertNotEquals(SortContent.itemKey(withClip(b, clip)), SortContent.itemKey(b));
+        }
+        List<PageBlock> sameClip = List.of(withClip(text(A, doc, 0), clip), withClip(text(B, doc, 1), clip));
+        assertFalse(SortContent.isPlayable(content(A, B), sameClip));
+        List<PageBlock> twoClips = List.of(withClip(text(A, doc, 0), clip), withClip(text(B, doc, 1), UUID.randomUUID()));
+        assertTrue(SortContent.isPlayable(content(A, B), twoClips));
+        assertArrayEquals(new boolean[]{false, false},
+                SortContent.check(content(A, B), twoClips, List.of(B.toString(), A.toString())));
+    }
 }

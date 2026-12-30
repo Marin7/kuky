@@ -1,14 +1,15 @@
-import type { KeyboardEvent } from "react";
+import type { KeyboardEvent, ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { useDraggable, useDroppable } from "@dnd-kit/core";
 import { Check, X } from "lucide-react";
-import { sortItemLabel } from "@/lib/sortActivity";
+import { blockClip, sortItemLabel } from "@/lib/sortActivity";
 import { cn } from "@/lib/utils";
 import {
   classifyHomeDragId,
   classifyItemDragId,
   useClassifyItem,
 } from "./ClassifyContext";
+import { ItemWithAudio } from "./ItemWithAudio";
 import { SortItemContent } from "./SortItemContent";
 
 /**
@@ -76,9 +77,21 @@ export function ClassifyDraggable({
   const state =
     item.mark === true ? "correct" : item.mark === false ? "wrong" : null;
 
+  // The icon sits outside the draggable frame and follows the item wherever it goes (spec 097).
+  const withIcon = (node: ReactNode) => (
+    <ItemWithAudio
+      blockId={blockId}
+      content={blockClip(item.block)}
+      name={plain}
+      layout={item.block.type !== "TEXT" ? "center" : placed ? "start" : "fill"}
+    >
+      {node}
+    </ItemWithAudio>
+  );
+
   if (item.block.type === "BUTTON") {
-    // The button itself is the focusable control (and plays its clip, if any).
-    return (
+    // The button itself is the focusable control.
+    return withIcon(
       <div ref={drag.setNodeRef} {...drag.listeners} className={frame}>
         {icon}
         <SortItemContent
@@ -89,7 +102,7 @@ export function ClassifyDraggable({
           onActivate={activate}
         />
         <span className="sr-only">{name}</span>
-      </div>
+      </div>,
     );
   }
 
@@ -102,7 +115,7 @@ export function ClassifyDraggable({
       item.clear();
     }
   };
-  return (
+  return withIcon(
     <div
       ref={drag.setNodeRef}
       {...drag.listeners}
@@ -127,7 +140,7 @@ export function ClassifyDraggable({
     >
       {icon}
       <SortItemContent block={item.block} />
-    </div>
+    </div>,
   );
 }
 

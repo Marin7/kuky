@@ -284,4 +284,22 @@ class ClassifyContentTest {
         n.fieldNames().forEachRemaining(out::add);
         return out;
     }
+
+    private static PageBlock withClip(PageBlock b, UUID clip) {
+        return new PageBlock(b.id(), b.lessonPageId(), b.type(), b.content(), b.displayOrder(), b.createdAt(),
+                b.updatedAt(), b.imageId(), b.imageVersion(), b.rowIndex(), b.parentBlockId(),
+                null, null, null, null, clip, 1);
+    }
+
+    /** Spec 097: same look, different clip: they may belong to different categories. */
+    @Test
+    void itemsWithDifferentClipsAreNotIdentical() {
+        UUID clip = UUID.randomUUID();
+        JsonNode c = content(List.of(MASC, FEM), A, MASC, B, FEM);
+        PageBlock a = button(A, "Escucha", 2, null);
+        PageBlock b = button(B, "Escucha", 3, null);
+        assertFalse(ClassifyContent.isPlayable(c, List.of(group(MASC, 0), group(FEM, 1), withClip(a, clip), withClip(b, clip))));
+        assertTrue(ClassifyContent.isPlayable(c,
+                List.of(group(MASC, 0), group(FEM, 1), withClip(a, clip), withClip(b, UUID.randomUUID()))));
+    }
 }

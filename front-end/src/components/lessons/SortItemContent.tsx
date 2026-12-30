@@ -6,7 +6,7 @@ import { RichTextDocument } from "./RichTextDocument";
 /**
  * What a sort item shows (spec 086): the linked block's own look — a button, a text or a picture —
  * without any behaviour of its own (links inside a text and the picture never act; activating the item
- * selects it). Shared by the item in its place and the dragged copy.
+ * selects it; its clip plays from the icon beside it, spec 097). Shared by the item in its place and the dragged copy.
  */
 export function SortItemContent({
   block,
@@ -19,7 +19,7 @@ export function SortItemContent({
   state?: "correct" | "wrong" | null;
   pressed?: boolean;
   disabled?: boolean;
-  /** For a button: its click (which also plays its clip, if any). Absent for the dragged copy. */
+  /** For a button: its click. Absent for the dragged copy. */
   onActivate?: () => void;
 }) {
   if (block.type === "BUTTON") {
@@ -27,7 +27,6 @@ export function SortItemContent({
       <div className="flex justify-center py-1">
         <ButtonBlockView
           bare
-          blockId={onActivate ? block.id : undefined}
           content={block.content}
           pressed={pressed}
           disabled={disabled}

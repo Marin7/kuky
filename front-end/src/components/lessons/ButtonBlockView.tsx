@@ -29,8 +29,8 @@ interface Props {
   content: ButtonBlockContent;
   /**
    * The block's id (spec 081): with it, a button whose content has a clip plays it on click inside a
-   * PageAudioProvider. This is the only place a button's audio is toggled — wrappers (activity answers,
-   * drag items, matching items) just pass it on.
+   * PageAudioProvider. Left out for a button of an activity, whose clip plays only from the sound icon
+   * beside it (spec 097, `ItemWithAudio`).
    */
   blockId?: string;
   /** Makes the button do something (an activity answer). Without it the button is inert. */

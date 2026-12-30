@@ -4,6 +4,7 @@
 import {
   checkSort,
   revealSort,
+  type BlockAudioRef,
   type PageBlock,
   type RichTextDoc,
   type RichTextNode,
@@ -34,8 +35,19 @@ export function plainText(
   return out.join("").replace(/\s+/g, " ").trim();
 }
 
-/** What a learner sees in an item; equal keys are interchangeable. */
+/** The clip of a block of any type; empty when it has none. */
+export function blockClip(block: PageBlock): BlockAudioRef {
+  return "audioId" in block.content ? block.content : {};
+}
+
+/** What a learner sees and hears (spec 097) in an item; equal keys are interchangeable. */
 export function sortItemKey(block: PageBlock): string {
+  const look = lookKey(block);
+  const { audioId } = blockClip(block);
+  return audioId ? `${look}|audio:${audioId}` : look;
+}
+
+function lookKey(block: PageBlock): string {
   switch (block.type) {
     case "BUTTON":
       return `BUTTON:${block.content.label}`;

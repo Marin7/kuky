@@ -1,10 +1,11 @@
-import { createContext, useContext, useMemo } from "react";
+import { createContext, useContext, useMemo, type ComponentProps } from "react";
 import {
   activityChecker,
   fillAnswerActions,
   matchingActions,
   multiBlankCheck,
   groupIntoRows,
+  richTextPlain,
   type PageBlock,
 } from "@/lib/pageBlocks";
 import { GroupBlockFrame } from "./GroupBlockView";
@@ -47,6 +48,7 @@ import {
 } from "./FillAnswerContext";
 import { LinkedAnswerBox } from "./LinkedAnswerBox";
 import { ImageBlockView } from "./ImageBlockView";
+import { ItemWithAudio } from "./ItemWithAudio";
 import { LinkedImageAnswer } from "./LinkedImageAnswer";
 import { FlipCardBlockView } from "./FlipCardBlockView";
 import { TextInputBlockView } from "./TextInputBlockView";
@@ -132,7 +134,7 @@ function LinkedImage({
 /**
  * A button linked as an answer of an activity (spec 074): clicking it checks it; the result shows
  * on the button, and the activity's last answer button also carries the feedback underneath.
- * Inert when no ActivityProvider is around.
+ * Inert when no ActivityProvider is around. Its clip, if any, plays only from its sound icon (spec 097).
  */
 function LinkedButton({
   activityId,
@@ -145,9 +147,8 @@ function LinkedButton({
   const status = activity?.status;
   const isAnchor = useContext(FeedbackAnchors).get(activityId) === block.id;
   const button = (
-    <ButtonBlockView
-      blockId={block.id}
-      content={block.content}
+    <ButtonWithIcon
+      block={block}
       disabled={activity?.locked}
       state={
         status &&
@@ -168,14 +169,87 @@ function LinkedButton({
   );
 }
 
+/** A button that belongs to an activity: clicking it never plays its clip, the icon beside it does. */
+function ButtonWithIcon({
+  block,
+  ...props
+}: {
+  block: Extract<PageBlock, { type: "BUTTON" }>;
+} & Pick<
+  ComponentProps<typeof ButtonBlockView>,
+  "disabled" | "state" | "onClick"
+>) {
+  return (
+    <ItemWithAudio
+      blockId={block.id}
+      content={block.content}
+      name={block.content.label}
+      layout="center"
+      className="my-6"
+    >
+      <ButtonBlockView content={block.content} {...props} />
+    </ItemWithAudio>
+  );
+}
+
+/** A text box in any of its roles, with its sound icon (spec 097). */
+function TextInputView({
+  block,
+}: {
+  block: Extract<PageBlock, { type: "TEXT_INPUT" }>;
+}) {
+  return (
+    <ItemWithAudio
+      blockId={block.id}
+      content={block.content}
+      name={block.content.label}
+      layout="field"
+      className="my-6"
+    >
+      <TextInputByRole block={block} />
+    </ItemWithAudio>
+  );
+}
+
+function TextInputByRole({
+  block,
+}: {
+  block: Extract<PageBlock, { type: "TEXT_INPUT" }>;
+}) {
+  // Each role is interactive only inside its activity's page-level provider (specs 075, 076).
+  const linked = useLinkedDragDropContext();
+  const fill = useHasFillAnswerProvider();
+  const multi = useHasMultiBlankProvider();
+  if (linked && block.activityId && block.activityRole === "TARGET") {
+    return (
+      <LinkedTargetBox
+        activityId={block.activityId}
+        blockId={block.id}
+        content={block.content}
+      />
+    );
+  }
+  if (block.activityId && block.activityRole === "INPUT" && fill) {
+    return (
+      <LinkedAnswerBox activityId={block.activityId} content={block.content} />
+    );
+  }
+  if (block.activityId && block.activityRole === "BLANK" && multi) {
+    return (
+      <LinkedBlankBox
+        activityId={block.activityId}
+        blockId={block.id}
+        content={block.content}
+      />
+    );
+  }
+  return <TextInputBlockView content={block.content} />;
+}
+
 /** The view of one block, shared by the public page and the builder preview. */
 export function BlockView({ block }: { block: PageBlock }) {
   // Linked drag-and-drop pieces are interactive only inside the page-level provider (spec 075).
   const linked = useLinkedDragDropContext();
-  // A fill-in activity's answer box is interactive only inside the page-level provider (spec 076).
-  const fill = useHasFillAnswerProvider();
-  // A multi-blank activity's blanks are interactive only inside the page-level provider.
-  const multi = useHasMultiBlankProvider();
   // Matching items (spec 077) are interactive only inside the page-level provider.
   const matching = useHasMatchingProvider();
   // Sort items (spec 086) likewise; the block shown in a place may be another item of the activity.
@@ -258,12 +332,31 @@ export function BlockView({ block }: { block: PageBlock }) {
       />
     );
   }
-  if (block.type === "TEXT") return <RichTextDocument doc={block.content} />;
+  if (block.type === "TEXT") {
+    return (
+      <ItemWithAudio
+        blockId={block.id}
+        content={block.content}
+        name={richTextPlain(block.content)}
+        layout="start"
+      >
+        <RichTextDocument doc={block.content} />
+      </ItemWithAudio>
+    );
+  }
   if (block.type === "IMAGE") {
     return block.activityId && !block.activityRole ? (
       <LinkedImage activityId={block.activityId} block={block} />
     ) : (
-      <ImageBlockView content={block.content} />
+      <ItemWithAudio
+        blockId={block.id}
+        content={block.content}
+        name={block.content.alt}
+        layout="center"
+        className="my-4"
+      >
+        <ImageBlockView content={block.content} />
+      </ItemWithAudio>
     );
   }
   if (block.type === "BUTTON") {
@@ -276,41 +369,16 @@ export function BlockView({ block }: { block: PageBlock }) {
         />
       );
     }
-    return block.activityId && !block.activityRole ? (
-      <LinkedButton activityId={block.activityId} block={block} />
-    ) : (
-      <ButtonBlockView blockId={block.id} content={block.content} />
-    );
+    if (block.activityId) {
+      return block.activityRole ? (
+        <ButtonWithIcon block={block} />
+      ) : (
+        <LinkedButton activityId={block.activityId} block={block} />
+      );
+    }
+    return <ButtonBlockView blockId={block.id} content={block.content} />;
   }
-  if (block.type === "TEXT_INPUT") {
-    if (linked && block.activityId && block.activityRole === "TARGET") {
-      return (
-        <LinkedTargetBox
-          activityId={block.activityId}
-          blockId={block.id}
-          content={block.content}
-        />
-      );
-    }
-    if (block.activityId && block.activityRole === "INPUT" && fill) {
-      return (
-        <LinkedAnswerBox
-          activityId={block.activityId}
-          content={block.content}
-        />
-      );
-    }
-    if (block.activityId && block.activityRole === "BLANK" && multi) {
-      return (
-        <LinkedBlankBox
-          activityId={block.activityId}
-          blockId={block.id}
-          content={block.content}
-        />
-      );
-    }
-    return <TextInputBlockView content={block.content} />;
-  }
+  if (block.type === "TEXT_INPUT") return <TextInputView block={block} />;
   if (block.type === "FLIP_CARD") {
     return <FlipCardBlockView id={block.id} content={block.content} />;
   }

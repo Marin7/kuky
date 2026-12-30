@@ -154,4 +154,27 @@ class PageBlockPublicContentTest {
         assertEquals(b.content(), b.publicContent());
         assertFalse(b.publicContent().path("back").has("imageId"));
     }
+
+    /** Spec 097: texts, pictures and text boxes show their clip like buttons do. */
+    @Test
+    void itemsWithAClipCarryItInTheirPublicContent_withoutTouchingTheStoredOne() throws Exception {
+        UUID clip = UUID.randomUUID();
+        UUID picture = UUID.randomUUID();
+        for (String[] c : new String[][]{
+                {"TEXT", "{\"type\":\"doc\",\"content\":[]}"},
+                {"TEXT_INPUT", "{\"label\":\"Nombre\"}"},
+                {"IMAGE", "{\"alt\":\"gato\",\"caption\":\"\"}"}}) {
+            JsonNode stored = M.readTree(c[1]);
+            UUID imageId = "IMAGE".equals(c[0]) ? picture : null;
+            PageBlock with = new PageBlock(UUID.randomUUID(), UUID.randomUUID(), c[0], stored, 0,
+                    Instant.now(), Instant.now(), imageId, 3, 0, null, null, null, null, null, clip, 2);
+            assertEquals(clip.toString(), with.publicContent().path("audioId").asText(), c[0]);
+            assertEquals(2, with.publicContent().path("audioVersion").asInt(), c[0]);
+            assertEquals(M.readTree(c[1]), stored, c[0]);
+            PageBlock without = new PageBlock(UUID.randomUUID(), UUID.randomUUID(), c[0], stored, 0,
+                    Instant.now(), Instant.now(), imageId, 3, 0, null);
+            assertFalse(without.publicContent().has("audioId"), c[0]);
+            assertFalse(without.publicContent().has("audioVersion"), c[0]);
+        }
+    }
 }

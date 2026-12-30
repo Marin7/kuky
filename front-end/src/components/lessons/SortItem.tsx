@@ -1,10 +1,11 @@
-import { useCallback, type KeyboardEvent } from "react";
+import { useCallback, type KeyboardEvent, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { useDraggable, useDroppable } from "@dnd-kit/core";
 import { Check, X } from "lucide-react";
-import { sortItemLabel } from "@/lib/sortActivity";
+import { blockClip, sortItemLabel } from "@/lib/sortActivity";
 import { cn } from "@/lib/utils";
 import { sortDragId, useSortSlot } from "./SortContext";
+import { ItemWithAudio } from "./ItemWithAudio";
 import { SortItemContent } from "./SortItemContent";
 
 /**
@@ -95,9 +96,22 @@ export function SortItem({
   const state =
     slot.mark === true ? "correct" : slot.mark === false ? "wrong" : null;
 
+  // The icon sits outside the draggable frame and follows the item wherever it goes (spec 097).
+  const withIcon = (node: ReactNode) => (
+    <ItemWithAudio
+      blockId={slot.block.id}
+      content={blockClip(slot.block)}
+      name={plain}
+      layout={slot.block.type === "TEXT" ? "fill" : "center"}
+      keepRow
+    >
+      {node}
+    </ItemWithAudio>
+  );
+
   if (slot.block.type === "BUTTON") {
-    // The button itself is the focusable control (and plays its clip, if any).
-    return (
+    // The button itself is the focusable control.
+    return withIcon(
       <div ref={setRef} {...drag.listeners} className={frame}>
         {badge}
         <SortItemContent
@@ -108,7 +122,7 @@ export function SortItem({
           onActivate={slot.toggle}
         />
         <span className="sr-only">{name}</span>
-      </div>
+      </div>,
     );
   }
 
@@ -120,7 +134,7 @@ export function SortItem({
       slot.clear();
     }
   };
-  return (
+  return withIcon(
     <div
       ref={setRef}
       {...drag.listeners}
@@ -138,6 +152,6 @@ export function SortItem({
     >
       {badge}
       <SortItemContent block={slot.block} />
-    </div>
+    </div>,
   );
 }

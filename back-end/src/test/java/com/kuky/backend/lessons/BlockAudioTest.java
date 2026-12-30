@@ -43,10 +43,11 @@ class BlockAudioTest {
     }
 
     @Test
-    void onlyButtonsAndFlipCardsTakeAudio() {
-        assertTrue(BlockAudio.accepts("BUTTON"));
-        assertTrue(BlockAudio.accepts("FLIP_CARD"));
-        for (String type : new String[]{"TEXT", "IMAGE", "TEXT_INPUT", "GROUP", "ACTIVITY", "MATCHING"}) {
+    void onlyItemsLearnersUseTakeAudio() {
+        for (String type : new String[]{"BUTTON", "FLIP_CARD", "TEXT", "IMAGE", "TEXT_INPUT"}) {
+            assertTrue(BlockAudio.accepts(type), type);
+        }
+        for (String type : new String[]{"GROUP", "ACTIVITY", "MATCHING", "SORT"}) {
             assertFalse(BlockAudio.accepts(type), type);
         }
     }

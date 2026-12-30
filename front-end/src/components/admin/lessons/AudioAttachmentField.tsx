@@ -12,7 +12,7 @@ export interface AttachedAudio {
 }
 
 /**
- * The optional clip of a button or flip card (spec 081), in its block editor: **Añadir audio** opens
+ * The optional clip of a block (specs 081, 097), in its block editor: **Añadir audio** opens
  * the audio library; once chosen it shows the clip with a play button, **Cambiar** and **Quitar**. The
  * choice is saved with the rest of the block (its `audioId` travels inside the content).
  */

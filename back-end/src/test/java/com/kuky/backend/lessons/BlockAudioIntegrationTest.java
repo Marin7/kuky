@@ -23,6 +23,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.authentication;
 import static org.springframework.security.test.web.servlet.setup.SecurityMockMvcConfigurers.springSecurity;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.multipart;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
@@ -30,7 +31,10 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-/** Spec 081: a BUTTON or FLIP_CARD carries an optional library clip through draft, publish and discard. */
+/**
+ * Specs 081 and 097: a BUTTON, FLIP_CARD, TEXT, IMAGE or TEXT_INPUT carries an optional library clip through draft,
+ * publish and discard.
+ */
 class BlockAudioIntegrationTest extends AbstractIntegrationTest {
 
     @Autowired private WebApplicationContext context;
@@ -68,6 +72,7 @@ class BlockAudioIntegrationTest extends AbstractIntegrationTest {
         jdbc.update("DELETE FROM lessons");
         jdbc.update("DELETE FROM units");
         jdbc.update("DELETE FROM lesson_audio");
+        jdbc.update("DELETE FROM lesson_images");
     }
 
     private static String id(org.springframework.test.web.servlet.ResultActions r) throws Exception {
@@ -150,8 +155,8 @@ class BlockAudioIntegrationTest extends AbstractIntegrationTest {
 
     @Test
     void otherBlockTypesIgnoreTheKey() throws Exception {
-        String text = create("TEXT_INPUT", "{\"label\":\"Nombre\",\"audioId\":\"" + clip + "\"}");
-        assertNull(storedAudio("lesson_page_blocks", text));
+        String group = create("GROUP", "{\"audioId\":\"" + clip + "\"}");
+        assertNull(storedAudio("lesson_page_blocks", group));
         mvc.perform(get(blocksUrl()).with(admin))
                 .andExpect(jsonPath("$[0].content.audioId").doesNotExist());
     }
@@ -192,5 +197,95 @@ class BlockAudioIntegrationTest extends AbstractIntegrationTest {
         mvc.perform(get("/api/v1/lessons/" + lesson))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.pages[0].blocks.length()").value(0));
+    }
+
+    // ---- Spec 097: texts, pictures and text boxes ------------------------------------------
+
+    private static String text(String audio, String word) {
+        return "{\"type\":\"doc\",\"content\":[{\"type\":\"paragraph\",\"content\":["
+                + "{\"type\":\"text\",\"text\":\"" + word + "\"}]}]" + key(audio) + "}";
+    }
+
+    private static String key(String audio) {
+        return audio == null ? "" : ",\"audioId\":" + audio;
+    }
+
+    private String picture() {
+        return jdbc.queryForObject("INSERT INTO lesson_images (file_name, content_type, byte_size, data) "
+                + "VALUES ('gato.png', 'image/png', 1, '\\x00'::bytea) RETURNING id::text", String.class);
+    }
+
+    private String body(String type, String audio, String picture) {
+        return switch (type) {
+            case "TEXT" -> "{\"type\":\"TEXT\",\"content\":" + text(audio, "Escucha") + "}";
+            case "IMAGE" -> "{\"type\":\"IMAGE\",\"imageId\":\"" + picture
+                    + "\",\"content\":{\"alt\":\"gato\",\"caption\":\"\"" + key(audio) + "}}";
+            default -> "{\"type\":\"TEXT_INPUT\",\"content\":{\"label\":\"Nombre\"" + key(audio) + "}}";
+        };
+    }
+
+    private org.springframework.test.web.servlet.ResultActions send(
+            org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder request, String json) throws Exception {
+        return mvc.perform(request.with(admin).contentType(MediaType.APPLICATION_JSON).content(json));
+    }
+
+    @Test
+    void textsPicturesAndTextBoxesAttachChangeAndRemoveAClip() throws Exception {
+        String other = id(mvc.perform(multipart("/api/v1/admin/lesson-audio")
+                .file(new MockMultipartFile("file", "gato.mp3", "audio/mpeg", LessonAudioIntegrationTest.mp3(64)))
+                .with(admin)));
+        String picture = picture();
+        for (String type : List.of("TEXT", "IMAGE", "TEXT_INPUT")) {
+            String block = id(send(post(blocksUrl()), body(type, "\"" + clip + "\"", picture))
+                    .andExpect(jsonPath("$.content.audioId").value(clip))
+                    .andExpect(jsonPath("$.content.audioVersion").value(1)));
+            String url = "/api/v1/admin/lesson-page-blocks/" + block;
+            send(put(url), body(type, "\"" + other + "\"", picture)).andExpect(status().isOk())
+                    .andExpect(jsonPath("$.content.audioId").value(other));
+            assertEquals(UUID.fromString(other), storedAudio("lesson_page_blocks", block), type);
+            send(put(url), body(type, null, picture)).andExpect(status().isOk())
+                    .andExpect(jsonPath("$.content.audioId").doesNotExist());
+            assertNull(storedAudio("lesson_page_blocks", block), type);
+
+            send(put(url), body(type, "\"" + UUID.randomUUID() + "\"", picture)).andExpect(status().isNotFound())
+                    .andExpect(jsonPath("$.error").value("LESSON_AUDIO_NOT_FOUND"));
+            send(post(blocksUrl()), body(type, "\"nope\"", picture)).andExpect(status().isUnprocessableEntity());
+        }
+        assertEquals(0, jdbc.queryForObject(
+                "SELECT count(*) FROM lesson_page_blocks WHERE content ->> 'audioId' IS NOT NULL", Integer.class));
+    }
+
+    @Test
+    void aClipDoesNotMakeAnEmptyTextValid() throws Exception {
+        send(post(blocksUrl()), "{\"type\":\"TEXT\",\"content\":" + text("\"" + clip + "\"", " ") + "}")
+                .andExpect(status().isUnprocessableEntity());
+    }
+
+    @Test
+    void aTextsClipFollowsPublishAndDiscard_survivesLinkingAndMoving_andCannotBeDeleted() throws Exception {
+        String quoted = "\"" + clip + "\"";
+        String a = create("TEXT", text(quoted, "uno"));
+        String b = create("TEXT", text(null, "dos"));
+        String sort = create("SORT", "{\"prompt\":\"\",\"explanation\":\"\",\"itemIds\":[\"" + a + "\",\"" + b + "\"]}");
+        send(put(blocksUrl() + "/layout"), "{\"rows\":[[\"" + sort + "\"],[\"" + b + "\",\"" + a + "\"]],\"groups\":{}}")
+                .andExpect(status().isOk());
+        send(put("/api/v1/admin/lesson-page-blocks/" + sort),
+                "{\"content\":{\"prompt\":\"\",\"explanation\":\"\",\"itemIds\":[]}}").andExpect(status().isOk());
+        assertEquals(UUID.fromString(clip), storedAudio("lesson_page_blocks", a));
+
+        mvc.perform(post("/api/v1/admin/lesson-pages/" + page + "/publish").with(admin)).andExpect(status().isOk());
+        assertEquals(UUID.fromString(clip), storedAudio("lesson_page_published_blocks", a));
+        mvc.perform(get("/api/v1/lessons/" + lesson))
+                .andExpect(jsonPath("$.pages[0].blocks[?(@.id=='" + a + "')].content.audioId").value(clip))
+                .andExpect(jsonPath("$.pages[0].blocks[?(@.id=='" + b + "')].content.audioId").isEmpty());
+
+        send(put("/api/v1/admin/lesson-page-blocks/" + a), "{\"content\":" + text(null, "uno") + "}")
+                .andExpect(status().isOk());
+        assertNull(storedAudio("lesson_page_blocks", a));
+        // Still used by the published version.
+        mvc.perform(delete("/api/v1/admin/lesson-audio/" + clip).with(admin)).andExpect(status().isConflict())
+                .andExpect(jsonPath("$.error").value("LESSON_AUDIO_IN_USE"));
+        mvc.perform(post("/api/v1/admin/lesson-pages/" + page + "/discard").with(admin)).andExpect(status().isOk());
+        assertEquals(UUID.fromString(clip), storedAudio("lesson_page_blocks", a));
     }
 }

@@ -2,21 +2,24 @@ package com.kuky.backend.lessons.service;
 
 import com.fasterxml.jackson.databind.JsonNode;
 
+import java.util.Set;
 import java.util.UUID;
 
 /**
- * Reads the optional library audio clip of a BUTTON or FLIP_CARD block from its request content
- * (spec 081). The id travels inside {@code content} as {@code audioId} but is stored in the block's
+ * Reads the optional library audio clip of a block from its request content (spec 081; since spec 097
+ * also of a TEXT, IMAGE or TEXT_INPUT block). The id travels inside {@code content} as {@code audioId} but is stored in the block's
  * {@code audio_id} column; the whitelist normalizers of every block type drop the key, so the stored
  * JSONB never contains it. Pure and stateless.
  */
 public final class BlockAudio {
 
+    private static final Set<String> TYPES = Set.of("BUTTON", "FLIP_CARD", "TEXT", "IMAGE", "TEXT_INPUT");
+
     private BlockAudio() {}
 
     /** Whether blocks of this type may carry a clip. */
     public static boolean accepts(String type) {
-        return "BUTTON".equals(type) || "FLIP_CARD".equals(type);
+        return TYPES.contains(type);
     }
 
     /**

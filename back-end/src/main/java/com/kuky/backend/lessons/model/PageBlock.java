@@ -16,8 +16,8 @@ import java.util.UUID;
  * children are numbered by {@code displayOrder} inside their group and arranged in rows of 1..6 by {@code rowIndex}, like the top level.
  * FLIP_CARD blocks (spec 080) reference up to two library images, {@code frontImageId} and
  * {@code backImageId} (with their versions); their stored {@code content} never holds the ids.
- * BUTTON and FLIP_CARD blocks may reference a library audio clip (spec 081, {@code audioId} and
- * {@code audioVersion}); like the pictures, the id lives in a column, never in the stored {@code content}.
+ * BUTTON, FLIP_CARD, TEXT, IMAGE and TEXT_INPUT blocks may reference a library audio clip (specs 081 and
+ * 097, {@code audioId} and {@code audioVersion}); like the pictures, the id lives in a column, never in the stored {@code content}.
  */
 public record PageBlock(UUID id, UUID lessonPageId, String type, JsonNode content,
                         int displayOrder, Instant createdAt, Instant updatedAt,
@@ -67,25 +67,28 @@ public record PageBlock(UUID id, UUID lessonPageId, String type, JsonNode conten
 
     /**
      * Content as clients see it: IMAGE blocks add {@code imageId} and {@code version}; a FLIP_CARD
-     * adds them to each side whose kind is IMAGE. A BUTTON or FLIP_CARD with a clip adds
-     * {@code audioId} and {@code audioVersion} (spec 081; not secret).
+     * adds them to each side whose kind is IMAGE. A BUTTON, FLIP_CARD, TEXT, IMAGE or TEXT_INPUT
+     * with a clip adds {@code audioId} and {@code audioVersion} (specs 081, 097; not secret).
      */
     public JsonNode viewContent() {
         if ("FLIP_CARD".equals(type)) {
             return withAudio(flipCardView());
         }
-        if ("BUTTON".equals(type)) {
+        if ("BUTTON".equals(type) || "TEXT".equals(type) || "TEXT_INPUT".equals(type)) {
             return withAudio(content);
         }
-        if (!"IMAGE".equals(type) || imageId == null) {
+        if (!"IMAGE".equals(type)) {
             return content;
+        }
+        if (imageId == null) {
+            return withAudio(content);
         }
         ObjectNode node = MAPPER.createObjectNode();
         node.put("imageId", imageId.toString());
         node.put("version", imageVersion == null ? 1 : imageVersion);
         node.put("alt", content.path("alt").asText(""));
         node.put("caption", content.path("caption").asText(""));
-        return node;
+        return withAudio(node);
     }
 
     private JsonNode flipCardView() {

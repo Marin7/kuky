@@ -8,6 +8,7 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.mock.web.MockMultipartFile;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.test.web.servlet.MockMvc;
@@ -25,6 +26,7 @@ import static org.springframework.security.test.web.servlet.request.SecurityMock
 import static org.springframework.security.test.web.servlet.setup.SecurityMockMvcConfigurers.springSecurity;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.multipart;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
@@ -55,6 +57,7 @@ class SortBlockIntegrationTest extends AbstractIntegrationTest {
     private void clean() {
         jdbc.update("DELETE FROM lessons"); // cascades to lesson_pages and lesson_page_blocks
         jdbc.update("DELETE FROM units");
+        jdbc.update("DELETE FROM lesson_audio");
     }
 
     private static final String DRAFT = "{\"prompt\":\"\",\"explanation\":\"\",\"itemIds\":[]}";
@@ -306,5 +309,24 @@ class SortBlockIntegrationTest extends AbstractIntegrationTest {
     /** Spec 079: visitors see only published pages, so publish what the test built first. */
     private void publishAll() throws Exception {
         com.kuky.backend.lessons.PagePublishing.publishAll(mvc, admin, jdbc);
+    }
+
+    /** Spec 097: three texts that read the same are told apart by what they sound like. */
+    @Test
+    void sameLookingTextsWithDifferentClipsHaveOneRightOrder() throws Exception {
+        String page = firstPage()[1];
+        String[] t = new String[3];
+        for (int i = 0; i < 3; i++) {
+            String clip = id(mvc.perform(multipart("/api/v1/admin/lesson-audio")
+                            .file(new MockMultipartFile("file", i + ".mp3", "audio/mpeg", LessonAudioIntegrationTest.mp3(64)))
+                            .with(admin))
+                    .andExpect(status().isCreated()).andReturn().getResponse().getContentAsString());
+            t[i] = id(create(blocksUrl(page), "{\"type\":\"TEXT\",\"content\":{\"type\":\"doc\",\"content\":["
+                    + "{\"type\":\"paragraph\",\"content\":[{\"type\":\"text\",\"text\":\"Escucha\"}]}],"
+                    + "\"audioId\":\"" + clip + "\"}}"));
+        }
+        String block = id(create(blocksUrl(page), sort(content(ids(t)))));
+        assertEquals(false, JsonPath.read(check(block, "{\"order\":" + ids(t[1], t[0], t[2]) + "}"), "$.correct"));
+        assertEquals(true, JsonPath.read(check(block, "{\"order\":" + ids(t) + "}"), "$.correct"));
     }
 }

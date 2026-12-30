@@ -1308,6 +1308,9 @@ export const roDict = {
     },
     audio: {
       hasAudio: ", cu audio",
+      playItem: "Ascultă: {{item}}",
+      stopItem: "Oprește: {{item}}",
+      item: "element",
       failed: "Audio-ul nu a putut fi redat",
       mute: "Oprește sunetul",
       unmute: "Pornește sunetul",
@@ -1375,7 +1378,10 @@ export const roDict = {
     change: "Schimbă",
     remove: "Elimină",
     attachedName: "Clip atașat",
-    buttonHint: "Se aude la apăsarea butonului; un al doilea clic îl oprește.",
+    buttonHint:
+      "Se aude la apăsarea butonului; un al doilea clic îl oprește. Într-o activitate se aude doar la apăsarea pictogramei de sunet.",
+    itemHint:
+      "Lângă element apare o pictogramă de sunet; la apăsarea ei se aude clipul.",
     flipCardHint: "Se aude de fiecare dată când cardul este întors.",
   },
   lessonImages: {

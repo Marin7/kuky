@@ -4,16 +4,16 @@
 const b = (type, spec, { id, ...o } = {}) => ({ type, id, ...spec, ...o });
 
 /** A picture of the library, by name without extension. */
-export const img = (image, alt = "", o) => b("IMAGE", { image, alt }, o); // o: caption, id
+export const img = (image, alt = "", o) => b("IMAGE", { image, alt }, o); // o: caption, audio (library name), id
 /** o: color (primary blue green amber red slate), size (SMALL MEDIUM LARGE), audio (library name), id */
 export const btn = (label, o) => b("BUTTON", { label }, o);
-/** A one-line text box; the label is shown above it. */
+/** A one-line text box; the label is shown above it. o: audio, id */
 export const box = (label = "", o) => b("TEXT_INPUT", { label }, o);
 /** A framed group: up to 10 blocks, rows of up to 6. Groups never nest. */
 export const group = (rows, o) => b("GROUP", { rows }, o);
 /** Flip card. front: {icon} or {img, alt}, plus label. back: text, or {img, alt}. o: color, size, audio, id */
 export const card = (front, back, o) => b("FLIP_CARD", { front, back }, o);
-/** A text block that needs an id. */
+/** A text block that needs an id or a clip. o: audio, id */
 export const text = (markup, o) => b("TEXT", { markup }, o);
 /** A text block given as a ready document (written by `pull` when the markup cannot express it). */
 export const raw = (doc, o) => b("TEXT", { doc }, o);

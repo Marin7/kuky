@@ -35,7 +35,7 @@ export function lessonAudioUrl(id: string, version: number): string {
   return `${API_BASE}/lesson-audio/${id}/content?v=${version}`;
 }
 
-/** The clip a BUTTON or FLIP_CARD content carries, as something playable; null when it has none. */
+/** The clip a block's content carries, as something playable; null when it has none. */
 export function audioOf(
   content:
     | { audioId?: string | null; audioVersion?: number }

@@ -28,6 +28,14 @@ export interface RichTextDoc {
   content: RichTextNode[];
 }
 
+/** The library clip of a block (spec 081; since spec 097 also on texts, pictures and text boxes). */
+export interface BlockAudioRef {
+  /** Sent on every save: null or absent removes the clip. */
+  audioId?: string | null;
+  /** The clip's version, in responses only (part of the playback URL). */
+  audioVersion?: number;
+}
+
 export const IMAGE_TEXT_MAX_LENGTH = 200;
 
 export interface TextBlock {
@@ -35,13 +43,13 @@ export interface TextBlock {
   type: "TEXT";
   /** 1-based row; blocks sharing a row sit side by side, in array order. */
   row: number;
-  content: RichTextDoc;
+  content: RichTextDoc & BlockAudioRef;
   /** Spec 077: set when the text is an item of a matching activity. */
   activityId?: string;
   activityRole?: LinkRole;
 }
 
-export interface ImageBlockContent {
+export interface ImageBlockContent extends BlockAudioRef {
   imageId: string;
   /** Library image version; part of the public image URL. */
   version: number;
@@ -77,14 +85,10 @@ export const BUTTON_SIZES = ["SMALL", "MEDIUM", "LARGE"] as const;
 export type ButtonColor = (typeof BUTTON_COLORS)[number];
 export type ButtonSize = (typeof BUTTON_SIZES)[number];
 
-export interface ButtonBlockContent {
+export interface ButtonBlockContent extends BlockAudioRef {
   label: string;
   color: ButtonColor;
   size: ButtonSize;
-  /** Spec 081: the library clip the button plays (sent on save; null/absent = none). */
-  audioId?: string | null;
-  /** Spec 081: the clip's version, in responses only (part of the playback URL). */
-  audioVersion?: number;
 }
 
 export const DEFAULT_BUTTON: ButtonBlockContent = {
@@ -125,7 +129,7 @@ export interface ButtonBlock {
 export const TEXT_INPUT_LABEL_MAX_LENGTH = 100;
 export const TEXT_INPUT_ANSWER_MAX_LENGTH = 2000;
 
-export interface TextInputBlockContent {
+export interface TextInputBlockContent extends BlockAudioRef {
   label: string;
 }
 
@@ -177,15 +181,11 @@ export type FlipCardFront =
 
 export type FlipCardBack = { kind: "TEXT"; text: string } | FlipCardPicture;
 
-export interface FlipCardContent {
+export interface FlipCardContent extends BlockAudioRef {
   front: FlipCardFront;
   back: FlipCardBack;
   color: ButtonColor;
   size: ButtonSize;
-  /** Spec 081: the library clip played on every turn (sent on save; null/absent = none). */
-  audioId?: string | null;
-  /** Spec 081: the clip's version, in responses only (part of the playback URL). */
-  audioVersion?: number;
 }
 
 export const DEFAULT_FLIP_CARD: FlipCardContent = {
@@ -802,7 +802,7 @@ export const listPageBlocks = (pageId: string) =>
 
 export const createTextBlock = (
   pageId: string,
-  content: RichTextDoc,
+  content: RichTextDoc & BlockAudioRef,
   parentId?: string,
 ) =>
   apiCall<AdminPageBlock>(`/admin/lesson-pages/${pageId}/blocks`, {
@@ -830,7 +830,7 @@ export const createImageBlock = (
 /** Updates alt/caption and, when `imageId` is given, swaps the block's library image. */
 export const updateImageBlock = (
   id: string,
-  content: { alt: string; caption: string },
+  content: { alt: string; caption: string } & BlockAudioRef,
   imageId?: string,
 ) =>
   apiCall<AdminImageBlock>(`/admin/lesson-page-blocks/${id}`, {
@@ -1022,7 +1022,7 @@ export function fillAnswerActions(
   };
 }
 
-export const updateBlock = (id: string, content: RichTextDoc) =>
+export const updateBlock = (id: string, content: RichTextDoc & BlockAudioRef) =>
   apiCall<AdminPageBlock>(`/admin/lesson-page-blocks/${id}`, {
     method: "PUT",
     body: JSON.stringify({ content }),

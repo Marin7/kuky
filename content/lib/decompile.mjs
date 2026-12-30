@@ -29,12 +29,12 @@ export function pageSource(page, names) {
   const act = (fn, b, parts) => `${fn}({ ${[b.content.prompt && `prompt: ${J(b.content.prompt)}`, ...parts, b.content.explanation && `explanation: ${J(b.content.explanation)}`].filter(Boolean).join(", ")} })`;
   const rowsOf = (parent) => { const out = []; for (const b of all.filter((x) => x.parent_block_id === parent).sort((x, y) => x.display_order - y.display_order)) (out[b.row_index] ??= []).push(b); return out.filter(Boolean); };
   const src = (b) => {
-    const c = b.content, id = given.get(b.id);
+    const c = b.content, id = given.get(b.id), audio = names.audio.get(b.audio_id);
     switch (b.type) {
-      case "TEXT": { const m = toMarkup(c); return m === null ? `raw(${J(c)}${opts({ id })})` : id ? `text(${J(m)}${opts({ id })})` : J(m); }
-      case "IMAGE": return `img(${J(names.images.get(b.image_id))}, ${J(c.alt)}${opts({ caption: c.caption, id })})`;
+      case "TEXT": { const m = toMarkup(c); return m === null ? `raw(${J(c)}${opts({ audio, id })})` : id || audio ? `text(${J(m)}${opts({ audio, id })})` : J(m); }
+      case "IMAGE": return `img(${J(names.images.get(b.image_id))}, ${J(c.alt)}${opts({ caption: c.caption, audio, id })})`;
       case "BUTTON": return `btn(${J(c.label)}${opts(look(b))})`;
-      case "TEXT_INPUT": return `box(${J(c.label)}${opts({ id })})`;
+      case "TEXT_INPUT": return `box(${J(c.label)}${opts({ audio, id })})`;
       case "FLIP_CARD": {
         const f = c.front.kind === "IMAGE" ? { img: names.images.get(b.front_image_id), alt: c.front.alt } : { icon: c.front.icon };
         if (c.front.label) f.label = c.front.label;

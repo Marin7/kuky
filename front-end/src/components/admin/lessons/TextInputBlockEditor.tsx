@@ -7,6 +7,10 @@ import {
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import {
+  AudioAttachmentField,
+  type AttachedAudio,
+} from "./AudioAttachmentField";
 
 interface Props {
   initial: TextInputBlockContent;
@@ -17,7 +21,7 @@ interface Props {
   onDirtyChange: (dirty: boolean) => void;
 }
 
-/** Edits a text input block's optional label with a live preview. */
+/** Edits a text input block's optional label and audio clip. */
 export function TextInputBlockEditor({
   initial,
   saving,
@@ -28,8 +32,13 @@ export function TextInputBlockEditor({
 }: Props) {
   const { t } = useTranslation();
   const [label, setLabel] = useState(initial.label);
+  const [audio, setAudio] = useState<AttachedAudio>({
+    audioId: initial.audioId ?? null,
+    audioVersion: initial.audioVersion,
+  });
 
-  const dirty = label !== initial.label;
+  const dirty =
+    label !== initial.label || audio.audioId !== (initial.audioId ?? null);
 
   useEffect(() => {
     onDirtyChange(dirty);
@@ -57,9 +66,18 @@ export function TextInputBlockEditor({
         </p>
       </div>
 
+      <AudioAttachmentField
+        value={audio}
+        onChange={setAudio}
+        hint={t("lessonAudio.itemHint")}
+      />
+
       {error && <p className="text-sm text-destructive">{error}</p>}
       <div className="flex gap-2">
-        <Button disabled={saving} onClick={() => onSave({ label })}>
+        <Button
+          disabled={saving}
+          onClick={() => onSave({ label, audioId: audio.audioId })}
+        >
           {saving ? t("pageBlocks.saving") : t("pageBlocks.save")}
         </Button>
         <Button variant="outline" disabled={saving} onClick={onCancel}>

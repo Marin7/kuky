@@ -12,7 +12,7 @@ import { audioOf } from "@/lib/lessonAudio";
 
 /**
  * Audio of one lesson page (spec 081). A single, lazily created audio element plays every clip of the
- * page, so at most one clip is ever audible. Buttons `toggle` their clip (a second click while it plays
+ * page, so at most one clip is ever audible. Buttons and sound icons (spec 097) `toggle` their clip (a second click while it plays
  * stops it); flip cards `play` theirs from the start on every turn. Muting stops playback at once and
  * makes both no-ops. Nothing starts by itself: `play()` is only ever called from a click/key handler
  * (which also satisfies Safari/iOS's user-gesture rule). Mount it keyed by the shown page so every page,
@@ -167,7 +167,7 @@ export function usePageAudio(): PageAudioValue | null {
 }
 
 /**
- * The audio of one BUTTON or FLIP_CARD block. Without a provider, a block id or a clip in its content,
+ * The audio of one block. Without a provider, a block id or a clip in its content,
  * `hasAudio` is false and the actions do nothing.
  */
 export function useBlockAudio(

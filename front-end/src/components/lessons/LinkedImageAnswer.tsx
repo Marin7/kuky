@@ -6,6 +6,7 @@ import { cn } from "@/lib/utils";
 import { ActivityFeedback } from "./ActivityBlockView";
 import { useActivity } from "./ActivityContext";
 import { ImageBlockView } from "./ImageBlockView";
+import { ItemWithAudio } from "./ItemWithAudio";
 
 /**
  * An image linked as an answer of a choice activity (spec 088): clicking it — or Enter/Space when
@@ -13,7 +14,7 @@ import { ImageBlockView } from "./ImageBlockView";
  * zoom). The result shows as a green/red ring plus an icon, never colour alone. A `<figure>` may
  * not sit inside a `<button>`, so this is a `role="button"` wrapper; it carries the accessible name
  * (the alt text, or "Respuesta N" for a decorative picture) and the inner `<img>` goes silent.
- * Outside an ActivityProvider it is an ordinary image.
+ * Outside an ActivityProvider it is an ordinary image. Its clip, if any, plays from the icon beside it (spec 097).
  */
 export function LinkedImageAnswer({
   activityId,
@@ -32,7 +33,19 @@ export function LinkedImageAnswer({
 }) {
   const { t } = useTranslation();
   const activity = useActivity(activityId);
-  if (!activity) return <ImageBlockView content={content} />;
+  if (!activity) {
+    return (
+      <ItemWithAudio
+        blockId={blockId}
+        content={content}
+        name={content.alt}
+        layout="center"
+        className="my-4"
+      >
+        <ImageBlockView content={content} />
+      </ItemWithAudio>
+    );
+  }
 
   const status = activity.status;
   const state =
@@ -54,45 +67,52 @@ export function LinkedImageAnswer({
 
   return (
     <div className="my-4 text-center">
-      <div
-        role="button"
-        tabIndex={locked ? -1 : 0}
-        aria-label={content.alt || answerLabel}
-        aria-disabled={locked || undefined}
-        onClick={choose}
-        onKeyDown={onKeyDown}
-        className={cn(
-          "relative inline-block max-w-full rounded-lg p-1 align-top transition-shadow focus-visible:outline-none",
-          state === "correct"
-            ? "ring-4 ring-green-500 ring-offset-2"
-            : state === "wrong"
-              ? "ring-4 ring-red-500 ring-offset-2"
-              : locked
-                ? "opacity-60"
-                : "cursor-pointer ring-1 ring-border hover:ring-2 hover:ring-primary/60 focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2",
-        )}
+      <ItemWithAudio
+        blockId={blockId}
+        content={content}
+        name={content.alt || answerLabel}
+        layout="center"
       >
-        <ImageBlockView
-          content={content}
-          decorativeImg
-          fallbackLabel={answerLabel}
-          bare
-        />
-        {state && (
-          <span
-            className={cn(
-              "absolute right-2 top-2 flex h-7 w-7 items-center justify-center rounded-full text-white shadow",
-              state === "correct" ? "bg-green-600" : "bg-red-600",
-            )}
-          >
-            {state === "correct" ? (
-              <Check className="h-4 w-4" aria-hidden="true" />
-            ) : (
-              <X className="h-4 w-4" aria-hidden="true" />
-            )}
-          </span>
-        )}
-      </div>
+        <div
+          role="button"
+          tabIndex={locked ? -1 : 0}
+          aria-label={content.alt || answerLabel}
+          aria-disabled={locked || undefined}
+          onClick={choose}
+          onKeyDown={onKeyDown}
+          className={cn(
+            "relative inline-block max-w-full rounded-lg p-1 align-top transition-shadow focus-visible:outline-none",
+            state === "correct"
+              ? "ring-4 ring-green-500 ring-offset-2"
+              : state === "wrong"
+                ? "ring-4 ring-red-500 ring-offset-2"
+                : locked
+                  ? "opacity-60"
+                  : "cursor-pointer ring-1 ring-border hover:ring-2 hover:ring-primary/60 focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2",
+          )}
+        >
+          <ImageBlockView
+            content={content}
+            decorativeImg
+            fallbackLabel={answerLabel}
+            bare
+          />
+          {state && (
+            <span
+              className={cn(
+                "absolute right-2 top-2 flex h-7 w-7 items-center justify-center rounded-full text-white shadow",
+                state === "correct" ? "bg-green-600" : "bg-red-600",
+              )}
+            >
+              {state === "correct" ? (
+                <Check className="h-4 w-4" aria-hidden="true" />
+              ) : (
+                <X className="h-4 w-4" aria-hidden="true" />
+              )}
+            </span>
+          )}
+        </div>
+      </ItemWithAudio>
       {isAnchor && <ActivityFeedback activityId={activityId} />}
     </div>
   );

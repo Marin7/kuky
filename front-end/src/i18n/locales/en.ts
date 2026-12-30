@@ -1264,6 +1264,9 @@ export const enDict = {
     },
     audio: {
       hasAudio: ", with audio",
+      playItem: "Listen: {{item}}",
+      stopItem: "Stop: {{item}}",
+      item: "item",
       failed: "The audio could not be played",
       mute: "Mute audio",
       unmute: "Turn audio on",
@@ -1330,7 +1333,10 @@ export const enDict = {
     change: "Change",
     remove: "Remove",
     attachedName: "Attached clip",
-    buttonHint: "Plays when the button is clicked; a second click stops it.",
+    buttonHint:
+      "Plays when the button is clicked; a second click stops it. Inside an activity only its sound icon plays it.",
+    itemHint:
+      "A sound icon appears next to the element; clicking it plays the audio.",
     flipCardHint: "Plays every time the card is turned.",
   },
   lessonImages: {

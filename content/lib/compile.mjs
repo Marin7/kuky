@@ -107,14 +107,14 @@ export function compilePage(lessonId, page, library, { theory = false } = {}) {
       };
     } else if (!ACTIVITIES.has(s.type) && s.type !== "GROUP") err(`unknown block type ${s.type}`);
     if (s.audio) {
-      if (s.type !== "BUTTON" && s.type !== "FLIP_CARD") err(`${s.type} cannot have audio`);
+      if (!["BUTTON", "FLIP_CARD", "TEXT", "IMAGE", "TEXT_INPUT"].includes(s.type)) err(`${s.type} cannot have audio`);
       else b.audio = find("audio", s.audio);
     }
   }
 
   // 3. Activities: resolve links, then ask the app's own rules whether learners would see them.
   const usedBy = new Map();
-  const shown = out.map((b) => ({ id: b.id, type: b.type, content: b.type === "IMAGE" ? { ...b.content, imageId: b.image } : b.content, parent: b.parent }));
+  const shown = out.map((b) => ({ id: b.id, type: b.type, content: { ...b.content, ...(b.type === "IMAGE" && { imageId: b.image }), ...(b.audio && { audioId: b.audio }) }, parent: b.parent }));
   const tree = shown.filter((b) => !b.parent).map((b) => (b.type === "GROUP" ? { ...b, children: shown.filter((c) => c.parent === b.id) } : b));
   const ids = (...types) => new Set(out.filter((b) => types.includes(b.type)).map((b) => b.id));
   for (const a of out.filter((b) => ACTIVITIES.has(b.type))) {

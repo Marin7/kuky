@@ -4,9 +4,12 @@ import java.util.Optional;
 import java.util.Set;
 
 /**
- * Detects the real audio type from the file's leading bytes (spec 081). The client's file name and
+ * Detects the real audio type from the file's bytes (spec 081). The client's file name and
  * Content-Type are never trusted; anything that is not MP3, AAC (ADTS), M4A/MP4 audio, Ogg or WAV is
  * empty, so nothing else (HTML, SVG, images…) can ever be served from the audio URL.
+ *
+ * <p>Phone recorders often save an ordinary {@code .m4a} with a 3GP brand. Those count as M4A only when
+ * every track is AAC: 3GP also holds AMR speech and video, which browsers cannot play as audio.
  */
 public final class AudioTypeSniffer {
 
@@ -32,6 +35,9 @@ public final class AudioTypeSniffer {
         if (d.length >= 12 && ascii(d, 4, "ftyp") && MP4_BRANDS.contains(text(d, 8, 4))) {
             return Optional.of("audio/mp4");
         }
+        if (ascii(d, 4, "ftyp3gp") && hasOnlyAacTracks(d)) {
+            return Optional.of("audio/mp4");
+        }
         if (ascii(d, 0, "OggS")) {
             return Optional.of("audio/ogg");
         }
@@ -39,6 +45,20 @@ public final class AudioTypeSniffer {
             return Optional.of("audio/wav");
         }
         return Optional.empty();
+    }
+
+    /**
+     * Reads the format of each track's first sample entry: it follows the {@code stsd} box name, 4 bytes of
+     * version and flags, 4 of entry count and 4 of entry size. Recorders put these boxes at the end of the file.
+     */
+    private static boolean hasOnlyAacTracks(byte[] d) {
+        boolean found = false;
+        for (int i = 12; i + 20 <= d.length; i++) {
+            if (!ascii(d, i, "stsd")) continue;
+            if (!ascii(d, i + 16, "mp4a")) return false;
+            found = true;
+        }
+        return found;
     }
 
     private static boolean ascii(byte[] d, int off, String s) {

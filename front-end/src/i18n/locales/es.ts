@@ -1610,6 +1610,9 @@ export const esDict = {
     },
     audio: {
       hasAudio: ", con audio",
+      playItem: "Escuchar: {{item}}",
+      stopItem: "Detener: {{item}}",
+      item: "elemento",
       failed: "No se pudo reproducir el audio",
       mute: "Silenciar audio",
       unmute: "Activar audio",
@@ -1676,7 +1679,10 @@ export const esDict = {
     change: "Cambiar",
     remove: "Quitar",
     attachedName: "Audio asociado",
-    buttonHint: "Suena al pulsar el botón; un segundo clic lo detiene.",
+    buttonHint:
+      "Suena al pulsar el botón; un segundo clic lo detiene. Dentro de una actividad solo suena al pulsar su icono de sonido.",
+    itemHint:
+      "Aparece un icono de sonido junto al elemento; al pulsarlo se oye el audio.",
     flipCardHint: "Suena cada vez que se gira la tarjeta.",
   },
   lessonImages: {

@@ -2,6 +2,7 @@ import { useDraggable } from "@dnd-kit/core";
 import type { ButtonBlockContent } from "@/lib/pageBlocks";
 import { cn } from "@/lib/utils";
 import { ButtonBlockView } from "./ButtonBlockView";
+import { ItemWithAudio } from "./ItemWithAudio";
 import { itemDragId, useLinkedItem } from "./LinkedDragDropContext";
 
 /**
@@ -9,7 +10,8 @@ import { itemDragId, useLinkedItem } from "./LinkedDragDropContext";
  * target (mouse or touch), or click it to select it and then activate a target. It stays where the
  * teacher put it and looks dimmed while it sits in a target. Rendered only inside a
  * LinkedDragDropProvider (the public page). Pill-shaped and without the usual button margins, so a
- * row of items sits close to its group frame.
+ * row of items sits close to its group frame. Its clip, if any, plays only from the icon beside it, which is
+ * outside the draggable node (spec 097).
  */
 export function LinkedItemButton({
   activityId,
@@ -31,25 +33,31 @@ export function LinkedItemButton({
   // overlay takes its size and position, so the dragged copy stays exactly under the pointer.
   return (
     <div className="flex justify-center">
-      <div
-        ref={setNodeRef}
-        {...listeners}
-        className={cn(
-          "inline-flex max-w-full touch-none",
-          item?.placed && "opacity-50",
-          isDragging && "opacity-30",
-        )}
+      <ItemWithAudio
+        blockId={blockId}
+        content={content}
+        name={content.label}
+        layout="center"
       >
-        <ButtonBlockView
-          blockId={blockId}
-          content={content}
-          disabled={locked}
-          pressed={item?.selected ?? false}
-          onClick={item?.toggle}
-          bare
-          pill
-        />
-      </div>
+        <div
+          ref={setNodeRef}
+          {...listeners}
+          className={cn(
+            "inline-flex max-w-full touch-none",
+            item?.placed && "opacity-50",
+            isDragging && "opacity-30",
+          )}
+        >
+          <ButtonBlockView
+            content={content}
+            disabled={locked}
+            pressed={item?.selected ?? false}
+            onClick={item?.toggle}
+            bare
+            pill
+          />
+        </div>
+      </ItemWithAudio>
     </div>
   );
 }

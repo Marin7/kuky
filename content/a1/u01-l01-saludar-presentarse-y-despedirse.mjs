@@ -1,5 +1,5 @@
 // A1 · Unidad 1 (Somos familia) · Lección 1: Saludar, presentarse y despedirse — Saludos y despedidas según el momento del día.
-import { img, btn, box, group, card, raw, question, blanks, drag, match, sort, classify } from "../lib/blocks.mjs";
+import { img, btn, box, group, card, raw, question, drag, match, sort, classify } from "../lib/blocks.mjs";
 
 export default {
   lesson: "fd2feadf-da6f-42de-9cbb-c4ac3b760429",
@@ -15,7 +15,7 @@ export default {
       ],
       rows: [
         [
-          group([[img("paula", "Paula, la profesora, sonríe")], [raw({"type":"doc","content":[{"type":"paragraph","content":[{"text":"¡Hola!","type":"text","marks":[{"type":"bold"}]},{"text":" ","type":"text"}]},{"type":"paragraph","content":[{"text":"Me llamo","type":"text","marks":[{"type":"bold"}]},{"text":" Paula. ","type":"text"}]},{"type":"paragraph","content":[{"text":"Soy","type":"text","marks":[{"type":"bold"}]},{"text":" de Rumania. ","type":"text"}]},{"type":"paragraph","content":[{"text":"Tengo","type":"text","marks":[{"type":"bold"}]},{"text":" 31 años. ","type":"text"}]},{"type":"paragraph","content":[{"text":"Trabajo","type":"text","marks":[{"type":"bold"}]},{"text":" como profesora de español.","type":"text"}]},{"type":"paragraph","content":[{"text":"¡Encantada!","type":"text","marks":[{"type":"bold"}]}]}]})]]),
+          group([[img("paula", "Paula, la profesora, sonríe")], [raw({"type":"doc","content":[{"type":"paragraph","content":[{"text":"¡Hola!","type":"text","marks":[{"type":"bold"}]},{"text":" ","type":"text"}]},{"type":"paragraph","content":[{"text":"Me llamo","type":"text","marks":[{"type":"bold"}]},{"text":" Paula. ","type":"text"}]},{"type":"paragraph","content":[{"text":"Soy","type":"text","marks":[{"type":"bold"}]},{"text":" de Rumania. ","type":"text"}]},{"type":"paragraph","content":[{"text":"Tengo","type":"text","marks":[{"type":"bold"}]},{"text":" 31 años. ","type":"text"}]},{"type":"paragraph","content":[{"text":"Trabajo","type":"text","marks":[{"type":"bold"}]},{"text":" como profesora de español.","type":"text"}]},{"type":"paragraph","content":[{"text":"¡Encantada!","type":"text","marks":[{"type":"bold"}]}]}]}, { audio: "Presentación Paula" })]]),
           group([[img("martin", "Martin, un chico con barba que sonríe")], [raw({"type":"doc","content":[{"type":"paragraph","content":[{"text":"¡Hola!","type":"text","marks":[{"type":"bold"}]},{"text":" ","type":"text"}]},{"type":"paragraph","content":[{"text":"Me llamo","type":"text","marks":[{"type":"bold"}]},{"text":" Martin.","type":"text"}]},{"type":"paragraph","content":[{"text":"Soy","type":"text","marks":[{"type":"bold"}]},{"text":" de Rumania.","type":"text"}]},{"type":"paragraph","content":[{"text":"Tengo","type":"text","marks":[{"type":"bold"}]},{"text":" 32 años.","type":"text"}]},{"type":"paragraph","content":[{"text":"Trabajo","type":"text","marks":[{"type":"bold"}]},{"text":" como informático.","type":"text"}]},{"type":"paragraph","content":[{"text":"¡Encantado!","type":"text","marks":[{"type":"bold"}]}]}]})]]),
           group([[img("chica", "Chica, una gata gris con ojos verdes")], [raw({"type":"doc","content":[{"type":"paragraph","content":[{"text":"¡Hola!","type":"text","marks":[{"type":"bold"}]},{"text":" ","type":"text"}]},{"type":"paragraph","content":[{"text":"Me llamo","type":"text","marks":[{"type":"bold"}]},{"text":" Chica.","type":"text"}]},{"type":"paragraph","content":[{"text":"Soy","type":"text","marks":[{"type":"bold"}]},{"text":" una gata de 6 años.","type":"text"}]},{"type":"paragraph","content":[{"text":"¡Encantada!","type":"text","marks":[{"type":"bold"}]}]}]})]]),
         ],
@@ -35,14 +35,14 @@ export default {
       ],
       rows: [
         [
-          card({"img":"saludo-hola","alt":"Paula saluda con la mano y dice «¡Hola!»; Martin también saluda"}, "Para saludar a cualquier hora del día. Es el saludo más común.", { size: "LARGE" }),
-          card({"img":"saludo-dias","alt":"Paula y Martin en la cocina con una taza de café; por la ventana sale el sol"}, "Por la mañana, hasta la hora de comer (más o menos las 14:00).", { color: "amber", size: "LARGE" }),
-          card({"img":"saludo-tardes","alt":"Paula, la profesora, saluda a sus alumnos en clase y dice «¡Buenas tardes!»; por la ventana, el sol de la tarde"}, "Por la tarde, después de comer y hasta las 20:00 o 21:00.", { color: "red", size: "LARGE" }),
+          card({"img":"saludo-hola","alt":"Paula saluda con la mano y dice «¡Hola!»; Martin también saluda"}, "Para saludar a cualquier hora del día. Es el saludo más común.", { size: "LARGE", audio: "Hola" }),
+          card({"img":"saludo-dias","alt":"Paula y Martin en la cocina con una taza de café; por la ventana sale el sol"}, "Por la mañana, hasta la hora de comer (más o menos las 14:00).", { color: "amber", size: "LARGE", audio: "Buenos dias" }),
+          card({"img":"saludo-tardes","alt":"Paula, la profesora, saluda a sus alumnos en clase y dice «¡Buenas tardes!»; por la ventana, el sol de la tarde"}, "Por la tarde, después de comer y hasta las 20:00 o 21:00.", { color: "red", size: "LARGE", audio: "Buenas tardes" }),
         ],
         [
-          card({"img":"saludo-noches","alt":"Paula y Martin duermen en la cama; Chica, la gata, dice «¡Buenas noches!»"}, "Por la noche: para saludar y también para despedirse antes de dormir.", { color: "slate", size: "LARGE" }),
-          card({"img":"saludo-luego","alt":"Paula sale por la puerta y dice «¡Hasta luego!» a Chica, la gata; en la pared, un reloj"}, "Para despedirse cuando vas a ver a la persona más tarde. ¡Se usa muchísimo!", { color: "green", size: "LARGE" }),
-          card({"img":"saludo-adios","alt":"Paula y Martin se despiden con la mano y dicen «¡Adiós!»; al lado, una maleta y en el cielo, un avión"}, "Para despedirse, a cualquier hora del día.", { color: "blue", size: "LARGE" }),
+          card({"img":"saludo-noches","alt":"Paula y Martin duermen en la cama; Chica, la gata, dice «¡Buenas noches!»"}, "Por la noche: para saludar y también para despedirse antes de dormir.", { color: "slate", size: "LARGE", audio: "Buenas noches" }),
+          card({"img":"saludo-luego","alt":"Paula sale por la puerta y dice «¡Hasta luego!» a Chica, la gata; en la pared, un reloj"}, "Para despedirse cuando vas a ver a la persona más tarde. ¡Se usa muchísimo!", { color: "green", size: "LARGE", audio: "Hasta luego" }),
+          card({"img":"saludo-adios","alt":"Paula y Martin se despiden con la mano y dicen «¡Adiós!»; al lado, una maleta y en el cielo, un avión"}, "Para despedirse, a cualquier hora del día.", { color: "blue", size: "LARGE", audio: "Adios" }),
         ],
       ],
     },
@@ -57,13 +57,13 @@ export default {
           group([[img("noche-q", "Paula y Martin duermen; Chica, la gata, habla; por la ventana, la luna")], [box("", { id: "b1" })]]),
         ],
         [
+          group([]),
           group([[img("hasta-luego-q", "Paula sale por la puerta y se despide de Chica; en la pared, un reloj")], [box("", { id: "b6" })]]),
           group([[img("adios-q", "Paula y Martin se despiden con la mano; al lado, una maleta y un avión")], [box("", { id: "b3" })]]),
           group([]),
-          group([]),
         ],
         [
-          group([[btn("Buenas noches"), btn("¡Hola!"), btn("¡Adiós!"), btn("Buenos días")], [btn("¡Hasta luego!"), btn("Buenas tardes")]]),
+          group([[btn("Buenas noches", { audio: "Buenas noches" }), btn("¡Hola!", { audio: "Hola" }), btn("¡Adiós!", { audio: "Adios" }), btn("Buenos días", { audio: "Buenos dias" })], [btn("¡Hasta luego!", { audio: "Hasta luego" }), btn("Buenas tardes", { audio: "Buenas tardes" })]]),
         ],
         [
           drag({ items: ["¡Hola!", "Buenos días", "Buenas tardes", "Buenas noches", "¡Hasta luego!", "¡Adiós!"], targets: [["b5", "¡Hola!"], ["b2", "Buenos días"], ["b4", "Buenas tardes"], ["b1", "Buenas noches"], ["b6", "¡Hasta luego!"], ["b3", "¡Adiós!"]], explanation: "¡Muy bien! Ya sabes saludar y despedirte en español." }),
@@ -81,9 +81,9 @@ export default {
           question({ answers: ["b4", "b5", "b6"], correct: "b6", explanation: "Por la noche, y antes de dormir, decimos «Buenas noches»." }),
         ],
         [
-          group([[img("reloj-9", "Son las 9:00. Paula y Martin toman café en la cocina; por la ventana sale el sol")], [btn("Buenos días", { color: "blue", id: "b7" })], [btn("Buenas tardes", { color: "blue", id: "b8" })], [btn("Buenas noches", { color: "blue", id: "b9" })]]),
-          group([[img("reloj-17", "Son las 17:00. Paula saluda a sus alumnos en clase")], [btn("Buenos días", { color: "blue", id: "b1" })], [btn("Buenas tardes", { color: "blue", id: "b2" })], [btn("Buenas noches", { color: "blue", id: "b3" })]]),
-          group([[img("reloj-22", "Son las 22:00. Paula y Martin duermen; Chica, la gata, habla")], [btn("Buenos días", { color: "blue", id: "b4" })], [btn("Buenas tardes", { color: "blue", id: "b5" })], [btn("Buenas noches", { color: "blue", id: "b6" })]]),
+          group([[img("reloj-9", "Son las 9:00. Paula y Martin toman café en la cocina; por la ventana sale el sol")], [btn("Buenos días", { color: "blue", id: "b7", audio: "Buenos dias" })], [btn("Buenas tardes", { color: "blue", id: "b8", audio: "Buenas tardes" })], [btn("Buenas noches", { color: "blue", id: "b9", audio: "Buenas noches" })]]),
+          group([[img("reloj-17", "Son las 17:00. Paula saluda a sus alumnos en clase")], [btn("Buenos días", { color: "blue", id: "b1", audio: "Buenos dias" })], [btn("Buenas tardes", { color: "blue", id: "b2", audio: "Buenas tardes" })], [btn("Buenas noches", { color: "blue", id: "b3", audio: "Buenas noches" })]]),
+          group([[img("reloj-22", "Son las 22:00. Paula y Martin duermen; Chica, la gata, habla")], [btn("Buenos días", { color: "blue", id: "b4", audio: "Buenos dias" })], [btn("Buenas tardes", { color: "blue", id: "b5", audio: "Buenas tardes" })], [btn("Buenas noches", { color: "blue", id: "b6", audio: "Buenas noches" })]]),
         ],
       ],
     },
@@ -97,8 +97,8 @@ export default {
           question({ prompt: "Paula y Martin se van de viaje un mes. ¿Qué dicen?", answers: ["b1", "b2"], correct: "b2", explanation: "No van a ver a sus amigos en mucho tiempo, así que dicen «¡Adiós!»." }),
         ],
         [
-          group([[img("hasta-luego-q", "Paula sale por la puerta y se despide de Chica; en la pared, un reloj")], [btn("¡Hasta luego!", { color: "green", id: "b3" }), btn("¡Adiós!", { color: "amber", id: "b4" })]]),
-          group([[img("adios-q", "Paula y Martin se despiden con la mano; al lado, una maleta y un avión")], [btn("¡Hasta luego!", { color: "green", id: "b1" }), btn("¡Adiós!", { color: "amber", id: "b2" })]]),
+          group([[img("hasta-luego-q", "Paula sale por la puerta y se despide de Chica; en la pared, un reloj")], [btn("¡Hasta luego!", { color: "green", id: "b3", audio: "Hasta luego" }), btn("¡Adiós!", { color: "amber", id: "b4", audio: "Adios" })]]),
+          group([[img("adios-q", "Paula y Martin se despiden con la mano; al lado, una maleta y un avión")], [btn("¡Hasta luego!", { color: "green", id: "b1", audio: "Hasta luego" }), btn("¡Adiós!", { color: "amber", id: "b2", audio: "Adios" })]]),
         ],
       ],
     },
@@ -114,9 +114,9 @@ export default {
           img("pregunta-dedicas", "Paula, la profesora, delante de una pizarra"),
         ],
         [
+          group([]),
           img("pregunta-llamas", "Paula saluda; al lado, una etiqueta que dice «Hola, me llamo Paula»"),
           img("pregunta-quetal", "Paula dice «¡Bien, gracias!» y una cara contenta"),
-          group([]),
           group([]),
         ],
         [btn("¿Dónde vives?"), btn("¿Cómo te llamas?"), btn("¿Cuántos años tienes?")],
@@ -144,30 +144,9 @@ export default {
       ],
     },
     {
-      id: "736877fd-7056-4434-8d1c-eccc01767500",
-      title: "Mira y responde",
-      description: "Paula responde a tus preguntas. Escribe la palabra que falta.",
-      rows: [
-        [
-          group([[img("pregunta-anos", "Una tarta de cumpleaños con las velas 3 y 1")], [box("Tengo ___ años.")]]),
-          group([[img("pregunta-dondeeres", "Un globo terráqueo con una marca roja sobre Europa y un pasaporte")], [box("Soy de ___.")]]),
-          group([[img("pregunta-vives", "Una calle de Bucarest con una marca roja de mapa sobre una casa")], [box("Vivo en ___.")]]),
-        ],
-        [
-          group([[img("pregunta-dedicas", "Paula, la profesora, delante de una pizarra")], [box("Soy ___.")]]),
-          group([[img("pregunta-llamas", "Paula saluda; al lado, una etiqueta con su nombre")], [box("Me llamo ___.")]]),
-          group([]),
-        ],
-        [
-          blanks({ blanks: [["Tengo ___ años.", "31", "treinta y uno"], ["Soy de ___.", "Rumania", "Rumanía"], ["Vivo en ___.", "Bucarest"], ["Soy ___.", "profesora", "profesora de español"], ["Me llamo ___.", "Paula"]], explanation: "¡Muy bien! Paula tiene 31 años, es de Rumania, vive en Bucarest y es profesora." }),
-        ],
-      ],
-    },
-    {
       id: "a87ca5f9-365a-4216-8030-1c39ceadede3",
       title: "Encuentra la pregunta",
       description: "Arrastra a cada respuesta de Paula su pregunta. ¡Cuidado: sobran preguntas!",
-      slide: true,
       rows: [
         [
           group([[btn("¿Dónde vives?"), btn("¿Cómo te llamas?"), btn("¿Qué tal?"), btn("¿Cómo estás?")], [btn("¿A qué te dedicas?"), btn("¿De dónde eres?"), btn("¿Cuántos años tienes?")]]),
@@ -195,9 +174,9 @@ export default {
           sort({ prompt: "Ordena los saludos según la hora del día: de la mañana a la noche.", items: ["Buenos días", "Buenas tardes", "Buenas noches"], explanation: "Buenos días por la mañana, buenas tardes después de comer y buenas noches por la noche." }),
         ],
         [
-          btn("Buenos días", { color: "amber" }),
-          btn("Buenas tardes", { color: "red" }),
-          btn("Buenas noches", { color: "slate" }),
+          btn("Buenos días", { color: "amber", audio: "Buenos dias" }),
+          btn("Buenas tardes", { color: "red", audio: "Buenas tardes" }),
+          btn("Buenas noches", { color: "slate", audio: "Buenas noches" }),
         ],
       ],
     },
@@ -208,19 +187,19 @@ export default {
       rows: [
         [group([["### Saludos"]], { id: "g1" }), group([["### Despedidas"]], { id: "g2" })],
         [
-          btn("Hola", { color: "blue" }),
-          btn("Adiós", { color: "blue" }),
-          btn("Buenos días", { color: "blue" }),
-          btn("Hasta luego", { color: "blue" }),
+          btn("Hola", { color: "blue", audio: "Hola" }),
+          btn("Adiós", { color: "blue", audio: "Adios" }),
+          btn("Buenos días", { color: "blue", audio: "Buenos dias" }),
+          btn("Hasta luego", { color: "blue", audio: "Hasta luego" }),
         ],
         [
-          btn("Buenas tardes", { color: "blue" }),
+          btn("Buenas tardes", { color: "blue", audio: "Buenas tardes" }),
           btn("Hasta mañana", { color: "blue" }),
           btn("¿Qué tal?", { color: "blue" }),
           btn("Chao", { color: "blue" }),
         ],
         [
-          classify({ prompt: "¿Es un saludo o una despedida? Arrastra cada expresión a su grupo.", categories: [["g1", "Hola", "Buenos días", "Buenas tardes", "¿Qué tal?"], ["g2", "Adiós", "Hasta luego", "Hasta mañana", "Chao"]], explanation: "Con hola, buenos días, buenas tardes y ¿qué tal? saludamos; con adiós, hasta luego, hasta mañana y chao nos despedimos." }),
+          classify({ categories: [["g1", "Hola", "Buenos días", "Buenas tardes", "¿Qué tal?"], ["g2", "Adiós", "Hasta luego", "Hasta mañana", "Chao"]] }),
         ],
       ],
     },

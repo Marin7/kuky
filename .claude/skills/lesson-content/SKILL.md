@@ -52,11 +52,14 @@ Text: one paragraph per line; `## `, `### `, `- `, `1. `, `**bold**`, `*italic*`
 
 | Block | Notes |
 |---|---|
-| `img(name, alt, {caption})` | alt in Spanish, ≤ 200 |
+| `img(name, alt, {caption, audio, id})` | alt in Spanish, ≤ 200 |
 | `btn(label, {color, size, audio, id})` | label ≤ 40; colors primary blue green amber red slate; size SMALL MEDIUM LARGE |
-| `box(label, {id})` | text box; label ≤ 100 |
+| `box(label, {audio, id})` | text box; label ≤ 100 |
+| `text("markup", {audio, id})` | a text that needs a clip or an id; otherwise a plain string |
 | `group([[…row], […row]], {id})` | framed; ≤ 10 blocks, no groups or activities inside |
 | `card({icon \| img, alt, label}, "back text" \| {img, alt}, {color, size, audio})` | flip card; back ≤ 120, label ≤ 60; icons info lightbulb question book star eye message search sparkles puzzle |
+
+`audio` is the name of a clip in the audio library. Texts, pictures, boxes and the buttons of an activity then show a sound icon that only plays the clip; other buttons play it when clicked, cards when turned.
 
 Activities go in their own row and **link blocks placed elsewhere on the page**, by button label, box label, picture name, or an explicit `id` when that is not unique (empty boxes always need one). A block belongs to one activity. All accept `prompt` and `explanation` (≤ 300).
 

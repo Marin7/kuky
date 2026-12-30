@@ -43,6 +43,32 @@ class AudioTypeSnifferTest {
         }
     }
 
+    /** A 3GP file whose tracks have these sample formats, described after the sound data as phones do. */
+    private static byte[] threeGp(String brand, String... formats) {
+        StringBuilder s = new StringBuilder("\0\0\0\u0018ftyp" + brand + "\0\0\0\0isom3gp4\0\0\0\u0010mdat12345678");
+        for (String format : formats) {
+            s.append("\0\0\0 stsd\0\0\0\0\0\0\0\u0001\0\0\0\u0010").append(format).append("\0\0\0\0");
+        }
+        return ascii(s.toString());
+    }
+
+    @Test
+    void detectsPhoneRecordingsWithAacInA3gpFile() {
+        for (String brand : new String[]{"3gp4", "3gp5", "3gp6"}) {
+            assertEquals(Optional.of("audio/mp4"), detect(threeGp(brand, "mp4a")), brand);
+        }
+    }
+
+    @Test
+    void rejects3gpFilesThatAreNotOnlyAac() {
+        assertTrue(detect(threeGp("3gp4", "samr")).isEmpty(), "AMR speech");
+        assertTrue(detect(threeGp("3gp4", "avc1", "mp4a")).isEmpty(), "video with sound");
+        assertTrue(detect(threeGp("3gp4", "mp4a", "avc1")).isEmpty(), "sound with video");
+        assertTrue(detect(threeGp("3gp4")).isEmpty(), "no track");
+        assertTrue(detect(ascii("\0\0\0 ftyp3gp4mp4a")).isEmpty(), "format name outside a track");
+        assertTrue(detect(ascii("\0\0\0 ftyp3gp4\0\0\0\0stsd\0\0")).isEmpty(), "cut short");
+    }
+
     @Test
     void detectsOggAndWav() {
         assertEquals(Optional.of("audio/ogg"), detect(ascii("OggS\0\u0002\0\0")));

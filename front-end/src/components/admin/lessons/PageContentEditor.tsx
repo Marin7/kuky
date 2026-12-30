@@ -109,6 +109,7 @@ import {
   type AdminActivityBlock,
   type ActivityContent,
   type AdminButtonBlock,
+  type BlockAudioRef,
   type TextInputBlockContent,
   type AdminGroupBlock,
   type AdminLeafBlock,
@@ -447,7 +448,7 @@ export function PageContentEditor({
     stopEditing();
   };
 
-  const save = async (doc: RichTextDoc) => {
+  const save = async (doc: RichTextDoc & BlockAudioRef) => {
     if (!editing) return;
     setSaving(true);
     setSaveError(null);
@@ -749,7 +750,7 @@ export function PageContentEditor({
   };
 
   const saveImage = async (
-    value: { alt: string; caption: string },
+    value: { alt: string; caption: string } & BlockAudioRef,
     imageId?: string,
   ) => {
     if (!editing || editing === NEW) return;

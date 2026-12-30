@@ -92,5 +92,5 @@ Detailed design notes live in `.claude/rules/*.md`. Each loads by itself when yo
 <!-- SPECKIT START -->
 For additional context about technologies to be used, project structure,
 shell commands, and other important information, read the current plan at
-`specs/096-guest-browser-progress/plan.md`
+`specs/097-activity-item-audio/plan.md`
 <!-- SPECKIT END -->

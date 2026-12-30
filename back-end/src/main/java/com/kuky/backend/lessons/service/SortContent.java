@@ -147,15 +147,18 @@ public final class SortContent {
 
     /**
      * What a learner sees in an item: {@code BUTTON:label}, {@code TEXT:plain text} (formatting ignored) or
-     * {@code IMAGE:imageId|alt}. Two items with the same key are interchangeable.
+     * {@code IMAGE:imageId|alt}, plus its audio clip when it has one (spec 097). Two items with the same key are
+     * interchangeable.
      */
     public static String itemKey(PageBlock b) {
-        return switch (b.type()) {
+        String key = switch (b.type()) {
             case "BUTTON" -> "BUTTON:" + b.content().path("label").asText("");
             case "TEXT" -> "TEXT:" + RichTextDocument.plainText(b.content());
             case "IMAGE" -> "IMAGE:" + b.imageId() + "|" + b.content().path("alt").asText("");
             default -> b.type() + ":" + b.id();
         };
+        // Spec 097: items that look the same but sound different are different items.
+        return b.audioId() == null ? key : key + "|audio:" + b.audioId();
     }
 
     /** Playable: at least {@link #MIN_ITEMS} existing items, and not all of them interchangeable. */

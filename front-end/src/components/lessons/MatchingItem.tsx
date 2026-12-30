@@ -1,8 +1,9 @@
-import type { KeyboardEvent } from "react";
+import type { KeyboardEvent, ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { Check, X } from "lucide-react";
 import {
   richTextPlain,
+  type BlockAudioRef,
   type ButtonBlockContent,
   type ImageBlockContent,
   type RichTextDoc,
@@ -10,6 +11,7 @@ import {
 import { cn } from "@/lib/utils";
 import { ButtonBlockView } from "./ButtonBlockView";
 import { ImageBlockView } from "./ImageBlockView";
+import { ItemWithAudio } from "./ItemWithAudio";
 import { RichTextDocument } from "./RichTextDocument";
 import { useMatchingItem, type MatchingSide } from "./MatchingContext";
 
@@ -41,7 +43,7 @@ const PAIR_RING = [
 
 export type MatchingItemBlock =
   | { type: "BUTTON"; content: ButtonBlockContent }
-  | { type: "TEXT"; content: RichTextDoc }
+  | { type: "TEXT"; content: RichTextDoc & BlockAudioRef }
   | { type: "IMAGE"; content: ImageBlockContent };
 
 /**
@@ -107,8 +109,20 @@ export function MatchingItem({
       </span>
     ) : null;
 
+  // The icon sits outside the item's frame: hearing an item never selects it (spec 097).
+  const withIcon = (item: ReactNode) => (
+    <ItemWithAudio
+      blockId={blockId}
+      content={block.content}
+      name={plain}
+      layout={block.type === "TEXT" ? "fill" : "center"}
+    >
+      {item}
+    </ItemWithAudio>
+  );
+
   if (block.type === "BUTTON") {
-    return (
+    return withIcon(
       <div className={frame}>
         {badge}
         <div
@@ -116,7 +130,6 @@ export function MatchingItem({
         >
           <ButtonBlockView
             bare
-            blockId={blockId}
             content={block.content}
             pressed={item.selected}
             disabled={item.locked}
@@ -132,7 +145,7 @@ export function MatchingItem({
           />
         </div>
         <span className="sr-only">{name}</span>
-      </div>
+      </div>,
     );
   }
 
@@ -144,7 +157,7 @@ export function MatchingItem({
       item.clear();
     }
   };
-  return (
+  return withIcon(
     <div
       role="button"
       tabIndex={item.locked ? -1 : 0}
@@ -173,6 +186,6 @@ export function MatchingItem({
           <ImageBlockView content={block.content} />
         )}
       </div>
-    </div>
+    </div>,
   );
 }

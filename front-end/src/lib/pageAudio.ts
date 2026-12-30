@@ -3,12 +3,20 @@
 import type { PageBlock } from "@/lib/pageBlocks";
 
 function blockHasAudio(block: PageBlock): boolean {
-  if (block.type !== "BUTTON" && block.type !== "FLIP_CARD") return false;
+  if (
+    block.type !== "BUTTON" &&
+    block.type !== "FLIP_CARD" &&
+    block.type !== "TEXT" &&
+    block.type !== "IMAGE" &&
+    block.type !== "TEXT_INPUT"
+  ) {
+    return false;
+  }
   const id = block.content.audioId;
   return typeof id === "string" && id !== "";
 }
 
-/** True when a top-level block, or a child of a group, is a button or flip card with a clip. */
+/** True when a top-level block, or a child of a group, has a clip. */
 export function pageHasAudio(blocks: readonly PageBlock[]): boolean {
   return blocks.some(
     (block) =>

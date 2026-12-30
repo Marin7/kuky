@@ -80,7 +80,7 @@ Use the name in `img("name", "alt")`. Written by `node content/lesson.mjs tracke
 - `chica-jardin` — Chica, la gata. Un árbol y flores
 - `chica-salon` — Chica, un sofá, una televisión y una lámpara
 - `chica-terraza` — Chica, la gata. Una mesa y una silla al sol, con vistas a la ciudad
-- `chica` — Una gata gris con ojos verdes
+- `chica` — Chica, una gata gris con ojos verdes
 - `cinta-maletas` — Seis maletas de colores en el aeropuerto, con los números del 1 al 6
 - `ciudad-barcelona` — Una iglesia muy alta con cinco torres
 - `ciudad-bilbao` — Un museo de metal al lado del agua
@@ -447,7 +447,7 @@ Use the name in `img("name", "alt")`. Written by `node content/lesson.mjs tracke
 - `marca-mapa` — Mapa de España con A Coruña, Madrid, Barcelona, Valencia y Mallorca
 - `marca-supermercado` — Fruta, leche, pan y un carrito
 - `marca-tienda` — Una tienda con un abrigo y un vestido
-- `martin` — Martin sonríe
+- `martin` — Martin, un chico con barba que sonríe
 - `mes-abril` — Un calendario con el número 4 y lluvia y un paraguas
 - `mes-agosto` — Un calendario con el número 8 y un helado
 - `mes-diciembre` — Un calendario con el número 12 y un árbol de Navidad
@@ -509,7 +509,7 @@ Use the name in `img("name", "alt")`. Written by `node content/lesson.mjs tracke
 - `muertos-pan` — Comida redonda con azúcar
 - `muertos-papel` — Adornos de colores con caras
 - `muertos-vela` — Una cosa blanca con fuego
-- `noche-q` — Paula y Martin duermen; por la ventana, la luna
+- `noche-q` — Paula y Martin duermen; Chica, la gata, habla; por la ventana, la luna
 - `e7b6d1c1-55c8-4fcc-8a81-67a74b32f76e` (noche.png) [unused]
 - `5addac93-c069-4985-bbc1-74eb13f90497` (noche.png) [unused]
 - `noreflexivo-lavar-coche` — Martin con un coche rojo, agua y jabón
@@ -592,7 +592,7 @@ Use the name in `img("name", "alt")`. Written by `node content/lesson.mjs tracke
 - `opinion-no-acuerdo` — Paula: «Es bonito». Martin: «No estoy de acuerdo»
 - `opinion-parece` — Martin dice: «Me parece que…»
 - `panel-trenes` — Panel de trenes: Madrid 9:15, Sevilla 13:00, Valencia 17:30, Bilbao 20:45
-- `paula` — Paula sonríe
+- `paula` — Paula, la profesora, sonríe
 - `perfecto-comido` — Martin, muy contento; no hay paella en el plato
 - `perfecto-dicho` — Martin a Chica: «¡Hola, Chica!»
 - `perfecto-hoy` — Paula: «¿Qué has hecho hoy?». Martin: «He visitado el museo»

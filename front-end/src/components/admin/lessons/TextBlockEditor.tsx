@@ -17,10 +17,15 @@ import {
   hasVisibleText,
   isSafeHref,
   visibleLength,
+  type BlockAudioRef,
   type RichTextDoc,
 } from "@/lib/pageBlocks";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import {
+  AudioAttachmentField,
+  type AttachedAudio,
+} from "./AudioAttachmentField";
 
 const EMPTY_DOC: RichTextDoc = {
   type: "doc",
@@ -29,12 +34,12 @@ const EMPTY_DOC: RichTextDoc = {
 
 interface Props {
   /** The block's saved document, or null for a new block. */
-  initial: RichTextDoc | null;
+  initial: (RichTextDoc & BlockAudioRef) | null;
   saving: boolean;
   error: string | null;
-  onSave: (doc: RichTextDoc) => void;
+  onSave: (doc: RichTextDoc & BlockAudioRef) => void;
   onCancel: () => void;
-  /** Reports whether the text differs from what was loaded (unsaved changes). */
+  /** Reports whether the text or its clip differs from what was loaded (unsaved changes). */
   onDirtyChange: (dirty: boolean) => void;
 }
 
@@ -53,6 +58,12 @@ export function TextBlockEditor({
   const [linkOpen, setLinkOpen] = useState(false);
   const [linkUrl, setLinkUrl] = useState("");
   const [linkError, setLinkError] = useState(false);
+  const [textDirty, setTextDirty] = useState(false);
+  // The clip lives beside the document, never in it: TipTap only gets the text.
+  const [audio, setAudio] = useState<AttachedAudio>({
+    audioId: initial?.audioId ?? null,
+    audioVersion: initial?.audioVersion,
+  });
 
   const editor = useEditor({
     // The app is server-rendered; the editor only exists on the client.
@@ -70,7 +81,9 @@ export function TextBlockEditor({
         link: { openOnClick: false, autolink: false, defaultProtocol: "https" },
       }),
     ],
-    content: initial ?? EMPTY_DOC,
+    content: initial
+      ? { type: initial.type, content: initial.content }
+      : EMPTY_DOC,
     editorProps: {
       attributes: {
         class:
@@ -86,7 +99,7 @@ export function TextBlockEditor({
     },
     onUpdate: ({ editor: e }) => {
       const json = e.getJSON();
-      onDirtyChange(JSON.stringify(json) !== baseline.current);
+      setTextDirty(JSON.stringify(json) !== baseline.current);
       sync(json as RichTextDoc);
     },
   });
@@ -96,6 +109,10 @@ export function TextBlockEditor({
     setBlank(!hasVisibleText(doc));
   }
 
+  const dirty = textDirty || audio.audioId !== (initial?.audioId ?? null);
+  useEffect(() => {
+    onDirtyChange(dirty);
+  }, [dirty, onDirtyChange]);
   // Leaving edit mode (save, cancel, navigation) clears the unsaved flag.
   useEffect(() => () => onDirtyChange(false), [onDirtyChange]);
 
@@ -270,6 +287,12 @@ export function TextBlockEditor({
           max: TEXT_BLOCK_MAX_LENGTH,
         })}
       </p>
+      <AudioAttachmentField
+        value={audio}
+        onChange={setAudio}
+        hint={t("lessonAudio.itemHint")}
+      />
+
       {error && <p className="text-sm text-destructive">{error}</p>}
 
       <div className="flex justify-end gap-2">
@@ -279,7 +302,12 @@ export function TextBlockEditor({
         <Button
           type="button"
           disabled={saving || blank || tooLong}
-          onClick={() => onSave(editor.getJSON() as RichTextDoc)}
+          onClick={() =>
+            onSave({
+              ...(editor.getJSON() as RichTextDoc),
+              audioId: audio.audioId,
+            })
+          }
         >
           {saving ? t("pageBlocks.saving") : t("pageBlocks.save")}
         </Button>
